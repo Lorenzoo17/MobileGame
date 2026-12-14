@@ -20,46 +20,21 @@
 
 .list {
   display: grid;
-  gap: 14px;
+  gap: 20px;
 }
 
-.card {
-  position: relative;
-  display: grid;
-  gap: 18px;
-  overflow: hidden;
-  padding: 20px;
-  border-radius: 28px;
-  background: var(--card);
+.stall {
+  display: block;
+  border-radius: 18px;
   transition: scale 0.12s;
 }
 
-.card:active {
+.stall:active {
   scale: 0.98;
 }
 
-/* Sopra il motivo. */
-.card > :not(svg) {
-  position: relative;
-}
-
-.name {
-  font-size: 1.7rem;
-  font-weight: 900;
-  overflow-wrap: anywhere;
-}
-
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  font-weight: 600;
-}
-
 .turn {
-  padding: 4px 12px;
+  padding: 3px 14px;
   border-radius: 12px;
   background: var(--sun);
   color: var(--ink);
@@ -68,22 +43,8 @@
 
 .empty {
   display: grid;
-  justify-items: center;
-  gap: 12px;
+  gap: 24px;
+  width: min(100%, 280px);
   margin: auto;
   text-align: center;
-}
-
-.empty p {
-  max-width: 26ch;
-}
-
-.duo {
-  display: flex;
-  margin-bottom: 8px;
-}
-
-.duo svg + svg {
-  margin-left: -14px;
-  translate: 0 12px;
 }

@@ -25,8 +25,11 @@ export const GROUP_TINT: Record<GroupColor, string> = {
 /** Bordo per i colori chiari degli avatar, che sul bianco si perderebbero. */
 export const edgeOf = (fill: string) => `color-mix(in oklab, ${fill}, #1d1445 24%)`
 
+/** Lo stesso tendone, in fiera e dentro al gruppo: il browser anima il passaggio da uno all'altro. */
+export const awningName = (groupId: string) => `tendone-${groupId}`
+
 /** Finché il componente è visibile, la schermata è bianca con i dettagli del colore del gruppo. */
-export function useGroupTheme(color: GroupColor | undefined) {
+export function useGroupTheme(color: GroupColor | undefined, groupId?: string) {
   useLayoutEffect(() => {
     if (!color) return
     const root = document.documentElement
@@ -34,11 +37,13 @@ export function useGroupTheme(color: GroupColor | undefined) {
     const original = meta?.content
     root.dataset.group = color
     root.style.setProperty('--tint', GROUP_TINT[color])
+    if (groupId) root.style.setProperty('--awning', awningName(groupId))
     if (meta) meta.content = GROUP_TINT[color]
     return () => {
       delete root.dataset.group
       root.style.removeProperty('--tint')
+      root.style.removeProperty('--awning')
       if (meta && original) meta.content = original
     }
-  }, [color])
+  }, [color, groupId])
 }

@@ -22,7 +22,7 @@ type BackBarProps = { to: string; label: string; title?: string }
 export function BackBar({ to, label, title }: BackBarProps) {
   return (
     <header className={styles.bar}>
-      <Link to={to} className={styles.back} aria-label={label}>
+      <Link to={to} className={styles.back} aria-label={label} viewTransition>
         <ArrowLeft size={26} strokeWidth={2.75} />
       </Link>
       {title && <p className={styles.barTitle}>{title}</p>}

@@ -1,0 +1,30 @@
+.lights {
+  display: block;
+  width: calc(100% + 2 * var(--gutter));
+  margin: -18px calc(-1 * var(--gutter)) -14px;
+}
+
+.wire {
+  fill: none;
+  stroke: color-mix(in oklab, var(--field), #120a33 58%);
+  stroke-width: 2;
+}
+
+.lights circle {
+  fill: #ffd43b;
+  animation: glow 3.6s infinite ease-in-out;
+}
+
+.lights circle:nth-of-type(3n + 2) {
+  fill: #ffa6d5;
+  animation-delay: -1.2s;
+}
+
+.lights circle:nth-of-type(3n) {
+  fill: #74ccff;
+  animation-delay: -2.4s;
+}
+
+@keyframes glow {
+  50% { opacity: 0.55; }
+}

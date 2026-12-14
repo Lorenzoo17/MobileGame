@@ -1,0 +1,82 @@
+/*
+ * Il tendone del banco. Resta in alto e, scorrendo, si arrotola di --roll: la parte che esce
+ * dallo schermo è sempre la stessa, quindi il contenuto sotto non fa salti.
+ */
+.header {
+  --roll: 36px;
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  padding: calc(12px + var(--safe-top)) var(--gutter) 14px;
+  background: var(--tint);
+  color: #fff;
+  view-transition-name: var(--awning, none);
+}
+
+/* Dove manca il supporto, o con meno animazioni, il tendone resta fisso a grandezza piena. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .header {
+      top: calc(-1 * var(--roll));
+    }
+
+    .header > svg,
+    .name,
+    .corner,
+    .corner svg {
+      /* Per esteso: senza nome, "animation: linear both" verrebbe compresso in "none". */
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll(root);
+      animation-range: 0px 36px;
+    }
+
+    .header > svg { animation-name: fade; }
+    .name { animation-name: lower, shrink-name; }
+    .corner { animation-name: lower; }
+    .corner svg { animation-name: shrink-icon; }
+  }
+}
+
+@keyframes fade { to { opacity: 0; } }
+/* Riporta al centro della parte rimasta visibile. */
+@keyframes lower { to { translate: 0 19px; } }
+@keyframes shrink-name { to { scale: 0.72; } }
+@keyframes shrink-icon { to { scale: 0.82; } }
+
+/* Il bordo a smerli, come la tendina delle altre schermate. */
+.header::after {
+  content: '';
+  position: absolute;
+  inset: calc(100% - 1px) 0 auto;
+  height: 11px;
+  background: var(--scallops) 0 0 / 24px 11px repeat-x;
+}
+
+.bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  align-items: center;
+  gap: 8px;
+  max-width: 440px;
+  min-height: 64px;
+  margin: 0 auto;
+}
+
+.name {
+  font-size: clamp(1.4rem, 8.4vw, 1.9rem);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.corner {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  border-radius: 16px;
+}
+
+.corner:focus-visible {
+  outline-color: #fff;
+}

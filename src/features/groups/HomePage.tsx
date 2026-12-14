@@ -1,46 +1,35 @@
 import { Settings } from 'lucide-react'
-import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 import type { GroupSummaryDto } from '../../../shared/api.ts'
 import { useGroups } from '../../api/hooks.ts'
-import { Avatar } from '../../components/Avatar.tsx'
-import { AvatarPile } from '../../components/AvatarPile.tsx'
 import { ButtonLink } from '../../components/Button.tsx'
-import { Motif } from '../../components/Motif.tsx'
 import { BottomActions, LoadError, Loading, Page } from '../../components/Page.tsx'
-import { GROUP_TINT } from '../../styles/theme.ts'
 import styles from './HomePage.module.css'
+import { Lights } from './Lights.tsx'
+import { Stall } from './Stall.tsx'
 
-function TodayStatus({ members, playedToday, myTurn }: GroupSummaryDto) {
-  if (members.length === 1) return <span>Invita qualcuno</span>
-  if (myTurn) return <span className={styles.turn}>Tocca a te</span>
-  return <span>{playedToday === members.length ? 'Avete giocato tutti' : `Oggi: ${playedToday} su ${members.length}`}</span>
+/** Da soli non c'è sfida: prima serve invitare qualcuno. */
+const isMyTurn = ({ members, myTurn }: GroupSummaryDto) => myTurn && members.length > 1
+
+function statusOf({ members, playedToday }: GroupSummaryDto): string {
+  if (members.length === 1) return 'Invita qualcuno'
+  return playedToday === members.length ? 'Avete giocato tutti' : `Oggi: ${playedToday} su ${members.length}`
 }
 
-const GroupCard = ({ group }: { group: GroupSummaryDto }) => (
-  <li>
-    <Link
-      to={`/gruppi/${group.id}`}
-      className={styles.card}
-      style={{ '--card': GROUP_TINT[group.color] } as CSSProperties}
-    >
-      <Motif color={group.color} />
-      <h2 className={styles.name}>{group.name}</h2>
-      <div className={styles.row}>
-        <AvatarPile players={group.members} size={32} />
-        <TodayStatus {...group} />
-      </div>
-    </Link>
-  </li>
-)
+/** Prima i gruppi che aspettano chi guarda; per il resto l'ordine non cambia. */
+const byTurn = (groups: GroupSummaryDto[]) => groups.toSorted((a, b) => Number(isMyTurn(b)) - Number(isMyTurn(a)))
 
 const NoGroups = () => (
   <div className={styles.empty}>
-    <div className={styles.duo} aria-hidden="true">
-      <Avatar avatar={{ shape: 'trifoglio', color: 'lime' }} size={96} />
-      <Avatar avatar={{ shape: 'goccia', color: 'rosa' }} size={96} />
-    </div>
-    <h2>Qui manca la compagnia</h2>
+    <Stall
+      name="Il tuo primo gruppo"
+      players={[
+        { id: 'a', name: '', avatar: { shape: 'trifoglio', color: 'lime' } },
+        { id: 'b', name: '', avatar: { shape: 'goccia', color: 'rosa' } },
+      ]}
+    >
+      Ti aspetta
+    </Stall>
     <p>Crea un gruppo e invita gli amici, oppure entra con il codice che ti hanno mandato.</p>
   </div>
 )
@@ -56,12 +45,19 @@ export function HomePage() {
           <Settings size={28} strokeWidth={2.5} />
         </Link>
       </header>
+      <Lights />
 
       {groups?.length === 0 && <NoGroups />}
       {groups && groups.length > 0 && (
         <ul className={styles.list}>
-          {groups.map((group) => (
-            <GroupCard key={group.id} group={group} />
+          {byTurn(groups).map((group) => (
+            <li key={group.id}>
+              <Link to={`/gruppi/${group.id}`} className={styles.stall} viewTransition>
+                <Stall name={group.name} players={group.members} group={group}>
+                  {isMyTurn(group) ? <span className={styles.turn}>Tocca a te</span> : statusOf(group)}
+                </Stall>
+              </Link>
+            </li>
           ))}
         </ul>
       )}

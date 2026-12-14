@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { FerryMove, MemberInput, SeasonChoice } from '../../shared/api.ts'
+import type { FerryMove, GroupSummaryDto, MemberInput, SeasonChoice } from '../../shared/api.ts'
 import { groupsApi, invitesApi, meApi, playApi, sessionApi } from './endpoints.ts'
 import { ApiError } from './http.ts'
 import { keys } from './keys.ts'
@@ -62,6 +62,10 @@ export const useGroups = () =>
   useQuery({ queryKey: keys.groups, queryFn: groupsApi.list, refetchInterval: LIVE_MS })
 
 export const useGroup = (id: string) => useQuery({ queryKey: keys.group(id), queryFn: () => groupsApi.get(id) })
+
+/** Nome e colore già visti nell'elenco, per mostrare subito la testata mentre il resto si carica. */
+export const useKnownGroup = (id: string) =>
+  useQueryClient().getQueryData<GroupSummaryDto[]>(keys.groups)?.find((group) => group.id === id)
 
 export function useCreateGroup() {
   const client = useQueryClient()
