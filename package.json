@@ -1,0 +1,44 @@
+{
+  "name": "mobilegame",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n app,api -c magenta,cyan \"npm:dev:app\" \"npm:dev:api\"",
+    "build": "npm run check && vite build",
+    "dev:app": "vite --host",
+    "dev:api": "node --env-file-if-exists=.env --watch server/index.ts",
+    "check": "tsc -p tsconfig.json && tsc -p tsconfig.server.json",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "start": "node --env-file-if-exists=.env server/index.ts --production",
+    "demo": "node server/scripts/demo.ts"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/helmet": "^13.2.1",
+    "@fastify/rate-limit": "^11.3.0",
+    "@fastify/static": "^11.0.0",
+    "@fontsource-variable/gabarito": "^5.3.1",
+    "@react-three/fiber": "^9.8.2",
+    "@tanstack/react-query": "^5.108.7",
+    "fastify": "^5.12.9",
+    "lucide-react": "^1.91.0",
+    "nodemailer": "^10.6.7",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.4",
+    "three": "^0.187.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}

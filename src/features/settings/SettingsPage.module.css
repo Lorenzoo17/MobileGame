@@ -1,0 +1,9 @@
+.section {
+  display: grid;
+  gap: 12px;
+}
+
+.email {
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}

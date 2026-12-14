@@ -1,0 +1,10 @@
+.motif {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Trasparenza sul tutto: così le sagome fatte di più cerchi restano uniformi. */
+  fill: #120a33;
+  opacity: 0.13;
+  pointer-events: none;
+}

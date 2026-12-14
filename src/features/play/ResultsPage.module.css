@@ -1,0 +1,71 @@
+.board {
+  height: min(112vw, 480px);
+}
+
+.title {
+  font-size: 2.1rem;
+}
+
+.note {
+  margin-top: 8px;
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: 1.4rem auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 68px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.entry:disabled {
+  cursor: default;
+}
+
+.position {
+  font-size: 1.2rem;
+  font-weight: 900;
+}
+
+.name {
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  color: var(--soft);
+  font-size: 0.95rem;
+}
+
+.fuel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.score {
+  font-size: 1.7rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.center {
+  display: grid;
+  justify-items: center;
+}

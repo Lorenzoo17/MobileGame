@@ -1,0 +1,54 @@
+.hero {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+
+.section {
+  display: grid;
+  gap: 12px;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.colors {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.colors .option {
+  aspect-ratio: auto;
+  min-height: 56px;
+}
+
+.option {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 5px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  cursor: pointer;
+}
+
+.option svg {
+  width: 100%;
+  height: 100%;
+}
+
+.option[aria-pressed='true'] {
+  background: var(--panel);
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+.dot {
+  width: 34px;
+  height: 34px;
+  border: 2px solid;
+  border-radius: 50%;
+}

@@ -1,0 +1,122 @@
+/* Ogni colore ha un ruolo. Fuori dai gruppi l'app è viola con i dettagli gialli. */
+:root {
+  --ink: #1d1445;
+  --sun: #ffd43b;
+
+  --field: #5b4be0;
+  --text: #fff;
+  --soft: color-mix(in oklab, var(--field), #fff 84%);
+  --panel: color-mix(in oklab, var(--field), #120a33 26%);
+  --panel-press: color-mix(in oklab, var(--field), #120a33 38%);
+  --line: transparent;
+  --accent: var(--sun);
+  --action: var(--sun);
+  --action-deep: #d99a06;
+  --on-action: var(--ink);
+
+  --radius: 20px;
+  --gutter: 20px;
+  --safe-top: env(safe-area-inset-top);
+  --safe-bottom: env(safe-area-inset-bottom);
+
+  font-family: 'Gabarito Variable', system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--field);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Dentro un gruppo: fondo bianco, e il colore scelto (--tint) fa da primario. Lo attiva useGroupTheme. */
+:root[data-group] {
+  --field: #fff;
+  --text: var(--ink);
+  --soft: #5d5780;
+  --panel: color-mix(in oklab, var(--tint), #fff 86%);
+  --panel-press: color-mix(in oklab, var(--tint), #fff 74%);
+  --line: color-mix(in oklab, var(--tint), #fff 40%);
+  --accent: var(--tint);
+  --action: var(--tint);
+  --action-deep: color-mix(in oklab, var(--tint), var(--ink) 45%);
+  --on-action: #fff;
+}
+
+/* La tendina colorata in cima a ogni schermata del gruppo. */
+:root[data-group] body::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(14px + var(--safe-top));
+  background: var(--scallops) bottom center / 24px 10px repeat-x,
+    linear-gradient(var(--tint), var(--tint)) top / 100% calc(100% - 10px) no-repeat;
+}
+
+:root[data-group] {
+  --scallops: radial-gradient(circle at 12px -3px, var(--tint) 12.5px, transparent 13px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+a {
+  touch-action: manipulation;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+ul,
+ol {
+  list-style: none;
+  padding: 0;
+}
+
+h1,
+h2 {
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: 2.5rem;
+  font-weight: 900;
+}
+
+h2 {
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

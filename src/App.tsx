@@ -1,0 +1,49 @@
+import { Navigate, Route, Routes } from 'react-router'
+import { LoginPage } from './features/auth/LoginPage.tsx'
+import { RequireUser } from './features/auth/RequireUser.tsx'
+import { CharacterPage } from './features/groups/CharacterPage.tsx'
+import { CreateGroupPage } from './features/groups/CreateGroupPage.tsx'
+import { GroupLayout } from './features/groups/GroupLayout.tsx'
+import { GroupProfilePage } from './features/groups/GroupProfilePage.tsx'
+import { GroupTabs } from './features/groups/GroupTabs.tsx'
+import { HomePage } from './features/groups/HomePage.tsx'
+import { InvitePage } from './features/groups/InvitePage.tsx'
+import { JoinPage } from './features/groups/JoinPage.tsx'
+import { MembersPage } from './features/groups/MembersPage.tsx'
+import { LeaderboardPage } from './features/leaderboard/LeaderboardPage.tsx'
+import { PlayPage } from './features/play/PlayPage.tsx'
+import { PracticePage } from './features/play/PracticePage.tsx'
+import { ResultsPage } from './features/play/ResultsPage.tsx'
+import { TodayPage } from './features/play/TodayPage.tsx'
+import { SettingsPage } from './features/settings/SettingsPage.tsx'
+import { useScrollToTop } from './lib/useScrollToTop.ts'
+
+export function App() {
+  useScrollToTop()
+
+  return (
+    <Routes>
+      <Route path="/accedi" element={<LoginPage />} />
+      <Route element={<RequireUser />}>
+        <Route index element={<HomePage />} />
+        <Route path="/impostazioni" element={<SettingsPage />} />
+        <Route path="/gruppi/nuovo" element={<CreateGroupPage />} />
+        <Route path="/invito" element={<JoinPage />} />
+        <Route path="/invito/:code" element={<InvitePage />} />
+        <Route path="/gruppi/:groupId" element={<GroupLayout />}>
+          <Route element={<GroupTabs />}>
+            <Route index element={<TodayPage />} />
+            <Route path="classifica" element={<LeaderboardPage />} />
+            <Route path="amici" element={<MembersPage />} />
+          </Route>
+          <Route path="profilo" element={<GroupProfilePage />} />
+          <Route path="personaggio" element={<CharacterPage />} />
+          <Route path="prova" element={<PracticePage />} />
+          <Route path="sfide/:day" element={<ResultsPage />} />
+          <Route path="sfide/:day/gioca" element={<PlayPage />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}

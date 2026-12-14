@@ -1,0 +1,58 @@
+.section {
+  display: grid;
+  gap: 4px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.all {
+  display: grid;
+  align-items: center;
+  min-height: 44px;
+  padding-left: 12px;
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1.3rem 36px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: 16px;
+}
+
+.mine {
+  background: var(--panel);
+}
+
+.position {
+  font-size: 1.15rem;
+  font-weight: 900;
+}
+
+.name {
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.points {
+  font-size: 1.3rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  margin-top: 6px;
+  color: var(--soft);
+  font-size: 0.95rem;
+}

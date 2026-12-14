@@ -1,0 +1,162 @@
+.board {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  background: #17549c;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Si può prendere adesso: giallo, e scorre verso l'isola. */
+.next {
+  stroke: var(--sun);
+  stroke-width: 6;
+  stroke-dasharray: 11 10;
+  stroke-linecap: round;
+  animation: flow 0.9s infinite linear;
+}
+
+@keyframes flow {
+  to { stroke-dashoffset: -21; }
+}
+
+/* Il carburante rimasto non basta. */
+.tooFar {
+  stroke: #ff9d8c;
+  stroke-width: 4;
+  stroke-dasharray: 2 10;
+  stroke-linecap: round;
+}
+
+.ahead {
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-dasharray: 1 9;
+  stroke-linecap: round;
+}
+
+.off {
+  stroke: #5d90cd;
+  stroke-width: 2;
+}
+
+.dock {
+  fill: #17549c;
+  stroke: #fff;
+  stroke-width: 3;
+}
+
+.casing {
+  fill: none;
+  stroke: #0b2c57;
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.route {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cost {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  translate: -50% -50%;
+  background: #0b2c57;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.costUsed {
+  background: #fff;
+  color: #0b2c57;
+}
+
+.costNext {
+  background: var(--sun);
+  color: var(--ink);
+}
+
+.costTooFar {
+  background: #ff9d8c;
+  color: var(--ink);
+}
+
+.costOff {
+  background: #123f78;
+  color: #a9c8ee;
+}
+
+.stop {
+  position: absolute;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  translate: -50% -50%;
+  background: none;
+  cursor: pointer;
+}
+
+.stop[aria-disabled='true'],
+.stop:disabled {
+  cursor: default;
+}
+
+.passengers {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 14px;
+  translate: -50% -50%;
+  background: #fff;
+  color: var(--ink);
+  font-size: 1.1rem;
+  font-weight: 900;
+  line-height: 1;
+  transition: scale 0.2s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+
+.aboard {
+  background: var(--sun);
+  scale: 1.12;
+}
+
+.behind {
+  background: #a9c4e6;
+}
+
+.invite {
+  animation: invite 1.4s infinite ease-in-out;
+}
+
+@keyframes invite {
+  50% { scale: 1.16; }
+}
+
+.place {
+  composes: passengers;
+  font-size: 0.95rem;
+  font-weight: 800;
+}

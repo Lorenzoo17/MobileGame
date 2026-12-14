@@ -1,0 +1,18 @@
+import type { Database } from '../db/database.ts'
+import { createChallengeDao } from './challengeDao.ts'
+import { createGroupDao } from './groupDao.ts'
+import { createLoginCodeDao } from './loginCodeDao.ts'
+import { createResultDao } from './resultDao.ts'
+import { createSessionDao } from './sessionDao.ts'
+import { createUserDao } from './userDao.ts'
+
+export const createDaos = (db: Database) => ({
+  users: createUserDao(db),
+  sessions: createSessionDao(db),
+  loginCodes: createLoginCodeDao(db),
+  groups: createGroupDao(db),
+  challenges: createChallengeDao(db),
+  results: createResultDao(db),
+})
+
+export type Daos = ReturnType<typeof createDaos>

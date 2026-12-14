@@ -1,0 +1,66 @@
+.page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 480px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+.top {
+  display: grid;
+  gap: 28px;
+  padding: calc(40px + var(--safe-top)) var(--gutter) 24px;
+}
+
+.title {
+  color: var(--sun);
+  font-size: clamp(4rem, 23vw, 6.6rem);
+  line-height: 0.82;
+  letter-spacing: -0.03em;
+}
+
+.claim {
+  margin-top: 16px;
+  font-size: 1.15rem;
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+/* I personaggi spuntano dal bordo inferiore. */
+.crowd {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  height: 250px;
+  margin-top: auto;
+}
+
+.crowd svg {
+  flex: none;
+  margin: 0 -14px;
+  animation: peek 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+
+.crowd svg:nth-child(1) { translate: 0 60px; rotate: -10deg; animation-delay: 0.1s; }
+.crowd svg:nth-child(2) { translate: 0 10px; rotate: 5deg; }
+.crowd svg:nth-child(3) { translate: 0 74px; rotate: -4deg; animation-delay: 0.16s; }
+.crowd svg:nth-child(4) { translate: 0 26px; rotate: 8deg; animation-delay: 0.06s; }
+
+@keyframes peek {
+  from { translate: 0 270px; }
+}
+
+.email {
+  overflow-wrap: anywhere;
+}
+
+.links {
+  display: grid;
+  justify-items: center;
+}

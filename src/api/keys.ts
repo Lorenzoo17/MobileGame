@@ -1,0 +1,12 @@
+import type { SeasonChoice } from '../../shared/api.ts'
+
+export const keys = {
+  me: ['me'] as const,
+  groups: ['groups'] as const,
+  group: (id: string) => ['groups', id] as const,
+  today: (id: string) => ['groups', id, 'today'] as const,
+  challenge: (id: string, day: string) => ['groups', id, 'challenge', day] as const,
+  results: (id: string, day: string) => ['groups', id, 'challenge', day, 'results'] as const,
+  leaderboard: (id: string, season: SeasonChoice) => ['groups', id, 'leaderboard', season] as const,
+  invite: (code: string) => ['invite', code] as const,
+}

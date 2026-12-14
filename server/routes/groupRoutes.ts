@@ -1,0 +1,62 @@
+import type { FastifyInstance } from 'fastify'
+import { z } from 'zod'
+import { codeSchema, createGroupSchema, memberSchema } from '../../shared/api.ts'
+import { currentUser } from '../lib/session.ts'
+import type { GroupService } from '../services/groupService.ts'
+
+const groupParams = z.object({ groupId: z.uuid() })
+const memberParams = groupParams.extend({ userId: z.uuid() })
+const inviteParams = z.object({ code: codeSchema })
+
+export function groupRoutes(app: FastifyInstance, groups: GroupService) {
+  app.get('/groups', async (request) => groups.list(currentUser(request).id))
+
+  app.post('/groups', async (request, reply) => {
+    const input = createGroupSchema.parse(request.body)
+    reply.code(201)
+    return groups.create(currentUser(request).id, input)
+  })
+
+  app.get('/groups/:groupId', async (request) => {
+    const { groupId } = groupParams.parse(request.params)
+    return groups.get(groupId, currentUser(request).id)
+  })
+
+  app.delete('/groups/:groupId', async (request, reply) => {
+    const { groupId } = groupParams.parse(request.params)
+    groups.delete(groupId, currentUser(request).id)
+    return reply.code(204).send()
+  })
+
+  app.patch('/groups/:groupId/me', async (request) => {
+    const { groupId } = groupParams.parse(request.params)
+    const { name } = memberSchema.parse(request.body)
+    return groups.rename(groupId, currentUser(request).id, name)
+  })
+
+  app.delete('/groups/:groupId/members/:userId', async (request, reply) => {
+    const { groupId, userId } = memberParams.parse(request.params)
+    groups.removeMember(groupId, currentUser(request).id, userId)
+    return reply.code(204).send()
+  })
+
+  app.post('/groups/:groupId/invite', async (request, reply) => {
+    const { groupId } = groupParams.parse(request.params)
+    reply.code(201)
+    return groups.renewInvite(groupId, currentUser(request).id)
+  })
+
+  // Limite stretto: un codice d'invito non si deve poter indovinare a tentativi.
+  const limited = { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }
+
+  app.get('/invites/:code', limited, async (request) => {
+    const { code } = inviteParams.parse(request.params)
+    return groups.previewInvite(code, currentUser(request).id)
+  })
+
+  app.post('/invites/:code/accept', limited, async (request) => {
+    const { code } = inviteParams.parse(request.params)
+    const { name } = memberSchema.parse(request.body)
+    return groups.acceptInvite(code, currentUser(request).id, name)
+  })
+}

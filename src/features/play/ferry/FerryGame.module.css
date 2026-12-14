@@ -1,0 +1,86 @@
+.game {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+
+.board {
+  flex: 1;
+  min-height: 360px;
+}
+
+.hud {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 20px;
+}
+
+.label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+.tank {
+  display: flex;
+  gap: 3px;
+  height: 18px;
+}
+
+.tank i {
+  flex: 1;
+  border-radius: 5px;
+  background: var(--panel);
+  transition: background-color 0.15s;
+}
+
+.tank .full {
+  background: var(--accent);
+}
+
+.tankOver .full {
+  background: #e5484d;
+}
+
+.passengers {
+  text-align: right;
+}
+
+.count {
+  color: var(--accent);
+  font-size: 2.6rem;
+  font-weight: 900;
+  line-height: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  min-height: 1.4em;
+  font-weight: 600;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+}
+
+.undo {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--panel);
+  cursor: pointer;
+}
+
+.undo:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

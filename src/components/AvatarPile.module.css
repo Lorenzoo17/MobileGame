@@ -1,0 +1,9 @@
+.pile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.pile li {
+  display: flex;
+}

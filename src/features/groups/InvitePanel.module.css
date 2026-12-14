@@ -1,0 +1,20 @@
+.panel {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 28px;
+  background: var(--panel);
+}
+
+.code {
+  color: var(--accent);
+  font-size: clamp(2rem, 11.5vw, 3.2rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  user-select: all;
+}
+
+.panel > button:last-child {
+  justify-self: center;
+}

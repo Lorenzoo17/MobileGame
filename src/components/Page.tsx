@@ -1,0 +1,61 @@
+import { ArrowLeft } from 'lucide-react'
+import type { ComponentProps, ReactNode } from 'react'
+import { Link } from 'react-router'
+import { ApiError } from '../api/http.ts'
+import { Button, ButtonLink } from './Button.tsx'
+import styles from './Page.module.css'
+
+type PageProps = { children: ReactNode; /** Riempie esattamente lo schermo: per le partite. */ fill?: boolean }
+export const Page = ({ children, fill }: PageProps) => (
+  <main className={fill ? `${styles.page} ${styles.fill}` : styles.page}>{children}</main>
+)
+
+/** Modulo che riempie la pagina, con il pulsante in fondo. La validazione la fanno gli schemi condivisi. */
+export const PageForm = (props: Omit<ComponentProps<'form'>, 'className'>) => (
+  <form className={styles.form} noValidate {...props} />
+)
+
+/** Azioni principali, in fondo allo schermo: a portata di pollice. */
+export const BottomActions = ({ children }: { children: ReactNode }) => <div className={styles.bottom}>{children}</div>
+
+type BackBarProps = { to: string; label: string; title?: string }
+export function BackBar({ to, label, title }: BackBarProps) {
+  return (
+    <header className={styles.bar}>
+      <Link to={to} className={styles.back} aria-label={label}>
+        <ArrowLeft size={26} strokeWidth={2.75} />
+      </Link>
+      {title && <p className={styles.barTitle}>{title}</p>}
+    </header>
+  )
+}
+
+export function Loading() {
+  return (
+    <div className={styles.center} role="status" aria-label="Caricamento">
+      <div className={styles.dots}>
+        <i /><i /><i />
+      </div>
+    </div>
+  )
+}
+
+type LoadErrorProps = { error: Error; onRetry: () => void }
+export function LoadError({ error, onRetry }: LoadErrorProps) {
+  // Se la cosa cercata non esiste, riprovare non serve.
+  const isGone = error instanceof ApiError && (error.code === 'NOT_FOUND' || error.code === 'VALIDATION')
+  return (
+    <div className={styles.center} role="alert">
+      <p>{error.message}</p>
+      {isGone ? (
+        <ButtonLink to="/" variant="secondary" replace>
+          Torna ai gruppi
+        </ButtonLink>
+      ) : (
+        <Button variant="secondary" onClick={onRetry}>
+          Riprova
+        </Button>
+      )}
+    </div>
+  )
+}

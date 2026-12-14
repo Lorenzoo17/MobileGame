@@ -1,0 +1,34 @@
+# Librerie: si riscaricano con "npm install"
+node_modules/
+
+# Versione compilata: si rifà con "npm run build"
+dist/
+*.tsbuildinfo
+
+# Database con account, email e partite: mai su GitHub
+data/
+*.db
+*.db-*
+*.sqlite*
+
+# Password e chiavi. Si condivide solo l'esempio vuoto
+.env*
+!.env.example
+*.pem
+*.key
+
+# Log e file temporanei
+*.log
+*.tmp
+coverage/
+
+# Impostazioni personali di editor e strumenti
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.claude/
+
+# File creati dal sistema operativo
+.DS_Store
+Thumbs.db
+Desktop.ini

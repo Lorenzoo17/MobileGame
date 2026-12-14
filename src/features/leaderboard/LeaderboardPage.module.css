@@ -1,0 +1,70 @@
+.header {
+  display: grid;
+  gap: 16px;
+}
+
+.title {
+  font-size: 2rem;
+  font-weight: 900;
+}
+
+.dates {
+  margin-top: 8px;
+}
+
+.switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.switch button {
+  min-height: 46px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.switch button[aria-pressed='true'] {
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 2rem 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
+  border-top: 2px solid var(--panel);
+}
+
+.position {
+  font-size: 1.3rem;
+  font-weight: 900;
+}
+
+.name {
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.detail {
+  color: var(--soft);
+  font-size: 0.95rem;
+}
+
+.points {
+  font-size: 1.5rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.mine {
+  color: var(--accent);
+}
