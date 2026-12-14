@@ -1,0 +1,34 @@
+.title {
+  font-size: 2.1rem;
+}
+
+.rules {
+  display: grid;
+  gap: 10px;
+  counter-reset: regola;
+}
+
+.rules li {
+  display: grid;
+  grid-template-columns: 1.6rem 1fr;
+  counter-increment: regola;
+}
+
+.rules li::before {
+  content: counter(regola);
+  color: var(--accent);
+  font-weight: 900;
+}
+
+/* Sempre a portata di pollice: chi conosce già le regole parte subito. */
+.start {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  display: grid;
+  gap: 10px;
+  margin: auto calc(-1 * var(--gutter)) calc(-24px - var(--safe-bottom));
+  padding: 14px var(--gutter) calc(18px + var(--safe-bottom));
+  background: var(--field);
+  text-align: center;
+}

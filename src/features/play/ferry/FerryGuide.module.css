@@ -1,0 +1,44 @@
+.guide {
+  display: grid;
+  gap: 14px;
+}
+
+.board {
+  height: 215px;
+}
+
+.legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+
+.legend li {
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Un pezzetto di mare: i segni hanno gli stessi colori del tabellone. */
+.sample {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  border-radius: 12px;
+  background: #17549c;
+}
+
+.passengers {
+  composes: passengers from './FerryBoard.module.css';
+  position: static;
+  translate: none;
+}
+
+.cost {
+  composes: cost from './FerryBoard.module.css';
+  position: static;
+  translate: none;
+}

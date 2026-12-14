@@ -81,6 +81,9 @@ export function allRoutes(map: FerryMap): string[][] {
 export const bestScore = (map: FerryMap) =>
   Math.max(0, ...allRoutes(map).map((route) => checkRoute(map, route)).filter((c) => c.valid).map((c) => c.passengers))
 
+/** Punti di una partita: 100 per il risultato perfetto, il resto in proporzione. Non dipendono da cosa fanno gli altri. */
+export const pointsFor = (score: number, best: number) => (best > 0 ? Math.round((100 * score) / best) : 0)
+
 /**
  * Mappa per la prova libera, uguale per tutti. Riprende quella di pagina 7 del PDF,
  * con un tratto più caro (Mercato → Boa) così si capisce subito che il carburante può finire.

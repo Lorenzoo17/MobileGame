@@ -23,14 +23,8 @@ function detailFor({ daysPlayed, waitingToday }: StandingDto, isMe: boolean): st
 function Provisional({ board }: { board: LeaderboardDto }) {
   const me = useCurrentUser()
   const missing = board.standings.filter((s) => s.waitingToday).map((s) => s.player)
-  const onlyOnePlayed = board.standings.length - missing.length === 1
   return (
-    <p>
-      Classifica provvisoria: {formatMissing(missing, me.id)}.{' '}
-      {onlyOnePlayed
-        ? 'La sfida di oggi comincia a dare punti quando gioca una seconda persona.'
-        : 'I punti di oggi possono cambiare finché non avete giocato tutti, o fino a mezzanotte.'}
-    </p>
+    <p>Classifica provvisoria: oggi {formatMissing(missing, me.id)}. I punti già presi non cambiano più.</p>
   )
 }
 
@@ -87,7 +81,7 @@ export function LeaderboardPage() {
       {board && board.challengesPlayed > 0 && <Standings board={board} />}
       {board &&
         (board.challengesPlayed > 0 ? (
-          <p>Chi vince la sfida prende 100 punti, gli altri un po’ meno a ogni posizione. Contano le 4 sfide migliori della settimana.</p>
+          <p>Ogni sfida vale fino a 100 punti: 100 è il risultato perfetto. Contano le 4 sfide migliori della settimana.</p>
         ) : (
           <p>
             {season === 'current'

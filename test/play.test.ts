@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ChallengeDto, ChallengeResultsDto, StandingDto } from '../shared/api.ts'
-import { allRoutes, checkRoute, type FerryMap } from '../shared/ferry.ts'
+import { allRoutes, checkRoute, pointsFor, type FerryMap } from '../shared/ferry.ts'
 import { setup } from './setup.ts'
 
 const routesOf = (map: FerryMap) => {
@@ -26,13 +26,17 @@ async function groupOfThree() {
 test('una giornata intera: giocano in tre, poi si aggiornano risultati e classifica', async () => {
   const { vale, luca, sara, base, date, map, results } = await groupOfThree()
   const { best, worst } = routesOf(map)
+  const worstPoints = pointsFor(worst.passengers, best.passengers)
+  assert.ok(worstPoints < 100)
   assert.deepEqual((await luca.call('GET', `${base}/challenges/${date}`)).body.map, map, 'stessa mappa per tutti')
 
   const first = await vale.call('POST', results, { route: best.route })
   assert.equal(first.status, 201)
   assert.equal(first.body.entries[0].score, best.passengers)
   assert.equal(first.body.closed, false)
-  assert.equal(first.body.bestScore, null, 'il massimo resta segreto')
+  assert.equal(first.body.bestScore, best.passengers, 'chi ha giocato vede il massimo')
+  assert.equal(first.body.entries[0].points, 100, 'perfetta anche da soli')
+  assert.deepEqual((await vale.call('GET', `${base}/today`)).body.mine, { score: best.passengers, points: 100 })
   assert.equal(first.body.waiting.length, 2)
 
   await luca.call('POST', results, { route: worst.route })
@@ -40,7 +44,7 @@ test('una giornata intera: giocano in tre, poi si aggiornano risultati e classif
   assert.equal(open.provisional, true)
   assert.deepEqual(
     open.standings.map((s: StandingDto) => [s.player.name, s.points, s.waitingToday]),
-    [['vale', 100, false], ['luca', 50, false], ['sara', 0, true]],
+    [['vale', 100, false], ['luca', worstPoints, false], ['sara', 0, true]],
     'manca Sara: la classifica è provvisoria',
   )
   assert.ok(!JSON.stringify(open).includes('"score"'), 'la classifica non rivela i passeggeri a chi deve giocare')
@@ -50,12 +54,12 @@ test('una giornata intera: giocano in tre, poi si aggiornano risultati e classif
   assert.equal(closed.closed, true)
   assert.equal(closed.season, 'current')
   assert.equal(closed.bestScore, best.passengers)
-  assert.deepEqual(closed.entries.map((e) => [e.player.name, e.position, e.points]).sort(), [['luca', 3, 33], ['sara', 1, 100], ['vale', 1, 100]])
+  assert.deepEqual(closed.entries.map((e) => [e.player.name, e.position, e.points]).sort(), [['luca', 3, worstPoints], ['sara', 1, 100], ['vale', 1, 100]])
   assert.deepEqual(closed.entries.find((e) => e.player.name === 'luca')!.route, worst.route)
 
   const board = (await vale.call('GET', `${base}/leaderboard`)).body
   assert.equal(board.provisional, false)
-  assert.deepEqual(board.standings.map((s: { points: number }) => s.points), [100, 100, 33])
+  assert.deepEqual(board.standings.map((s: { points: number }) => s.points), [100, 100, worstPoints])
 })
 
 test('le rotte degli altri restano nascoste finché non giochi', async () => {
@@ -66,7 +70,7 @@ test('le rotte degli altri restano nascoste finché non giochi', async () => {
   assert.equal(peek.body.error.code, 'PLAY_FIRST')
   const today = (await luca.call('GET', `${base}/today`)).body
   assert.equal(today.playedIds.length, 1)
-  assert.equal(today.myScore, null)
+  assert.equal(today.mine, null)
   assert.ok(!JSON.stringify(today).includes('"score"'))
 })
 

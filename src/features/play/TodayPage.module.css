@@ -30,29 +30,6 @@
   margin-right: -12px;
 }
 
-.how {
-  display: grid;
-  gap: 12px;
-}
-
-.rules {
-  display: grid;
-  gap: 10px;
-  counter-reset: regola;
-}
-
-.rules li {
-  display: grid;
-  grid-template-columns: 1.6rem 1fr;
-  counter-increment: regola;
-}
-
-.rules li::before {
-  content: counter(regola);
-  color: var(--accent);
-  font-weight: 900;
-}
-
 .players {
   display: grid;
   gap: 8px;

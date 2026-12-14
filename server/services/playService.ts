@@ -6,7 +6,7 @@ import type {
   SeasonChoice,
   TodayDto,
 } from '../../shared/api.ts'
-import { bestScore, checkRoute } from '../../shared/ferry.ts'
+import { bestScore, checkRoute, pointsFor } from '../../shared/ferry.ts'
 import { GAMES, gameForWeekday } from '../../shared/games.ts'
 import type { Daos } from '../dao/index.ts'
 import { transaction, type Database } from '../db/database.ts'
@@ -15,7 +15,7 @@ import { AppError, notFound } from '../lib/errors.ts'
 import { dayIn, seasonOf, weekdayOf } from '../lib/season.ts'
 import type { Challenge } from '../models/challenge.ts'
 import type { Group } from '../models/group.ts'
-import { isClosed, rankDay, rankSeason } from './leaderboard.ts'
+import { isClosed, rankDay, rankSeason, type ScoredResult } from './leaderboard.ts'
 import { createMembership } from './membership.ts'
 
 export function createPlayService(db: Database, daos: Daos) {
@@ -40,6 +40,14 @@ export function createPlayService(db: Database, daos: Daos) {
     return challenge
   }
 
+  /** I risultati con i loro punti, calcolati sul massimo della mappa di quel giorno. */
+  const scoredBetween = (groupId: string, startDay: string, endDay: string): ScoredResult[] => {
+    const best = new Map(challenges.listBetween(groupId, startDay, endDay).map((c) => [c.day, bestScore(c.data)]))
+    return results
+      .listBetween(groupId, startDay, endDay)
+      .map((result) => ({ ...result, points: pointsFor(result.score, best.get(result.day) ?? 0) }))
+  }
+
   const seasonWith = (day: string, today: string): SeasonChoice | null =>
     (['current', 'previous'] as const).find((choice) => {
       const { startDate, endDate } = seasonOf(today, choice)
@@ -51,12 +59,13 @@ export function createPlayService(db: Database, daos: Daos) {
       const group = requireMember(groupId, userId)
       const date = todayOf(group)
       const challenge = challengeOn(group, date)
-      const played = results.listBetween(groupId, date, date)
+      const played = scoredBetween(groupId, date, date)
+      const mine = played.find((r) => r.userId === userId)
       return {
         date,
         game: GAMES[challenge.gameId],
         playedIds: played.map((r) => r.userId),
-        myScore: played.find((r) => r.userId === userId)?.score ?? null,
+        mine: mine ? { score: mine.score, points: mine.points } : null,
         previousDate: challenges.findLastPlayedDay(groupId, date),
       }
     },
@@ -93,12 +102,12 @@ export function createPlayService(db: Database, daos: Daos) {
       return this.results(groupId, userId, day)
     },
 
-    /** Le rotte degli altri si vedono solo dopo aver giocato, o a giornata finita. */
+    /** Le rotte degli altri e il massimo possibile si vedono solo dopo aver giocato, o a giornata finita. */
     results(groupId: string, userId: string, day: string): ChallengeResultsDto {
       const group = requireMember(groupId, userId)
       const challenge = challengeOn(group, day)
       const members = groups.listMembers(groupId)
-      const played = results.listBetween(groupId, day, day)
+      const played = scoredBetween(groupId, day, day)
       const playedIds = played.map((r) => r.userId)
       if (day === todayOf(group) && !playedIds.includes(userId)) {
         throw new AppError(403, 'PLAY_FIRST', 'Prima gioca la tua rotta, poi vedrai quelle degli altri.')
@@ -111,11 +120,11 @@ export function createPlayService(db: Database, daos: Daos) {
         map: challenge.data,
         closed,
         season: seasonWith(day, todayOf(group)),
-        bestScore: closed ? bestScore(challenge.data) : null,
-        entries: rankDay(played).flatMap(({ result, position, points }) => {
+        bestScore: bestScore(challenge.data),
+        entries: rankDay(played).flatMap(({ result, position }) => {
           const player = players.get(result.userId)
           return player
-            ? [{ player, position, points: Math.round(points), score: result.score, route: result.move?.route ?? null }]
+            ? [{ player, position, points: result.points, score: result.score, route: result.move?.route ?? null }]
             : []
         }),
         waiting: members.filter((m) => !playedIds.includes(m.id)),
@@ -126,7 +135,7 @@ export function createPlayService(db: Database, daos: Daos) {
       const group = requireMember(groupId, userId)
       const today = todayOf(group)
       const season = seasonOf(today, choice)
-      const played = results.listBetween(group.id, season.startDate, season.endDate)
+      const played = scoredBetween(group.id, season.startDate, season.endDate)
       const players = new Map(groups.listMembers(group.id).map((m) => [m.id, m]))
       const { challengesPlayed, standings } = rankSeason(played, [...players.keys()])
       const playedToday = played.filter((r) => r.day === today).map((r) => r.userId)

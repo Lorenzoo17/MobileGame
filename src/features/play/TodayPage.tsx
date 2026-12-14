@@ -44,11 +44,12 @@ function Players({ members, playedIds }: { members: PlayerDto[]; playedIds: stri
 }
 
 function Actions({ today }: { today: TodayDto }) {
-  if (today.myScore !== null) {
+  if (today.mine) {
+    const { score, points } = today.mine
     return (
       <div className={styles.actions}>
         <p className={styles.mine}>
-          Hai portato <strong>{today.myScore}</strong> passeggeri
+          {score} passeggeri, <strong>{points}</strong> punti
         </p>
         <ButtonLink to={`sfide/${today.date}`}>Confronta le rotte</ButtonLink>
       </div>
@@ -93,14 +94,6 @@ export function TodayPage() {
 
       <MiniStandings />
 
-      <section className={styles.how} aria-labelledby="regole">
-        <h2 id="regole">Come si gioca</h2>
-        <ol className={styles.rules}>
-          {game.rules.map((rule) => (
-            <li key={rule}>{rule}</li>
-          ))}
-        </ol>
-      </section>
       {previousDate && (
         <div className={styles.previous}>
           <ButtonLink to={`sfide/${previousDate}`} variant="quiet">

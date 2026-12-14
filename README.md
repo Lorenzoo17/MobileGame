@@ -73,9 +73,9 @@ test/              Test di API, classifica e minigiochi
 1. La prima persona che apre la sfida del giorno fa generare la mappa, che resta salvata e uguale per tutto il gruppo.
 2. L'app invia solo la rotta: è il server a ricontrollarla e a calcolare il punteggio.
 3. I risultati di oggi li vede solo chi ha già giocato.
-4. I punti entrano subito in classifica, ma restano provvisori finché non hanno giocato tutti, o fino a mezzanotte.
-5. A parità di passeggeri vince chi ha avanzato più carburante; se è pari anche quello, il piazzamento è condiviso.
-6. Punti = 100 × (N − posizione + 1) / N, con N giocatori: in cinque 100, 80, 60, 40, 20. Da soli vale zero.
+4. I punti entrano subito in classifica e non cambiano più; la classifica è provvisoria finché qualcuno deve ancora giocare.
+5. Nei piazzamenti del giorno, a parità di passeggeri sta davanti chi ha avanzato più carburante; i punti però sono uguali.
+6. Punti = 100 × passeggeri / massimo possibile su quella mappa. Contano quanto si è giocato bene, non quanti hanno giocato.
 
 Le pagine aperte chiedono novità al server ogni 10 secondi.
 

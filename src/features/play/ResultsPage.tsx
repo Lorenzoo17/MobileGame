@@ -26,11 +26,17 @@ function firstRival(entries: ChallengeEntryDto[], mine?: ChallengeEntryDto) {
 }
 
 function noteFor({ closed, season, bestScore, waiting }: ChallengeResultsDto, myId: string): string {
-  if (closed) {
-    const best = `Con questa mappa si poteva arrivare a ${bestScore}.`
-    return season === 'current' ? best : `${best} I punti valgono per la classifica di quella settimana, non per quella in corso.`
+  const best = `Il massimo era ${bestScore} passeggeri, che valgono 100 punti.`
+  if (!closed) return `${best} Oggi ${formatMissing(waiting, myId)}.`
+  return season === 'current' ? best : `${best} I punti contano per la classifica di quella settimana, non per quella in corso.`
+}
+
+/** Subito dopo la partita il titolo dice com'è andata; per le sfide passate, di che giorno si parla. */
+function titleFor({ closed, entries }: ChallengeResultsDto, myId: string, day: string): string {
+  if (entries.find((e) => e.player.id === myId)?.points === 100) {
+    return closed ? `Rotta perfetta, ${formatDay(day)}` : 'Rotta perfetta!'
   }
-  return `Punti provvisori: ${formatMissing(waiting, myId)}. Diventano definitivi quando avete giocato tutti, o a mezzanotte.`
+  return closed ? `Le rotte di ${formatDay(day)}` : 'Rotta consegnata'
 }
 
 function Comparison({ results }: { results: ChallengeResultsDto }) {
@@ -81,7 +87,7 @@ function Comparison({ results }: { results: ChallengeResultsDto }) {
                 <span>
                   <span className={styles.name}>{isMine ? 'Tu' : entry.player.name}</span>
                   <span className={styles.detail}>
-                    <span>+{entry.points} punti</span>
+                    <span>{entry.points} punti</span>
                     {entry.route && (
                       <span className={styles.fuel}>
                         <Fuel size={16} strokeWidth={2.5} role="img" aria-label="Carburante avanzato:" />
@@ -96,7 +102,7 @@ function Comparison({ results }: { results: ChallengeResultsDto }) {
           )
         })}
       </ol>
-      {hasTie && <p>A parità di passeggeri vince chi ha avanzato più carburante.</p>}
+      {hasTie && <p>A parità di passeggeri i punti sono uguali, ma sta davanti chi ha avanzato più carburante.</p>}
     </>
   )
 }
@@ -114,7 +120,7 @@ export function ResultsPage() {
       {results && (
         <>
           <header>
-            <h1 className={styles.title}>{results.closed ? `Le rotte di ${formatDay(day)}` : 'Rotta consegnata'}</h1>
+            <h1 className={styles.title}>{titleFor(results, me.id, day)}</h1>
             <p className={styles.note}>{noteFor(results, me.id)}</p>
           </header>
           <Comparison results={results} />

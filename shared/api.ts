@@ -139,7 +139,8 @@ export type TodayDto = {
   date: string
   game: GameInfo
   playedIds: string[]
-  myScore: number | null
+  /** Il proprio risultato, se si è già giocato. */
+  mine: { score: number; points: number } | null
   /** L'ultima sfida passata da rivedere, se esiste. */
   previousDate: string | null
 }
@@ -150,7 +151,7 @@ export type ChallengeEntryDto = {
   player: PlayerDto
   position: number
   score: number
-  /** Punti per la classifica; possono cambiare finché la sfida è aperta. */
+  /** Punti per la classifica, da 0 a 100: quanto ci si è avvicinati al massimo. */
   points: number
   route: string[] | null
 }
@@ -159,8 +160,8 @@ export type ChallengeResultsDto = ChallengeDto & {
   closed: boolean
   /** La classifica in cui contano questi punti. Vuota se la stagione è più vecchia della precedente. */
   season: SeasonChoice | null
-  /** Il massimo possibile, rivelato solo a sfida chiusa. */
-  bestScore: number | null
+  /** Il risultato perfetto, che vale 100 punti. */
+  bestScore: number
   entries: ChallengeEntryDto[]
   waiting: PlayerDto[]
 }

@@ -8,8 +8,9 @@ import { AVATAR_FILL } from '../../styles/theme.ts'
 import { useCurrentUser } from '../auth/RequireUser.tsx'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
 import { FerryGame } from './ferry/FerryGame.tsx'
+import { GameIntro } from './GameIntro.tsx'
 
-/** La partita ufficiale: un solo invio, poi si passa al confronto. */
+/** La partita ufficiale: prima le regole, un solo invio, poi si passa al confronto. */
 export function PlayPage() {
   const me = useCurrentUser()
   const group = useOpenGroup()
@@ -17,6 +18,7 @@ export function PlayPage() {
   const navigate = useNavigate()
   const { data: challenge, error, refetch } = useChallenge(group.id, day)
   const submit = useSubmitMove(group.id, day)
+  const [ready, setReady] = useState(false)
   const [started, setStarted] = useState(false)
 
   const home = `/gruppi/${group.id}`
@@ -34,6 +36,18 @@ export function PlayPage() {
         },
       },
     )
+
+  if (challenge && !ready) {
+    return (
+      <GameIntro
+        game={challenge.game}
+        backTo={home}
+        stakes="È la sfida di oggi: hai un solo invio."
+        startLabel="Inizia la sfida"
+        onStart={() => setReady(true)}
+      />
+    )
+  }
 
   return (
     <Page fill>

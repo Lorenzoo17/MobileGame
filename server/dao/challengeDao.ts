@@ -16,6 +16,7 @@ const rowToChallenge = (row: ChallengeRow): Challenge => ({
 export function createChallengeDao(db: Database) {
   const insert = db.prepare('INSERT INTO challenges (group_id, day, game_id, data, created_at) VALUES (?, ?, ?, ?, ?)')
   const byDay = db.prepare('SELECT * FROM challenges WHERE group_id = ? AND day = ?')
+  const between = db.prepare('SELECT * FROM challenges WHERE group_id = ? AND day BETWEEN ? AND ?')
   const lastBefore = db.prepare(
     `SELECT c.day FROM challenges c WHERE c.group_id = ? AND c.day < ?
        AND EXISTS (SELECT 1 FROM results r WHERE r.group_id = c.group_id AND r.day = c.day)
@@ -30,6 +31,9 @@ export function createChallengeDao(db: Database) {
     find(groupId: string, day: string): Challenge | null {
       const row = byDay.get(groupId, day) as ChallengeRow | undefined
       return row ? rowToChallenge(row) : null
+    },
+    listBetween(groupId: string, startDay: string, endDay: string): Challenge[] {
+      return (between.all(groupId, startDay, endDay) as ChallengeRow[]).map(rowToChallenge)
     },
     /** L'ultimo giorno passato in cui qualcuno ha giocato. */
     findLastPlayedDay(groupId: string, before: string): string | null {
