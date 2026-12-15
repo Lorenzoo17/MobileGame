@@ -37,3 +37,10 @@ export function startOfDay(day: string, timeZone: string) {
   const guess = midnightUtc - offsetAt(timeZone, midnightUtc)
   return midnightUtc - offsetAt(timeZone, guess)
 }
+
+/** Minuti passati dalla mezzanotte, in quell'istante e in quel fuso. */
+export function minuteIn(timeZone: string, now: number) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', hour: 'numeric', minute: 'numeric' }).formatToParts(now)
+  const value = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0)
+  return value('hour') * 60 + value('minute')
+}

@@ -3,6 +3,7 @@ import type {
   ChallengeDto,
   ChallengeResultsDto,
   LeaderboardDto,
+  ReactionEmoji,
   SeasonChoice,
   SeasonInfoDto,
   StandingDto,
@@ -24,7 +25,7 @@ import { isClosed, rankDay, rankSeason } from './leaderboard.ts'
 import { createMembership } from './membership.ts'
 
 export function createPlayService(db: Database, daos: Daos) {
-  const { groups, results, challenges, seasons } = daos
+  const { groups, results, challenges, seasons, social } = daos
   const { requireMember } = createMembership(daos)
   const closeIfComplete = createClosing(daos)
 
@@ -160,6 +161,7 @@ export function createPlayService(db: Database, daos: Daos) {
       }
       // Anche chi nel frattempo è uscito: il confronto di quel giorno non cambia.
       const people = new Map(groups.listEveryone(groupId).map((m) => [m.id, m]))
+      const reactions = social.listReactions(groupId, day)
       return {
         id: challenge.id,
         date: day,
@@ -173,7 +175,10 @@ export function createPlayService(db: Database, daos: Daos) {
         entries: rankDay(played).flatMap(({ result, position, beaten, points }) => {
           const player = people.get(result.userId)
           const { score, tiebreak, accuracy, move } = result
-          return player ? [{ player, position, score, tiebreak, accuracy, beaten, points, move }] : []
+          const mine = reactions
+            .filter((r) => r.toUser === result.userId && people.has(r.fromUser))
+            .map((r) => ({ emoji: r.emoji as ReactionEmoji, fromId: r.fromUser }))
+          return player ? [{ player, position, score, tiebreak, accuracy, beaten, points, move, reactions: mine }] : []
         }),
         waiting: closed ? [] : groups.listMembers(groupId).filter((m) => !playedIds.includes(m.id)),
       }

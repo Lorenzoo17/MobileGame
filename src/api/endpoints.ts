@@ -4,6 +4,7 @@ import type {
   ChallengeResultsDto,
   CreateGroupInput,
   GroupDto,
+  GroupNotificationsInput,
   GroupSummaryDto,
   InviteDto,
   InvitePreviewDto,
@@ -11,9 +12,14 @@ import type {
   LoginInput,
   MeDto,
   MemberInput,
+  NotificationSettingsDto,
+  PushDeviceInput,
+  QuietHours,
+  ReactionEmoji,
   RequestCodeInput,
   SeasonChoice,
   TodayDto,
+  UpdateGroupInput,
   UpdateProfileInput,
 } from '../../shared/api.ts'
 import { http } from './http.ts'
@@ -35,8 +41,12 @@ export const groupsApi = {
   get: (id: string) => http.get<GroupDto>(`/groups/${id}`),
   delete: (id: string) => http.delete(`/groups/${id}`),
   renameMe: (id: string, input: MemberInput) => http.patch<GroupDto>(`/groups/${id}/me`, input),
-  removeMember: (id: string, userId: string) => http.delete(`/groups/${id}/members/${userId}`),
   renewInvite: (id: string) => http.post<InviteDto>(`/groups/${id}/invite`),
+  update: (id: string, input: UpdateGroupInput) => http.patch<GroupDto>(`/groups/${id}`, input),
+  transfer: (id: string, userId: string) => http.post<GroupDto>(`/groups/${id}/owner`, { userId }),
+  removeMember: (id: string, userId: string, block = false) =>
+    http.delete(`/groups/${id}/members/${userId}${block ? '?blocca=1' : ''}`),
+  unblock: (id: string, userId: string) => http.delete(`/groups/${id}/blocked/${userId}`),
 }
 
 export const playApi = {
@@ -47,6 +57,22 @@ export const playApi = {
     http.post<ChallengeResultsDto>(`/groups/${id}/challenges/${day}/results`, move),
   leaderboard: (id: string, season: SeasonChoice) =>
     http.get<LeaderboardDto>(`/groups/${id}/leaderboard?season=${season}`),
+}
+
+export const socialApi = {
+  react: (id: string, day: string, userId: string, emoji: ReactionEmoji | null) =>
+    emoji
+      ? http.put(`/groups/${id}/challenges/${day}/reactions/${userId}`, { emoji })
+      : http.delete(`/groups/${id}/challenges/${day}/reactions/${userId}`),
+}
+
+export const notificationsApi = {
+  settings: () => http.get<NotificationSettingsDto>('/notifications'),
+  setQuiet: (quiet: QuietHours | null) => http.patch<NotificationSettingsDto>('/notifications', { quiet }),
+  setGroup: (id: string, change: GroupNotificationsInput) =>
+    http.patch<NotificationSettingsDto>(`/notifications/groups/${id}`, change),
+  addDevice: (device: PushDeviceInput) => http.put('/notifications/devices', device),
+  removeDevice: (endpoint: string) => http.delete('/notifications/devices', { endpoint }),
 }
 
 export const invitesApi = {

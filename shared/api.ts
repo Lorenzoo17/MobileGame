@@ -60,7 +60,7 @@ export const avatarSchema = z.strictObject({
 export const updateProfileSchema = z.strictObject({ avatar: avatarSchema })
 export type UpdateProfileInput = z.input<typeof updateProfileSchema>
 
-const isTimeZone = (value: string) => {
+export const isTimeZone = (value: string) => {
   try {
     new Intl.DateTimeFormat('it', { timeZone: value })
     return true
@@ -78,7 +78,68 @@ export const createGroupSchema = z.strictObject({
 })
 export type CreateGroupInput = z.input<typeof createGroupSchema>
 
+/** Il bancone: chi lo gestisce può cambiarne nome e colore. */
+export const updateGroupSchema = createGroupSchema
+  .pick({ name: true, color: true })
+  .partial()
+  .strict()
+  .refine((input) => input.name !== undefined || input.color !== undefined, 'Niente da cambiare.')
+export type UpdateGroupInput = z.input<typeof updateGroupSchema>
+
+export const transferSchema = z.strictObject({ userId: z.uuid() })
+
+/** Le reazioni possibili ai risultati degli amici. */
+export const REACTIONS = ['👏', '🔥', '😂', '😮', '😭'] as const
+export type ReactionEmoji = (typeof REACTIONS)[number]
+export const reactionSchema = z.strictObject({ emoji: z.enum(REACTIONS) })
+
 /** Entrare in un gruppo o cambiare nome: in entrambi i casi serve solo il nome. */
+// ---------- Notifiche ----------
+
+/**
+ * I servizi push dei browser (Chrome, Firefox, Safari, Edge). Il server manda richieste solo lì:
+ * un indirizzo qualsiasi permetterebbe di usarlo per raggiungere altri siti o la rete interna.
+ */
+export function isPushService(endpoint: string) {
+  const url = URL.parse(endpoint)
+  if (!url || url.protocol !== 'https:' || url.port !== '' || url.username || url.password) return false
+  const host = url.hostname
+  return (
+    host === 'fcm.googleapis.com' ||
+    host === 'updates.push.services.mozilla.com' ||
+    host === 'web.push.apple.com' ||
+    host.endsWith('.push.apple.com') ||
+    host.endsWith('.notify.windows.com')
+  )
+}
+
+/** Una chiave in base64url che, decodificata, è lunga esattamente bytes. */
+const base64Key = (bytes: number) =>
+  z.string().length(Math.ceil((bytes * 4) / 3)).regex(/^[A-Za-z0-9_-]+$/, 'Chiave non valida.')
+
+export const pushDeviceSchema = z.strictObject({
+  endpoint: z.string().max(2048).refine(isPushService, 'Servizio di notifiche non riconosciuto.'),
+  keys: z.strictObject({ p256dh: base64Key(65), auth: base64Key(16) }),
+  timeZone: z.string().max(64).refine(isTimeZone, 'Fuso orario non valido.'),
+})
+export type PushDeviceInput = z.input<typeof pushDeviceSchema>
+
+export const forgetDeviceSchema = pushDeviceSchema.pick({ endpoint: true })
+
+const minuteOfDay = z.number().int().min(0).max(1439)
+export const quietHoursSchema = z
+  .strictObject({ from: minuteOfDay, to: minuteOfDay })
+  .refine((q) => q.from !== q.to, 'Inizio e fine devono essere diversi.')
+export type QuietHours = z.infer<typeof quietHoursSchema>
+
+export const notificationSettingsSchema = z.strictObject({ quiet: quietHoursSchema.nullable() })
+
+export const groupNotificationsSchema = z
+  .strictObject({ open: z.boolean(), reminder: z.boolean() })
+  .partial()
+  .refine((input) => input.open !== undefined || input.reminder !== undefined, 'Niente da cambiare.')
+export type GroupNotificationsInput = z.input<typeof groupNotificationsSchema>
+
 export const memberSchema = z.strictObject({ name: memberNameSchema })
 export type MemberInput = z.input<typeof memberSchema>
 
@@ -117,8 +178,10 @@ export type GroupDto = {
   color: GroupColor
   ownerId: string
   members: PlayerDto[]
-  /** Presente solo per chi ha creato il gruppo. */
+  /** Presente solo per chi gestisce il bancone. */
   invite: InviteDto | null
+  /** Chi non può rientrare. Solo per chi gestisce il bancone, vuoto per gli altri. */
+  blocked: PlayerDto[]
 }
 
 export type InvitePreviewDto = {
@@ -179,6 +242,8 @@ export type ChallengeEntryDto<Move = unknown> = {
   /** Punti per la classifica della stagione. */
   points: number
   move: Move | null
+  /** Reazioni degli amici a questo risultato, una per persona. */
+  reactions: { emoji: ReactionEmoji; fromId: string }[]
 }
 
 export type ChallengeResultsDto<Data = unknown, Move = unknown> = ChallengeDto<Data> & {
@@ -210,6 +275,15 @@ export type LeaderboardDto = SeasonDates & {
   /** Comprende la sfida di oggi, ma c'è ancora chi deve giocarla. */
   provisional: boolean
   standings: StandingDto[]
+}
+
+export type GroupNotificationsDto = { id: string; name: string; color: GroupColor; open: boolean; reminder: boolean }
+
+export type NotificationSettingsDto = {
+  /** La chiave pubblica del server per iscrivere il telefono; null se le notifiche non sono configurate. */
+  publicKey: string | null
+  quiet: QuietHours | null
+  groups: GroupNotificationsDto[]
 }
 
 export type ApiErrorCode =

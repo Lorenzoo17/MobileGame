@@ -13,7 +13,7 @@ export function createMembership({ groups }: Pick<Daos, 'groups'>) {
 
   const requireOwner = (groupId: string, userId: string): Group => {
     const group = requireMember(groupId, userId)
-    if (group.ownerId !== userId) throw forbidden('Può farlo solo chi ha creato il gruppo.')
+    if (group.ownerId !== userId) throw forbidden('Può farlo solo chi gestisce il bancone.')
     return group
   }
 

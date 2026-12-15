@@ -1,0 +1,12 @@
+{
+  "name": "Tocca a te",
+  "short_name": "Tocca a te",
+  "description": "Una sfida al giorno con i tuoi amici.",
+  "lang": "it",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#5b4be0",
+  "theme_color": "#5b4be0",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

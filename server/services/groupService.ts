@@ -49,7 +49,7 @@ export function createGroupService(db: Database, daos: Daos) {
   const requireInvite = (code: string, userId: string): Group => {
     const invite = groups.findInviteByCode(code, Date.now())
     const group = invite && groups.findById(invite.groupId)
-    if (!group) throw notFound('Questo invito non esiste o è scaduto. Chiedine uno nuovo a chi ha creato il gruppo.')
+    if (!group) throw notFound('Questo invito non esiste o è scaduto. Chiedine uno nuovo a chi gestisce il bancone.')
     if (groups.findMembership(group.id, userId)?.blocked) {
       throw new AppError(403, 'BLOCKED', 'Non puoi rientrare in questo gruppo.')
     }
@@ -59,7 +59,8 @@ export function createGroupService(db: Database, daos: Daos) {
   const playedOn = (groupId: string, day: string) => results.listBetween(groupId, day, day).map((r) => r.userId)
 
   const toDto = (group: Group, viewerId: string): GroupDto => {
-    const invite = group.ownerId === viewerId ? groups.findInviteByGroup(group.id, Date.now()) : null
+    const isOwner = group.ownerId === viewerId
+    const invite = isOwner ? groups.findInviteByGroup(group.id, Date.now()) : null
     return {
       id: group.id,
       name: group.name,
@@ -67,6 +68,7 @@ export function createGroupService(db: Database, daos: Daos) {
       ownerId: group.ownerId,
       members: groups.listMembers(group.id),
       invite: invite && { code: invite.code, expiresAt: invite.expiresAt },
+      blocked: isOwner ? groups.listBlocked(group.id) : [],
     }
   }
 
@@ -109,6 +111,32 @@ export function createGroupService(db: Database, daos: Daos) {
       groups.delete(groupId)
     },
 
+    /** Nome e colore del bancone: li cambia chi lo gestisce, e cambiano per tutti. */
+    update(groupId: string, userId: string, input: { name?: string; color?: GroupColor }): GroupDto {
+      const group = requireOwner(groupId, userId)
+      const updated = { ...group, ...input }
+      groups.update(groupId, updated.name, updated.color)
+      return toDto(updated, userId)
+    },
+
+    /** Passa il bancone a un altro membro: da lì è lui a invitare, togliere e bloccare. */
+    transferOwnership(groupId: string, userId: string, newOwnerId: string): GroupDto {
+      return transaction(db, () => {
+        const group = requireOwner(groupId, userId)
+        if (newOwnerId === userId) throw new AppError(400, 'VALIDATION', 'Il bancone è già tuo.')
+        if (!groups.listMembers(groupId).some((m) => m.id === newOwnerId)) throw notFound('Questa persona non è nel gruppo.')
+        groups.setOwner(groupId, newOwnerId)
+        return toDto({ ...group, ownerId: newOwnerId }, userId)
+      })
+    },
+
+    /** Chi è stato sbloccato può rientrare con un invito. */
+    unblock(groupId: string, userId: string, blockedId: string): GroupDto {
+      const group = requireOwner(groupId, userId)
+      if (!groups.unblock(groupId, blockedId)) throw notFound('Questa persona non è bloccata.')
+      return toDto(group, userId)
+    },
+
     renewInvite(groupId: string, userId: string): InviteDto {
       requireOwner(groupId, userId)
       return renewInvite(groupId)
@@ -125,14 +153,14 @@ export function createGroupService(db: Database, daos: Daos) {
     },
 
     /**
-     * Uscire dal gruppo, oppure (solo per chi l'ha creato) far uscire qualcuno.
+     * Uscire dal gruppo, oppure (solo per chi gestisce il bancone) far uscire qualcuno.
      * Chi esce può rientrare con un invito; chi viene bloccato no. Le sue partite restano nello storico.
      */
     removeMember(groupId: string, userId: string, memberId: string, block = false) {
       transaction(db, () => {
         const group = memberId === userId && !block ? requireMember(groupId, userId) : requireOwner(groupId, userId)
         if (memberId === group.ownerId) {
-          throw forbidden('Chi ha creato il gruppo non può uscire, può solo eliminarlo.')
+          throw forbidden('Chi gestisce il bancone non può uscire: prima passalo a qualcun altro, oppure elimina il gruppo.')
         }
         if (!groups.removeMember(groupId, memberId, Date.now(), block)) throw notFound('Questa persona non è nel gruppo.')
         // Se mancava solo chi è uscito, la sfida di oggi adesso è completa.

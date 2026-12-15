@@ -6,20 +6,26 @@ import { Avatar } from '../../components/Avatar.tsx'
 import { ButtonLink } from '../../components/Button.tsx'
 import { LoadError, Loading } from '../../components/Page.tsx'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
+import { Countdown } from './Countdown.tsx'
 import { clientGame } from './games/registry.ts'
 import { SceneBoundary } from './scene/SceneBoundary.tsx'
 import styles from './TodayPage.module.css'
 import { TodayStandings } from './TodayStandings.tsx'
+import { Waiting } from './Waiting.tsx'
 import { WeekBonus } from './WeekBonus.tsx'
 
 // Il 3D pesa più del resto dell'app: si scarica solo qui, e intanto la pagina è già leggibile.
 const GameScene = lazy(() => import('./GameScene.tsx'))
 
-function Players({ members, playedIds }: { members: PlayerDto[]; playedIds: string[] }) {
+function Players({ members, today }: { members: PlayerDto[]; today: TodayDto }) {
+  const { playedIds } = today
   const count = members.filter((m) => playedIds.includes(m.id)).length
   return (
     <div className={styles.players}>
-      <p>{count === 0 ? 'Non ha ancora giocato nessuno' : `Partite di oggi: ${count} su ${members.length}`}</p>
+      <div className={styles.status}>
+        <p>{count === 0 ? 'Non ha ancora giocato nessuno' : `Partite di oggi: ${count} su ${members.length}`}</p>
+        {!today.closed && <Countdown closesAt={today.closesAt} className={styles.time} />}
+      </div>
       <ul>
         {members.map((member) => {
           const played = playedIds.includes(member.id)
@@ -83,7 +89,7 @@ export function TodayPage() {
 
   if (!today) return error ? <LoadError error={error} onRetry={() => void refetch()} /> : <Loading />
 
-  const { game, playedIds, previousDate } = today
+  const { game, previousDate } = today
   return (
     <>
       <article className={styles.card}>
@@ -101,10 +107,11 @@ export function TodayPage() {
           </div>
         </div>
         <Actions today={today} />
-        <Players members={group.members} playedIds={playedIds} />
+        <Players members={group.members} today={today} />
       </article>
 
       <TodayStandings today={today} />
+      <Waiting today={today} />
 
       <WeekBonus season={today.season} />
 

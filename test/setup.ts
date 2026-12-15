@@ -11,14 +11,14 @@ export async function setup() {
   /** Le email "arrivate": l'ultimo codice per ogni indirizzo. */
   const inbox = new Map<string, string>()
   const mailer = { sendLoginCode: async (email: string, code: string) => void inbox.set(email, code) }
-  const app = await buildApp({ db, mailer })
+  const app = await buildApp({ db, mailer, vapidPublicKey: 'chiave-di-prova' })
   let lastIp = 0
 
   /** Un telefono: ricorda i cookie come farebbe un browser. Ognuno ha il suo IP, così i limiti non si sommano. */
   const phone = () => {
     const cookies = new Map<string, string>()
     const remoteAddress = `10.0.0.${++lastIp}`
-    const call = async (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, body?: object, origin = ORIGIN) => {
+    const call = async (method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, body?: object, origin = ORIGIN) => {
       const response = await app.inject({
         method, url: `/api${url}`, remoteAddress, cookies: Object.fromEntries(cookies),
         headers: origin ? { origin, host: 'localhost' } : { host: 'localhost' },

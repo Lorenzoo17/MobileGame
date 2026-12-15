@@ -1,8 +1,9 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useEffect } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import type { MeDto } from '../../../shared/api.ts'
 import { useMe } from '../../api/hooks.ts'
 import { LoadError, Loading, Page } from '../../components/Page.tsx'
+import { syncPush } from '../../lib/push.ts'
 
 const CurrentUser = createContext<MeDto | null>(null)
 
@@ -17,6 +18,11 @@ export function useCurrentUser(): MeDto {
 export function RequireUser() {
   const { data: me, error, refetch } = useMe()
   const location = useLocation()
+  const userId = me?.id
+
+  useEffect(() => {
+    if (userId) void syncPush().catch(() => undefined)
+  }, [userId])
 
   if (me) {
     return (

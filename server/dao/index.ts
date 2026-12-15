@@ -2,9 +2,11 @@ import type { Database } from '../db/database.ts'
 import { createChallengeDao } from './challengeDao.ts'
 import { createGroupDao } from './groupDao.ts'
 import { createLoginCodeDao } from './loginCodeDao.ts'
+import { createPushDao } from './pushDao.ts'
 import { createResultDao } from './resultDao.ts'
 import { createSeasonDao } from './seasonDao.ts'
 import { createSessionDao } from './sessionDao.ts'
+import { createSocialDao } from './socialDao.ts'
 import { createUserDao } from './userDao.ts'
 
 export const createDaos = (db: Database) => ({
@@ -15,6 +17,8 @@ export const createDaos = (db: Database) => ({
   challenges: createChallengeDao(db),
   results: createResultDao(db),
   seasons: createSeasonDao(db),
+  social: createSocialDao(db),
+  push: createPushDao(db),
 })
 
 export type Daos = ReturnType<typeof createDaos>

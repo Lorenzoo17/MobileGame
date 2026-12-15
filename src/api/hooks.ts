@@ -1,7 +1,20 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
-import type { GroupSummaryDto, MemberInput, SeasonChoice, TodayDto } from '../../shared/api.ts'
-import { groupsApi, invitesApi, meApi, playApi, sessionApi } from './endpoints.ts'
+import type {
+  ChallengeResultsDto,
+  GroupDto,
+  GroupNotificationsInput,
+  GroupSummaryDto,
+  MemberInput,
+  NotificationSettingsDto,
+  QuietHours,
+  ReactionEmoji,
+  SeasonChoice,
+  TodayDto,
+  UpdateGroupInput,
+} from '../../shared/api.ts'
+import { disablePush } from '../lib/push.ts'
+import { groupsApi, invitesApi, meApi, notificationsApi, playApi, sessionApi, socialApi } from './endpoints.ts'
 import { ApiError } from './http.ts'
 import { keys } from './keys.ts'
 import { retryDelay, retryWhenOffline } from './retry.ts'
@@ -53,7 +66,11 @@ export function useLogin() {
 export function useLogout() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: sessionApi.logout,
+    // Prima si toglie questo telefono dalle notifiche: dopo l'uscita il server non saprebbe più di chi è.
+    mutationFn: async () => {
+      await disablePush().catch(() => undefined)
+      await sessionApi.logout()
+    },
     onSuccess: () => {
       client.setQueryData(keys.me, null)
       client.removeQueries({ queryKey: keys.groups })
@@ -121,10 +138,30 @@ export function useLeaveGroup(id: string) {
 export function useRemoveMember(id: string) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (userId: string) => groupsApi.removeMember(id, userId),
+    mutationFn: ({ userId, block }: { userId: string; block: boolean }) => groupsApi.removeMember(id, userId, block),
     onSuccess: () => refreshGroup(client, id),
   })
 }
+
+/** Nome, colore, passaggio e sblocchi: chi gestisce il bancone riceve il gruppo aggiornato. */
+function useGroupChange<T>(id: string, change: (input: T) => Promise<GroupDto>) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: change,
+    onSuccess: (group) => {
+      client.setQueryData(keys.group(id), group)
+      void refreshGroup(client, id)
+    },
+  })
+}
+
+export const useUpdateGroup = (id: string) => useGroupChange(id, (input: UpdateGroupInput) => groupsApi.update(id, input))
+export const useTransferGroup = (id: string) => useGroupChange(id, (userId: string) => groupsApi.transfer(id, userId))
+export const useUnblock = (id: string) =>
+  useGroupChange(id, async (userId: string) => {
+    await groupsApi.unblock(id, userId)
+    return groupsApi.get(id)
+  })
 
 export function useRenewInvite(id: string) {
   const client = useQueryClient()
@@ -175,8 +212,14 @@ export const useChallenge = (id: string, day: string) =>
   useQuery({ queryKey: keys.challenge(id, day), queryFn: () => playApi.challenge(id, day), staleTime: Infinity })
 
 /** Si aggiornano con useGroupSync quando qualcuno gioca. */
-export const useChallengeResults = (id: string, day: string, enabled = true) =>
-  useQuery({ queryKey: keys.results(id, day), queryFn: () => playApi.results(id, day), enabled })
+export const useChallengeResults = (id: string, day: string, enabled = true, live = false) =>
+  useQuery({
+    queryKey: keys.results(id, day),
+    queryFn: () => playApi.results(id, day),
+    enabled,
+    // Le reazioni degli amici arrivano senza che cambi altro: dove si mostrano, si controllano spesso.
+    refetchInterval: live ? LIVE_MS : false,
+  })
 
 export function useSubmitMove(id: string, day: string) {
   const client = useQueryClient()
@@ -195,6 +238,53 @@ export function useSubmitMove(id: string, day: string) {
 /** Si aggiorna con useGroupSync quando qualcuno gioca. */
 export const useLeaderboard = (id: string, season: SeasonChoice) =>
   useQuery({ queryKey: keys.leaderboard(id, season), queryFn: () => playApi.leaderboard(id, season) })
+
+// ---------- Amici ----------
+
+/** La reazione compare subito; se il server dice di no, torna com'era. */
+export function useReact(id: string, day: string) {
+  const client = useQueryClient()
+  const key = keys.results(id, day)
+  return useMutation({
+    mutationFn: ({ userId, emoji }: { userId: string; emoji: ReactionEmoji | null; myId: string }) =>
+      socialApi.react(id, day, userId, emoji),
+    onMutate: async ({ userId, emoji, myId }) => {
+      await client.cancelQueries({ queryKey: key })
+      const before = client.getQueryData<ChallengeResultsDto>(key)
+      client.setQueryData<ChallengeResultsDto>(key, (data) =>
+        data && {
+          ...data,
+          entries: data.entries.map((entry) => {
+            if (entry.player.id !== userId) return entry
+            const others = entry.reactions.filter((r) => r.fromId !== myId)
+            return { ...entry, reactions: emoji ? [...others, { emoji, fromId: myId }] : others }
+          }),
+        },
+      )
+      return { before }
+    },
+    onError: (_error, _input, context) => client.setQueryData(key, context?.before),
+    onSettled: () => client.invalidateQueries({ queryKey: key }),
+  })
+}
+
+// ---------- Notifiche ----------
+
+export const useNotificationSettings = () =>
+  useQuery({ queryKey: keys.notifications, queryFn: notificationsApi.settings })
+
+function useNotificationChange<Input>(change: (input: Input) => Promise<NotificationSettingsDto>) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: change,
+    onSuccess: (settings) => client.setQueryData(keys.notifications, settings),
+  })
+}
+
+export const useSetQuietHours = () => useNotificationChange((quiet: QuietHours | null) => notificationsApi.setQuiet(quiet))
+
+export const useSetGroupNotifications = () =>
+  useNotificationChange(({ id, ...change }: GroupNotificationsInput & { id: string }) => notificationsApi.setGroup(id, change))
 
 // ---------- Inviti ----------
 

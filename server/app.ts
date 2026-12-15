@@ -12,11 +12,15 @@ import type { Mailer } from './lib/mailer.ts'
 import { createCookies, createRequireUser } from './lib/session.ts'
 import { groupRoutes } from './routes/groupRoutes.ts'
 import { meRoutes } from './routes/meRoutes.ts'
+import { notificationRoutes } from './routes/notificationRoutes.ts'
 import { playRoutes } from './routes/playRoutes.ts'
 import { sessionRoutes } from './routes/sessionRoutes.ts'
+import { socialRoutes } from './routes/socialRoutes.ts'
 import { createAuthService } from './services/authService.ts'
 import { createGroupService } from './services/groupService.ts'
+import { createNotificationService } from './services/notificationService.ts'
 import { createPlayService } from './services/playService.ts'
+import { createSocialService } from './services/socialService.ts'
 
 type Options = {
   db: Database
@@ -26,16 +30,20 @@ type Options = {
   /** Cartella dell'app compilata; se manca, il server espone solo le API. */
   staticDir?: string
   logger?: boolean
+  /** La chiave pubblica VAPID; senza, i telefoni non possono iscriversi alle notifiche. */
+  vapidPublicKey?: string
 }
 
 const errorBody = (code: ApiErrorCode, message: string): ApiErrorDto => ({ error: { code, message } })
 
-export async function buildApp({ db, mailer, production = false, trustProxy = false, staticDir, logger = false }: Options) {
+export async function buildApp({ db, mailer, production = false, trustProxy = false, staticDir, logger = false, vapidPublicKey }: Options) {
   const app = Fastify({ logger, trustProxy, bodyLimit: 10_000 })
   const daos = createDaos(db)
   const auth = createAuthService(daos, mailer)
   const groups = createGroupService(db, daos)
   const play = createPlayService(db, daos)
+  const social = createSocialService(daos)
+  const notifications = createNotificationService(daos, vapidPublicKey ?? null)
   const cookies = createCookies(production)
 
   app.removeContentTypeParser('text/plain') // accettiamo solo JSON
@@ -87,6 +95,8 @@ export async function buildApp({ db, mailer, production = false, trustProxy = fa
         meRoutes(privateApi, auth)
         groupRoutes(privateApi, groups)
         playRoutes(privateApi, play)
+        socialRoutes(privateApi, social)
+        notificationRoutes(privateApi, notifications)
       })
     },
     { prefix: '/api' },

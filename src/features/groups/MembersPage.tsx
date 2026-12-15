@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 import { MAX_GROUP_MEMBERS, type PlayerDto } from '../../../shared/api.ts'
 import { useLeaveGroup, useRemoveMember } from '../../api/hooks.ts'
 import { Avatar } from '../../components/Avatar.tsx'
-import { Button } from '../../components/Button.tsx'
+import { Button, ButtonLink } from '../../components/Button.tsx'
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx'
 import { useCurrentUser } from '../auth/RequireUser.tsx'
 import { useOpenGroup } from './GroupLayout.tsx'
@@ -19,13 +19,14 @@ export function MembersPage() {
   const remove = useRemoveMember(group.id)
   const [leaving, setLeaving] = useState(false)
   const [removing, setRemoving] = useState<PlayerDto | null>(null)
+  const [block, setBlock] = useState(false)
 
   const isOwner = group.ownerId === me.id
   const ownerName = group.members.find((m) => m.id === group.ownerId)?.name
   const isFull = group.members.length >= MAX_GROUP_MEMBERS
 
   const roleOf = (member: PlayerDto) =>
-    [member.id === me.id && 'Tu', member.id === group.ownerId && 'Ha creato il gruppo'].filter(Boolean).join(' · ')
+    [member.id === me.id && 'Tu', member.id === group.ownerId && 'Gestisce il bancone'].filter(Boolean).join(' · ')
 
   return (
     <>
@@ -48,7 +49,10 @@ export function MembersPage() {
                   type="button"
                   className={styles.remove}
                   aria-label={`Togli ${member.name} dal gruppo`}
-                  onClick={() => setRemoving(member)}
+                  onClick={() => {
+                    setBlock(false)
+                    setRemoving(member)
+                  }}
                 >
                   <X size={22} strokeWidth={2.75} />
                 </button>
@@ -60,6 +64,11 @@ export function MembersPage() {
       </section>
 
       <div className={styles.leave}>
+        {isOwner && (
+          <ButtonLink to={`/gruppi/${group.id}/bancone`} variant="secondary">
+            Gestisci il bancone
+          </ButtonLink>
+        )}
         <Button variant="quiet" onClick={() => setLeaving(true)}>
           {isOwner ? 'Elimina il gruppo' : 'Esci dal gruppo'}
         </Button>
@@ -68,23 +77,28 @@ export function MembersPage() {
       {removing && (
         <ConfirmDialog
           title={`Togliere ${removing.name}?`}
-          text="Non vedrà più il gruppo. Potrà rientrare solo con un invito valido."
-          confirmLabel={`Togli ${removing.name}`}
+          text={block ? 'Non potrà rientrare, nemmeno con un invito.' : 'Potrà rientrare con un invito.'}
+          confirmLabel={block ? `Togli e blocca ${removing.name}` : `Togli ${removing.name}`}
           pending={remove.isPending}
           error={remove.error?.message}
-          onConfirm={() => remove.mutate(removing.id, { onSuccess: () => setRemoving(null) })}
+          onConfirm={() => remove.mutate({ userId: removing.id, block }, { onSuccess: () => setRemoving(null) })}
           onClose={() => {
             remove.reset()
             setRemoving(null)
           }}
-        />
+        >
+          <label className={styles.block}>
+            <input type="checkbox" checked={block} onChange={(e) => setBlock(e.target.checked)} />
+            Blocca
+          </label>
+        </ConfirmDialog>
       )}
       {leaving && (
         <ConfirmDialog
           title={isOwner ? `Eliminare ${group.name}?` : `Uscire da ${group.name}?`}
           text={
             isOwner
-              ? 'Sparisce per tutti, insieme ai punteggi. Non si può annullare.'
+              ? 'Sparisce per tutti, insieme ai punteggi. Non si può annullare. Per uscire senza eliminarlo, prima passa il bancone a qualcun altro.'
               : 'Per rientrare ti servirà un invito.'
           }
           confirmLabel={isOwner ? 'Elimina il gruppo' : 'Esci dal gruppo'}

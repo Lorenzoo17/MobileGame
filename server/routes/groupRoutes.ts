@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import { codeSchema, createGroupSchema, memberSchema } from '../../shared/api.ts'
+import { codeSchema, createGroupSchema, memberSchema, transferSchema, updateGroupSchema } from '../../shared/api.ts'
 import { currentUser } from '../lib/session.ts'
 import type { GroupService } from '../services/groupService.ts'
 
@@ -22,6 +22,23 @@ export function groupRoutes(app: FastifyInstance, groups: GroupService) {
   app.get('/groups/:groupId', async (request) => {
     const { groupId } = groupParams.parse(request.params)
     return groups.get(groupId, currentUser(request).id)
+  })
+
+  app.patch('/groups/:groupId', async (request) => {
+    const { groupId } = groupParams.parse(request.params)
+    const input = updateGroupSchema.parse(request.body)
+    return groups.update(groupId, currentUser(request).id, input)
+  })
+
+  app.post('/groups/:groupId/owner', async (request) => {
+    const { groupId } = groupParams.parse(request.params)
+    const { userId } = transferSchema.parse(request.body)
+    return groups.transferOwnership(groupId, currentUser(request).id, userId)
+  })
+
+  app.delete('/groups/:groupId/blocked/:userId', async (request) => {
+    const { groupId, userId } = memberParams.parse(request.params)
+    return groups.unblock(groupId, currentUser(request).id, userId)
   })
 
   app.delete('/groups/:groupId', async (request, reply) => {

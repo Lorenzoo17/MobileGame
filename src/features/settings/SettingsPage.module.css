@@ -1,6 +1,7 @@
 .section {
   display: grid;
   gap: 12px;
+  margin-bottom: 32px;
 }
 
 .email {

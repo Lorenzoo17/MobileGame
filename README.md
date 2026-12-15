@@ -29,6 +29,20 @@ Il codice vale 10 minuti, una volta sola, con 5 tentativi. Ogni indirizzo può r
 
 L'email è privata. Il nome appartiene al gruppo: è unico lì dentro e può essere diverso negli altri gruppi.
 
+## Notifiche
+
+Si attivano da Impostazioni → Notifiche, una volta per ogni telefono o browser. Ogni gruppo manda:
+
+- **Apertura**: quando si apre la sfida del giorno, o appena finiscono gli orari silenziosi;
+- **Promemoria**: tre ore prima della chiusura, solo a chi non ha ancora giocato.
+
+Nessuna delle due arriva a chi ha già giocato o se la sfida è chiusa, e ognuna arriva una volta sola. Di base gli orari silenziosi vanno dalle 22 alle 8, nel fuso del telefono; si cambiano o si tolgono dalle impostazioni, dove si sceglie anche quali notifiche ricevere per ogni gruppo. Il server controlla una volta al minuto se c'è qualcosa da mandare.
+
+- Funzionano solo su HTTPS oppure su `localhost`: dal telefono con l'indirizzo di rete (`http://192.168…`) non si possono attivare.
+- Su iPhone e iPad arrivano solo se l'app è aggiunta alla schermata Home e aperta da lì (iOS 16.4 o successivo).
+- Le chiavi che firmano le notifiche (VAPID) nascono da sole in `data/vapid.json`. In produzione mettile in `.env` (vedi `.env.example`) e non cambiarle: con chiavi nuove ogni telefono deve riattivare le notifiche.
+- Il server manda richieste solo ai servizi push dei browser (Google, Mozilla, Apple, Microsoft), mai a indirizzi scelti da chi usa l'app.
+
 ## Struttura
 
 ```
@@ -40,13 +54,15 @@ server/
   dao/             Unico punto che parla con il database
   models/          Oggetti del dominio
   db/              Connessione e migrazioni SQL numerate
-  lib/             Token, cookie, email, errori, date
+  lib/             Token, cookie, email, notifiche push, errori, date
 src/
   api/             Chiamate al server e hook di React Query
   components/      Componenti riutilizzabili
   features/        Una cartella per area: auth, settings, groups, leaderboard, play
                    (play/games/registry.ts: la parte del gioco che vede l'app)
+  lib/             Notifiche push sul telefono, formati, condivisione
   styles/          Colori e stile globale
+public/sw.js       Service worker: mostra le notifiche e apre la pagina giusta
 test/              Test di API, classifica e minigiochi
 ```
 
@@ -63,9 +79,15 @@ test/              Test di API, classifica e minigiochi
 | POST | `/groups/:id/challenges/:day/results` | membri: consegna la mossa, una volta sola |
 | GET | `/groups/:id/challenges/:day/results` | membri: oggi solo dopo aver giocato |
 | PATCH | `/groups/:id/me` | membri: cambia il proprio nome nel gruppo |
-| DELETE | `/groups/:id` | chi ha creato il gruppo |
-| DELETE | `/groups/:id/members/:userId` | sé stessi, o chi ha creato il gruppo |
-| POST | `/groups/:id/invite` | chi ha creato il gruppo |
+| PUT, DELETE | `/groups/:id/challenges/:day/reactions/:userId` | membri che vedono già i risultati: reazione a un amico |
+| PATCH, DELETE | `/groups/:id` | chi gestisce il bancone: nome e colore, oppure elimina |
+| POST | `/groups/:id/owner` | chi gestisce il bancone: lo passa a un altro membro |
+| DELETE | `/groups/:id/members/:userId` | sé stessi, o chi gestisce il bancone (`?blocca=1` impedisce di rientrare) |
+| DELETE | `/groups/:id/blocked/:userId` | chi gestisce il bancone: sblocca |
+| POST | `/groups/:id/invite` | chi gestisce il bancone |
+| GET, PATCH | `/notifications` | chi ha fatto l'accesso: preferenze e orari silenziosi |
+| PATCH | `/notifications/groups/:id` | membri: quali notifiche ricevere da quel gruppo |
+| PUT, DELETE | `/notifications/devices` | chi ha fatto l'accesso: iscrive o toglie questo telefono |
 | GET | `/invites/:code` | chi ha il codice |
 | POST | `/invites/:code/accept` | chi ha il codice |
 

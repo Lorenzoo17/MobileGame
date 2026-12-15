@@ -9,4 +9,5 @@ export const keys = {
   results: (id: string, day: string) => ['groups', id, 'challenge', day, 'results'] as const,
   leaderboard: (id: string, season: SeasonChoice) => ['groups', id, 'leaderboard', season] as const,
   invite: (code: string) => ['invite', code] as const,
+  notifications: ['notifications'] as const,
 }

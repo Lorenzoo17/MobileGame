@@ -51,3 +51,21 @@
   display: grid;
   justify-items: center;
 }
+
+.leave {
+  gap: 8px;
+}
+
+.block {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  font-weight: 700;
+}
+
+.block input {
+  width: 22px;
+  height: 22px;
+  accent-color: #d6336c;
+}

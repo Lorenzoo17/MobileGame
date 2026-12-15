@@ -32,6 +32,14 @@ export function createGroupDao(db: Database) {
     'INSERT INTO groups (id, name, color, time_zone, owner_id, created_at) VALUES (?, ?, ?, ?, ?, ?)',
   )
   const remove = db.prepare('DELETE FROM groups WHERE id = ?')
+  const update = db.prepare('UPDATE groups SET name = ?, color = ? WHERE id = ?')
+  const setOwner = db.prepare('UPDATE groups SET owner_id = ? WHERE id = ?')
+  const blocked = db.prepare(
+    `SELECT u.id, m.name, u.avatar_shape, u.avatar_color
+     FROM group_members m JOIN users u ON u.id = m.user_id
+     WHERE m.group_id = ? AND m.blocked = 1 ORDER BY m.left_at DESC`,
+  )
+  const unblock = db.prepare('UPDATE group_members SET blocked = 0 WHERE group_id = ? AND user_id = ? AND blocked = 1')
   const byId = db.prepare('SELECT * FROM groups WHERE id = ?')
   const byMember = db.prepare(
     `SELECT g.* FROM groups g JOIN group_members m ON m.group_id = g.id
@@ -78,6 +86,18 @@ export function createGroupDao(db: Database) {
     },
     delete(groupId: string) {
       remove.run(groupId)
+    },
+    update(groupId: string, name: string, color: GroupColor) {
+      update.run(name, color, groupId)
+    },
+    setOwner(groupId: string, userId: string) {
+      setOwner.run(userId, groupId)
+    },
+    listBlocked(groupId: string): Member[] {
+      return (blocked.all(groupId) as MemberRow[]).map(rowToMember)
+    },
+    unblock(groupId: string, userId: string): boolean {
+      return unblock.run(groupId, userId).changes === 1
     },
     findById(groupId: string): Group | null {
       const row = byId.get(groupId) as GroupRow | undefined

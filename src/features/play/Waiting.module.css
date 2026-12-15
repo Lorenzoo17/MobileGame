@@ -1,0 +1,22 @@
+.section {
+  display: grid;
+  gap: 4px;
+}
+
+.section h2 {
+  margin-bottom: 4px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 14px;
+}
+
+.name {
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}

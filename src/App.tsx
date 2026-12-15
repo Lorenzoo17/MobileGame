@@ -9,6 +9,7 @@ import { GroupTabs } from './features/groups/GroupTabs.tsx'
 import { HomePage } from './features/groups/HomePage.tsx'
 import { InvitePage } from './features/groups/InvitePage.tsx'
 import { JoinPage } from './features/groups/JoinPage.tsx'
+import { ManageGroupPage } from './features/groups/ManageGroupPage.tsx'
 import { MembersPage } from './features/groups/MembersPage.tsx'
 import { LeaderboardPage } from './features/leaderboard/LeaderboardPage.tsx'
 import { PlayPage } from './features/play/PlayPage.tsx'
@@ -37,6 +38,7 @@ export function App() {
             <Route path="amici" element={<MembersPage />} />
           </Route>
           <Route path="profilo" element={<GroupProfilePage />} />
+          <Route path="bancone" element={<ManageGroupPage />} />
           <Route path="personaggio" element={<CharacterPage />} />
           <Route path="prova" element={<PracticePage />} />
           <Route path="sfide/:day" element={<ResultsPage />} />
