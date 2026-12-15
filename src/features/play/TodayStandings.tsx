@@ -6,8 +6,8 @@ import { useChallengeResults, useReact } from '../../api/hooks.ts'
 import { Avatar } from '../../components/Avatar.tsx'
 import { useCurrentUser } from '../auth/currentUser.ts'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
-import { PlayerLink } from '../profile/PlayerLink.tsx'
 import { clientGame } from './games/registry.ts'
+import { PointsSheet } from './PointsSheet.tsx'
 import styles from './TodayStandings.module.css'
 
 /** Le reazioni ricevute, raggruppate: "👏 2". */
@@ -49,6 +49,7 @@ export function TodayStandings({ today }: { today: TodayDto }) {
   const { data: results } = useChallengeResults(group.id, today.date, true, true)
   const react = useReact(group.id, today.date)
   const [picking, setPicking] = useState<string | null>(null)
+  const [open, setOpen] = useState<ChallengeEntryDto | null>(null)
   const game = clientGame(today.game.id)
   if (today.playedIds.length === 0) return null
 
@@ -69,13 +70,19 @@ export function TodayStandings({ today }: { today: TodayDto }) {
             <li key={player.id} className={isMe ? `${styles.item} ${styles.mine}` : styles.item}>
               <div className={styles.row}>
                 <span className={styles.position}>{position}</span>
-                <PlayerLink player={player}>
+                {/* Tutta la riga apre il dettaglio dei punti; il pulsante delle reazioni resta sopra. */}
+                <button
+                  type="button"
+                  className={styles.open}
+                  aria-label={`${isMe ? 'I tuoi punti' : `Punti di ${player.name}`}: ${points}`}
+                  onClick={() => setOpen(entry)}
+                >
                   <Avatar avatar={player.avatar} size={36} />
-                </PlayerLink>
-                <span>
-                  <span className={styles.name}>{player.name}</span>
-                  <span className={styles.detail}>{game?.describeScore(score) ?? score}</span>
-                </span>
+                  <span>
+                    <span className={styles.name}>{player.name}</span>
+                    <span className={styles.detail}>{game?.describeScore(score) ?? score}</span>
+                  </span>
+                </button>
                 {isMe ? (
                   <span />
                 ) : (
@@ -106,6 +113,14 @@ export function TodayStandings({ today }: { today: TodayDto }) {
           )
         })}
       </ol>
+      {open && results && (
+        <PointsSheet
+          // Con i dati aggiornati: se nel frattempo qualcuno gioca, i numeri si aggiornano anche qui.
+          entry={results.entries.find((e) => e.player.id === open.player.id) ?? open}
+          results={results}
+          onClose={() => setOpen(null)}
+        />
+      )}
     </section>
   )
 }

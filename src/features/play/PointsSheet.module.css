@@ -1,0 +1,145 @@
+/* Una finestra che sale dal basso, a portata di pollice; su schermi larghi sta al centro. */
+.sheet {
+  width: min(440px, 100vw);
+  max-height: calc(100dvh - 40px);
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 28px 28px 0 0;
+  background: #fff;
+  color: var(--ink);
+  animation: rise 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@media (min-width: 600px) {
+  .sheet {
+    margin: auto;
+    border-radius: 28px;
+  }
+}
+
+@keyframes rise {
+  from {
+    translate: 0 40px;
+    opacity: 0;
+  }
+}
+
+.sheet::backdrop {
+  background: rgb(18 10 51 / 0.6);
+}
+
+.sheet :focus-visible {
+  outline-color: var(--ink);
+}
+
+.content {
+  position: relative;
+  display: grid;
+  gap: 22px;
+  padding: 24px 22px calc(24px + var(--safe-bottom));
+}
+
+.close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 14px;
+  background: #eeebfb;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.who {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.who h2 {
+  margin-top: 4px;
+  font-size: 1.6rem;
+}
+
+.result {
+  color: #5d5780;
+  font-weight: 700;
+}
+
+.profile {
+  display: grid;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.heading {
+  margin-bottom: 8px;
+  font-size: 1.1rem;
+}
+
+.lines {
+  display: grid;
+  border-radius: 18px;
+  background: #f4f2fd;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 16px;
+}
+
+.line + .line {
+  border-top: 2px solid #fff;
+}
+
+.label,
+.detail {
+  display: block;
+}
+
+.label {
+  font-weight: 800;
+}
+
+.detail {
+  color: #5d5780;
+  font-size: 0.9rem;
+}
+
+.value {
+  flex: none;
+  font-size: 1.15rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.total {
+  border-radius: 0 0 18px 18px;
+  background: var(--accent);
+  color: var(--on-action);
+}
+
+.total .value {
+  font-size: 1.4rem;
+}
+
+.note {
+  margin-top: 10px;
+  color: #5d5780;
+  font-size: 0.9rem;
+}
