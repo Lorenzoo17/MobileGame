@@ -1,0 +1,51 @@
+.box {
+  display: grid;
+  justify-items: center;
+  padding: 18px 16px 16px;
+  border: 3px solid var(--text);
+  border-radius: var(--radius);
+  background: var(--panel);
+  text-align: center;
+}
+
+.week {
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.value {
+  margin-top: 2px;
+  color: var(--accent);
+  font-size: 3rem;
+  font-weight: 900;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.label {
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.note {
+  margin-top: 2px;
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+
+/* Gli ultimi sette giorni del mese: si gioca contro il boss. */
+.boss {
+  background: var(--text);
+  color: var(--field);
+}
+
+.boss .value {
+  color: var(--sun);
+}
+
+.boss .note {
+  color: inherit;
+  opacity: 0.75;
+}

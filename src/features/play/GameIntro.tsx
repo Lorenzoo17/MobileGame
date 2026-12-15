@@ -1,12 +1,8 @@
-import type { ReactNode } from 'react'
-import type { GameId, GameInfo } from '../../../shared/games.ts'
-import { Button } from '../../components/Button.tsx'
+import type { GameInfo } from '../../../shared/games.ts'
+import { Button, ButtonLink } from '../../components/Button.tsx'
 import { BackBar, Page } from '../../components/Page.tsx'
-import { FerryGuide } from './ferry/FerryGuide.tsx'
 import styles from './GameIntro.module.css'
-
-/** Schema con legenda, solo per i giochi che ne hanno bisogno. */
-const GUIDES: Partial<Record<GameId, () => ReactNode>> = { traghetto: FerryGuide }
+import { clientGame } from './games/registry.ts'
 
 type Props = {
   game: GameInfo
@@ -19,7 +15,7 @@ type Props = {
 
 /** Le regole, prima di ogni partita. Il gioco parte solo quando si tocca il pulsante: vale anche per quelli a tempo. */
 export function GameIntro({ game, backTo, stakes, startLabel, onStart }: Props) {
-  const Guide = GUIDES[game.id]
+  const Guide = clientGame(game.id)?.Guide
   const start = () => {
     // L'indirizzo non cambia, quindi qui lo scorrimento va riportato in cima a mano.
     window.scrollTo(0, 0)
@@ -40,6 +36,18 @@ export function GameIntro({ game, backTo, stakes, startLabel, onStart }: Props) 
         <p>{stakes}</p>
         <Button onClick={start}>{startLabel}</Button>
       </div>
+    </Page>
+  )
+}
+
+/** Il server propone un gioco che questa versione dell'app non conosce ancora. */
+export function UnknownGame({ backTo }: { backTo: string }) {
+  return (
+    <Page>
+      <BackBar to={backTo} label="Torna al gruppo" />
+      <h1 className={styles.title}>Gioco nuovo</h1>
+      <p>Per giocare la sfida di oggi serve la versione più recente dell’app. Ricarica la pagina.</p>
+      <ButtonLink to={backTo}>Torna al gruppo</ButtonLink>
     </Page>
   )
 }

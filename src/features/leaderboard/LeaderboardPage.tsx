@@ -1,32 +1,17 @@
 import { useSearchParams } from 'react-router'
-import type { LeaderboardDto, SeasonChoice, StandingDto } from '../../../shared/api.ts'
+import type { LeaderboardDto, SeasonChoice } from '../../../shared/api.ts'
 import { useLeaderboard } from '../../api/hooks.ts'
 import { LoadError, Loading } from '../../components/Page.tsx'
-import { formatMissing, formatRange } from '../../lib/format.ts'
+import { formatMonth } from '../../lib/format.ts'
 import { useCurrentUser } from '../auth/RequireUser.tsx'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
 import styles from './LeaderboardPage.module.css'
 import { Pillars } from './Pillars.tsx'
 
 const SEASONS: { value: SeasonChoice; label: string }[] = [
-  { value: 'current', label: 'In corso' },
-  { value: 'previous', label: 'Precedente' },
+  { value: 'current', label: 'Questo mese' },
+  { value: 'previous', label: 'Mese scorso' },
 ]
-
-function detailFor({ daysPlayed, waitingToday }: StandingDto, isMe: boolean): string {
-  const days = daysPlayed === 1 ? '1 sfida' : `${daysPlayed} sfide`
-  if (!waitingToday) return days
-  const waiting = isMe ? 'oggi tocca a te' : 'oggi deve ancora giocare'
-  return daysPlayed === 0 ? waiting : `${days}, ${waiting}`
-}
-
-function Provisional({ board }: { board: LeaderboardDto }) {
-  const me = useCurrentUser()
-  const missing = board.standings.filter((s) => s.waitingToday).map((s) => s.player)
-  return (
-    <p>Classifica provvisoria: oggi {formatMissing(missing, me.id)}. I punti già presi non cambiano più.</p>
-  )
-}
 
 function Standings({ board }: { board: LeaderboardDto }) {
   const me = useCurrentUser()
@@ -35,13 +20,14 @@ function Standings({ board }: { board: LeaderboardDto }) {
       {board.standings.map((standing) => {
         const { player, position, points, daysPlayed } = standing
         const isMe = player.id === me.id
+        const days = daysPlayed === 1 ? '1 sfida' : `${daysPlayed} sfide`
         return (
           <li key={player.id} className={styles.row}>
             {/* Senza nemmeno una sfida non c'è un piazzamento da mostrare. */}
             <span className={styles.position}>{daysPlayed > 0 ? position : '–'}</span>
             <div>
               <p className={isMe ? `${styles.name} ${styles.mine}` : styles.name}>{player.name}</p>
-              <p className={styles.detail}>{detailFor(standing, isMe)}</p>
+              <p className={styles.detail}>{days}</p>
             </div>
             <span className={styles.points}>{points}</span>
           </li>
@@ -65,7 +51,7 @@ export function LeaderboardPage() {
       <header className={styles.header}>
         <div>
           <h2 className={styles.title}>Classifica</h2>
-          {board && <p className={styles.dates}>Stagione {formatRange(board.startDate, board.endDate)}</p>}
+          {board && <p className={styles.dates}>Stagione di {formatMonth(board.id)}</p>}
         </div>
         <div className={styles.switch} role="group" aria-label="Stagione">
           {SEASONS.map(({ value, label }) => (
@@ -77,18 +63,11 @@ export function LeaderboardPage() {
       </header>
 
       {board && <Pillars standings={board.standings} />}
-      {board?.provisional && <Provisional board={board} />}
+      {board?.final && <p>Classifica finale.</p>}
       {board && board.challengesPlayed > 0 && <Standings board={board} />}
-      {board &&
-        (board.challengesPlayed > 0 ? (
-          <p>Ogni sfida vale fino a 100 punti: 100 è il risultato perfetto. Contano le 4 sfide migliori della settimana.</p>
-        ) : (
-          <p>
-            {season === 'current'
-              ? 'Per ora siete tutti alla pari.'
-              : 'In questa stagione non avete giocato.'}
-          </p>
-        ))}
+      {board?.challengesPlayed === 0 && (
+        <p>{season === 'current' ? 'Per ora siete tutti alla pari.' : 'Il mese scorso non avete giocato.'}</p>
+      )}
       {!board && (error ? <LoadError error={error} onRetry={() => void refetch()} /> : <Loading />)}
     </>
   )

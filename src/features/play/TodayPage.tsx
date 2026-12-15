@@ -6,9 +6,11 @@ import { Avatar } from '../../components/Avatar.tsx'
 import { ButtonLink } from '../../components/Button.tsx'
 import { LoadError, Loading } from '../../components/Page.tsx'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
-import { MiniStandings } from '../leaderboard/MiniStandings.tsx'
+import { clientGame } from './games/registry.ts'
 import { SceneBoundary } from './scene/SceneBoundary.tsx'
 import styles from './TodayPage.module.css'
+import { TodayStandings } from './TodayStandings.tsx'
+import { WeekBonus } from './WeekBonus.tsx'
 
 // Il 3D pesa più del resto dell'app: si scarica solo qui, e intanto la pagina è già leggibile.
 const GameScene = lazy(() => import('./GameScene.tsx'))
@@ -44,14 +46,24 @@ function Players({ members, playedIds }: { members: PlayerDto[]; playedIds: stri
 }
 
 function Actions({ today }: { today: TodayDto }) {
+  const game = clientGame(today.game.id)
   if (today.mine) {
     const { score, points } = today.mine
     return (
       <div className={styles.actions}>
         <p className={styles.mine}>
-          {score} passeggeri, <strong>{points}</strong> punti
+          {game?.describeScore(score) ?? score}, <strong>{points}</strong> punti
         </p>
-        <ButtonLink to={`sfide/${today.date}`}>Confronta le rotte</ButtonLink>
+        <ButtonLink to={`sfide/${today.date}`}>Confronta {game ? `le ${game.moveName.many}` : 'i risultati'}</ButtonLink>
+      </div>
+    )
+  }
+  // Chi entra quando hanno già giocato tutti non può riaprire la sfida: gioca da domani.
+  if (today.closed) {
+    return (
+      <div className={styles.actions}>
+        <p className={styles.mine}>Oggi hanno già giocato tutti prima del tuo arrivo: tu giochi da domani.</p>
+        <ButtonLink to={`sfide/${today.date}`} variant="secondary">Guarda com’è andata</ButtonLink>
       </div>
     )
   }
@@ -92,7 +104,9 @@ export function TodayPage() {
         <Players members={group.members} playedIds={playedIds} />
       </article>
 
-      <MiniStandings />
+      <TodayStandings today={today} />
+
+      <WeekBonus season={today.season} />
 
       {previousDate && (
         <div className={styles.previous}>

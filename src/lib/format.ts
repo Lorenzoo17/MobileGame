@@ -19,10 +19,10 @@ export function formatMissing(missing: { id: string; name: string }[], myId: str
   return others.length === 0 ? 'manchi solo tu' : `mancate ${formatNames(['tu', ...others])}`
 }
 
-const utcDay = new Intl.DateTimeFormat('it', { day: 'numeric', month: 'long', timeZone: 'UTC' })
-/** Due giorni AAAA-MM-GG → "7–13 dicembre" oppure "28 dicembre – 3 gennaio" */
-export function formatRange(start: string, end: string) {
-  const sameMonth = start.slice(0, 7) === end.slice(0, 7)
-  const last = utcDay.format(Date.parse(end))
-  return sameMonth ? `${Number(start.slice(8))}–${last}` : `${utcDay.format(Date.parse(start))} – ${last}`
-}
+const number = new Intl.NumberFormat('it', { maximumFractionDigits: 1 })
+/** 2.5 → "2,5" */
+export const formatNumber = (value: number) => number.format(value)
+
+const monthName = new Intl.DateTimeFormat('it', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+/** AAAA-MM → "dicembre 2026" */
+export const formatMonth = (id: string) => monthName.format(Date.parse(`${id}-01`))

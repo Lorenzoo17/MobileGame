@@ -5,8 +5,8 @@
 import { z } from 'zod'
 import { AVATAR_COLORS, AVATAR_SHAPES, GROUP_COLORS } from './avatar.ts'
 import type { AvatarColor, AvatarShape, GroupColor } from './avatar.ts'
-import type { FerryMap } from './ferry.ts'
 import type { GameInfo } from './games.ts'
+import type { SeasonDates, SeasonWeek } from './season.ts'
 
 export const MAX_GROUP_MEMBERS = 8
 export const MAX_GROUPS_PER_USER = 20
@@ -85,10 +85,6 @@ export type MemberInput = z.input<typeof memberSchema>
 export const seasonSchema = z.enum(['current', 'previous'])
 export type SeasonChoice = z.infer<typeof seasonSchema>
 
-/** Le fermate toccate, dal Porto alla Boa. */
-export const ferryMoveSchema = z.strictObject({ route: z.array(z.string().max(20)).min(2).max(12) })
-export type FerryMove = z.infer<typeof ferryMoveSchema>
-
 // ---------- Risposte ----------
 
 export type AvatarDto = { shape: AvatarShape; color: AvatarColor }
@@ -109,7 +105,7 @@ export type GroupSummaryDto = {
   color: GroupColor
   members: PlayerDto[]
   playedToday: number
-  /** Chi guarda deve ancora giocare la sfida di oggi. */
+  /** Chi guarda può ancora giocare la sfida di oggi. */
   myTurn: boolean
 }
 
@@ -135,34 +131,65 @@ export type InvitePreviewDto = {
   full: boolean
 }
 
+/** La stagione vista da un giorno: date, settimana e moltiplicatore dei punti. */
+export type SeasonInfoDto = SeasonDates & { week: SeasonWeek; multiplier: number }
+
+/** Il proprio risultato: punteggio del gioco, precisione (100 = perfetto) e punti per la classifica. */
+export type MyResultDto = { score: number; accuracy: number; points: number }
+
 export type TodayDto = {
   date: string
+  challengeId: string
   game: GameInfo
+  /** Chi è nel gruppo adesso: se cambia, l'app ricarica membri e classifica. */
+  memberIds: string[]
   playedIds: string[]
-  /** Il proprio risultato, se si è già giocato. */
-  mine: { score: number; points: number } | null
+  /** Hanno giocato tutti: chi entra adesso nel gruppo gioca da domani. */
+  closed: boolean
+  /** Quando finisce la giornata nel fuso del gruppo, in millisecondi. Per il conto alla rovescia. */
+  closesAt: number
+  season: SeasonInfoDto
+  /** Il proprio risultato, se si è già giocato. Punti provvisori finché la giornata non è chiusa. */
+  mine: MyResultDto | null
   /** L'ultima sfida passata da rivedere, se esiste. */
   previousDate: string | null
 }
 
-export type ChallengeDto = { date: string; game: GameInfo; map: FerryMap }
-
-export type ChallengeEntryDto = {
-  player: PlayerDto
-  position: number
-  score: number
-  /** Punti per la classifica, da 0 a 100: quanto ci si è avvicinati al massimo. */
-  points: number
-  route: string[] | null
+/** La sfida di un giorno. data ha la forma decisa dal gioco: la legge solo il suo modulo nell'app. */
+export type ChallengeDto<Data = unknown> = {
+  id: string
+  date: string
+  game: GameInfo
+  rulesVersion: number
+  data: Data
 }
 
-export type ChallengeResultsDto = ChallengeDto & {
+/** Il risultato comune di una persona, uguale per tutti i giochi. */
+export type ChallengeEntryDto<Move = unknown> = {
+  player: PlayerDto
+  position: number
+  /** Punteggio del gioco (nel Traghetto, i passeggeri). */
+  score: number
+  /** Spareggio a parità di punteggio (nel Traghetto, il carburante avanzato). */
+  tiebreak: number
+  /** Da 0 a 100: quanto ci si è avvicinati al risultato perfetto. */
+  accuracy: number
+  /** Amici battuti in questa giornata. */
+  beaten: number
+  /** Punti per la classifica della stagione. */
+  points: number
+  move: Move | null
+}
+
+export type ChallengeResultsDto<Data = unknown, Move = unknown> = ChallengeDto<Data> & {
   closed: boolean
   /** La classifica in cui contano questi punti. Vuota se la stagione è più vecchia della precedente. */
   season: SeasonChoice | null
-  /** Il risultato perfetto, che vale 100 punti. */
+  /** Moltiplicatore dei punti in quel giorno. */
+  multiplier: number
+  /** Il punteggio perfetto, che vale precisione 100. */
   bestScore: number
-  entries: ChallengeEntryDto[]
+  entries: ChallengeEntryDto<Move>[]
   waiting: PlayerDto[]
 }
 
@@ -175,9 +202,9 @@ export type StandingDto = {
   waitingToday: boolean
 }
 
-export type LeaderboardDto = {
-  startDate: string
-  endDate: string
+export type LeaderboardDto = SeasonDates & {
+  /** Stagione finita: la classifica è quella salvata alla chiusura e non cambia più. */
+  final: boolean
   /** Sfide giocate in questa stagione, compresa quella di oggi. */
   challengesPlayed: number
   /** Comprende la sfida di oggi, ma c'è ancora chi deve giocarla. */
@@ -194,6 +221,7 @@ export type ApiErrorCode =
   | 'EMAIL_FAILED'
   | 'NAME_TAKEN'
   | 'GROUP_FULL'
+  | 'BLOCKED'
   | 'TOO_MANY_GROUPS'
   | 'ALREADY_PLAYED'
   | 'CHALLENGE_CLOSED'

@@ -1,11 +1,27 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { FerryMove, GroupSummaryDto, MemberInput, SeasonChoice } from '../../shared/api.ts'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
+import type { GroupSummaryDto, MemberInput, SeasonChoice, TodayDto } from '../../shared/api.ts'
 import { groupsApi, invitesApi, meApi, playApi, sessionApi } from './endpoints.ts'
 import { ApiError } from './http.ts'
 import { keys } from './keys.ts'
+import { retryDelay, retryWhenOffline } from './retry.ts'
 
 /** Ogni quanto controllare se gli amici hanno giocato. Con l'app in secondo piano si ferma da solo. */
 const LIVE_MS = 10_000
+
+/**
+ * Membri, risultati e classifica di un gruppo si aggiornano sempre insieme:
+ * tutte le sue richieste stanno sotto ['groups', id], più l'elenco dei gruppi.
+ */
+const refreshGroup = (client: QueryClient, id: string, skipToday = false) =>
+  Promise.all([
+    client.invalidateQueries({
+      queryKey: keys.group(id),
+      // La mappa di un giorno non cambia mai; Oggi a volte è appena arrivato.
+      predicate: ({ queryKey: [, , kind, , results] }) => !(kind === 'challenge' && !results) && !(skipToday && kind === 'today'),
+    }),
+    client.invalidateQueries({ queryKey: keys.groups, exact: true }),
+  ])
 
 // ---------- Utente ----------
 
@@ -86,7 +102,7 @@ export function useRenameMe(id: string) {
     mutationFn: (input: MemberInput) => groupsApi.renameMe(id, input),
     onSuccess: (group) => {
       client.setQueryData(keys.group(id), group)
-      void client.invalidateQueries({ queryKey: keys.groups })
+      void refreshGroup(client, id)
       void client.invalidateQueries({ queryKey: keys.me })
     },
   })
@@ -106,7 +122,7 @@ export function useRemoveMember(id: string) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (userId: string) => groupsApi.removeMember(id, userId),
-    onSuccess: () => client.invalidateQueries({ queryKey: keys.groups }),
+    onSuccess: () => refreshGroup(client, id),
   })
 }
 
@@ -123,36 +139,62 @@ export function useRenewInvite(id: string) {
 export const useToday = (id: string) =>
   useQuery({ queryKey: keys.today(id), queryFn: () => playApi.today(id), refetchInterval: LIVE_MS })
 
+/** Cosa cambia quando qualcuno entra, esce o gioca. */
+const changesOf = (today: TodayDto) => [today.date, today.closed, ...today.memberIds, '|', ...today.playedIds].join()
+
+/**
+ * Tiene il gruppo aperto allineato. Basta la richiesta di Oggi, che arriva ogni 10 secondi:
+ * se qualcuno è entrato, uscito o ha giocato, si ricaricano insieme membri, risultati e classifica.
+ * A mezzanotte del fuso del gruppo (l'ora la dà il server) si passa alla sfida nuova.
+ */
+export function useGroupSync(id: string) {
+  const client = useQueryClient()
+  const { data: today } = useToday(id)
+  const changes = today && changesOf(today)
+  const seen = useRef(changes)
+  useEffect(() => {
+    // La prima volta i dati sono appena arrivati tutti: si ricarica solo quando qualcosa cambia.
+    if (changes === undefined || seen.current === changes) return
+    const first = seen.current === undefined
+    seen.current = changes
+    if (!first) void refreshGroup(client, id, true)
+  }, [client, id, changes])
+
+  const closesAt = today?.closesAt
+  useEffect(() => {
+    if (closesAt === undefined) return
+    // Un secondo di margine: l'orologio del telefono può essere un po' avanti o indietro.
+    const wait = Math.min(Math.max(closesAt - Date.now() + 1000, 0), 2 ** 31 - 1)
+    const timer = setTimeout(() => void refreshGroup(client, id), wait)
+    return () => clearTimeout(timer)
+  }, [client, id, closesAt])
+}
+
 /** La mappa di un giorno non cambia mai: basta scaricarla una volta. */
 export const useChallenge = (id: string, day: string) =>
   useQuery({ queryKey: keys.challenge(id, day), queryFn: () => playApi.challenge(id, day), staleTime: Infinity })
 
-export const useChallengeResults = (id: string, day: string) =>
-  useQuery({
-    queryKey: keys.results(id, day),
-    queryFn: () => playApi.results(id, day),
-    refetchInterval: (query) => (query.state.data?.closed ? false : LIVE_MS),
-  })
+/** Si aggiornano con useGroupSync quando qualcuno gioca. */
+export const useChallengeResults = (id: string, day: string, enabled = true) =>
+  useQuery({ queryKey: keys.results(id, day), queryFn: () => playApi.results(id, day), enabled })
 
 export function useSubmitMove(id: string, day: string) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (move: FerryMove) => playApi.submit(id, day, move),
+    mutationFn: (move: unknown) => playApi.submit(id, day, move),
+    // Se la rete cade durante l'invio si riprova da soli: vedi retry.ts.
+    retry: retryWhenOffline,
+    retryDelay,
     onSuccess: (results) => {
       client.setQueryData(keys.results(id, day), results)
-      void client.invalidateQueries({ queryKey: keys.groups, exact: true })
-      void client.invalidateQueries({ queryKey: keys.today(id) })
-      void client.invalidateQueries({ queryKey: keys.leaderboard(id, 'current') })
+      void refreshGroup(client, id)
     },
   })
 }
 
+/** Si aggiorna con useGroupSync quando qualcuno gioca. */
 export const useLeaderboard = (id: string, season: SeasonChoice) =>
-  useQuery({
-    queryKey: keys.leaderboard(id, season),
-    queryFn: () => playApi.leaderboard(id, season),
-    refetchInterval: season === 'current' ? LIVE_MS : false,
-  })
+  useQuery({ queryKey: keys.leaderboard(id, season), queryFn: () => playApi.leaderboard(id, season) })
 
 // ---------- Inviti ----------
 

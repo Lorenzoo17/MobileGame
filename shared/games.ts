@@ -1,4 +1,4 @@
-/** Catalogo dei giochi e rotazione settimanale (pagina 12 del PDF). */
+/** Catalogo dei giochi: quello che l'app mostra. Le regole che il server applica stanno in server/games. */
 
 export const GAME_IDS = ['traghetto', 'asta', 'posta'] as const
 export type GameId = (typeof GAME_IDS)[number]
@@ -9,9 +9,10 @@ export type GameInfo = {
   tagline: string
   duration: string
   rules: string[]
-  /** Diventa true quando il minigioco è pronto. */
-  available: boolean
 }
+
+/** Precisione di una partita: 100 per il risultato perfetto, il resto in proporzione. Vale per tutti i giochi. */
+export const accuracyOf = (score: number, best: number) => (best > 0 ? Math.round((100 * score) / best) : 0)
 
 export const GAMES: Record<GameId, GameInfo> = {
   traghetto: {
@@ -23,9 +24,8 @@ export const GAMES: Record<GameId, GameInfo> = {
       'Tocca le isole per disegnare la rotta dal Porto alla Boa.',
       'Fai salire più passeggeri che puoi.',
       'Ogni tratto consuma carburante: deve bastare fino alla Boa.',
-      'La rotta con più passeggeri possibile vale 100 punti, le altre in proporzione.',
+      'Più passeggeri porti, più amici batti: ogni amico battuto vale punti in classifica.',
     ],
-    available: true,
   },
   asta: {
     id: 'asta',
@@ -37,7 +37,6 @@ export const GAMES: Record<GameId, GameInfo> = {
       'Ogni lotto va all’offerta più alta.',
       'In caso di pareggio il lotto resta invenduto.',
     ],
-    available: false,
   },
   posta: {
     id: 'posta',
@@ -49,15 +48,5 @@ export const GAMES: Record<GameId, GameInfo> = {
       'Può rimbalzare una sola volta.',
       '3 punti per la consegna, 2 in più se passi sul timbro.',
     ],
-    available: false,
   },
-}
-
-/** Indice 0 = lunedì. */
-const ROTATION: readonly GameId[] = ['traghetto', 'asta', 'posta', 'traghetto', 'asta', 'posta', 'traghetto']
-
-/** Finché un gioco non è pronto, al suo posto c'è il Traghetto: così si gioca ogni giorno. */
-export function gameForWeekday(weekday: number): GameInfo {
-  const game = GAMES[ROTATION[weekday]]
-  return game.available ? game : GAMES.traghetto
 }

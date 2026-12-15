@@ -2,6 +2,7 @@
  * Regole de "L'ultimo traghetto", usate identiche da client (per mostrare) e server (per verificare).
  * La mappa è a file: si parte dal Porto, fila 0, e ogni collegamento porta alla fila successiva.
  */
+import { z } from 'zod'
 
 export type FerryStop = {
   id: string
@@ -81,9 +82,6 @@ export function allRoutes(map: FerryMap): string[][] {
 export const bestScore = (map: FerryMap) =>
   Math.max(0, ...allRoutes(map).map((route) => checkRoute(map, route)).filter((c) => c.valid).map((c) => c.passengers))
 
-/** Punti di una partita: 100 per il risultato perfetto, il resto in proporzione. Non dipendono da cosa fanno gli altri. */
-export const pointsFor = (score: number, best: number) => (best > 0 ? Math.round((100 * score) / best) : 0)
-
 /**
  * Mappa per la prova libera, uguale per tutti. Riprende quella di pagina 7 del PDF,
  * con un tratto più caro (Mercato → Boa) così si capisce subito che il carburante può finire.
@@ -110,3 +108,7 @@ export const PRACTICE_MAP: FerryMap = {
     { from: 'cantiere', to: 'boa', cost: 1 },
   ],
 }
+
+/** La mossa: le fermate toccate, dal Porto alla Boa. */
+export const ferryMoveSchema = z.strictObject({ route: z.array(z.string().max(20)).min(2).max(12) })
+export type FerryMove = z.infer<typeof ferryMoveSchema>

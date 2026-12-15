@@ -36,7 +36,7 @@ shared/            Codice comune ad app e server: schemi, tipi, regole dei gioch
 server/
   routes/          Rotte HTTP: leggono la richiesta, la validano, chiamano un servizio
   services/        Regole dell'app: permessi, inviti, partite, classifica
-  games/           Generatori delle sfide, uno per minigioco
+  games/           Un modulo per minigioco (dati, mossa, controllo, massimo) e registry.ts
   dao/             Unico punto che parla con il database
   models/          Oggetti del dominio
   db/              Connessione e migrazioni SQL numerate
@@ -45,6 +45,7 @@ src/
   api/             Chiamate al server e hook di React Query
   components/      Componenti riutilizzabili
   features/        Una cartella per area: auth, settings, groups, leaderboard, play
+                   (play/games/registry.ts: la parte del gioco che vede l'app)
   styles/          Colori e stile globale
 test/              Test di API, classifica e minigiochi
 ```
@@ -70,12 +71,24 @@ test/              Test di API, classifica e minigiochi
 
 ## Come funziona una sfida
 
-1. La prima persona che apre la sfida del giorno fa generare la mappa, che resta salvata e uguale per tutto il gruppo.
-2. L'app invia solo la rotta: è il server a ricontrollarla e a calcolare il punteggio.
-3. I risultati di oggi li vede solo chi ha già giocato.
-4. I punti entrano subito in classifica e non cambiano più; la classifica è provvisoria finché qualcuno deve ancora giocare.
-5. Nei piazzamenti del giorno, a parità di passeggeri sta davanti chi ha avanzato più carburante; i punti però sono uguali.
-6. Punti = 100 × passeggeri / massimo possibile su quella mappa. Contano quanto si è giocato bene, non quanti hanno giocato.
+1. La prima persona che apre la sfida del giorno la fa generare: resta salvata, con un suo ID e la versione delle regole, ed è uguale per tutto il gruppo.
+2. L'app invia solo la mossa: è il server a ricontrollarla con il modulo del gioco e a calcolare il punteggio.
+3. I risultati di oggi li vede solo chi ha già giocato. Quando hanno giocato tutti la sfida si chiude, e chi entra dopo gioca da domani.
+4. Ogni partita ha una precisione (100 = risultato perfetto) e dà punti in base agli amici battuti: 10 per aver giocato e 10 per ogni battuto.
+5. A parità di punteggio decide lo spareggio del gioco (nel Traghetto il carburante avanzato); pari in tutto, nessuno batte l'altro.
+
+## Stagioni
+
+- Una stagione è un mese, nel fuso del gruppo. I punti di ogni giornata si sommano.
+- Più il mese avanza più valgono: ×1, ×1,5, ×2 nelle prime tre settimane, ×2,5 negli ultimi sette giorni, la settimana del boss.
+- A fine mese la classifica si salva com'è (`season_standings`): chi esce o cambia nome dopo non cambia il podio.
+- Chi esce dal gruppo resta nello storico; chi viene bloccato non può rientrare nemmeno con un vecchio invito.
+
+## Aggiungere un minigioco
+
+1. `server/games/<gioco>.ts`: un `GameModule` (vedi `server/games/types.ts`) e una riga in `server/games/registry.ts`.
+2. `src/features/play/<gioco>/`: un `ClientGame` (vedi `src/features/play/games/types.ts`) e una riga nel suo registry.
+3. Il resto (regole, partita, prova, risultati, punti, classifica) è già comune.
 
 Le pagine aperte chiedono novità al server ogni 10 secondi.
 

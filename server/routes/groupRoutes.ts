@@ -7,6 +7,8 @@ import type { GroupService } from '../services/groupService.ts'
 const groupParams = z.object({ groupId: z.uuid() })
 const memberParams = groupParams.extend({ userId: z.uuid() })
 const inviteParams = z.object({ code: codeSchema })
+/** ?blocca=1: oltre a far uscire, impedisce di rientrare. */
+const removeQuery = z.object({ blocca: z.literal('1').optional() })
 
 export function groupRoutes(app: FastifyInstance, groups: GroupService) {
   app.get('/groups', async (request) => groups.list(currentUser(request).id))
@@ -36,7 +38,8 @@ export function groupRoutes(app: FastifyInstance, groups: GroupService) {
 
   app.delete('/groups/:groupId/members/:userId', async (request, reply) => {
     const { groupId, userId } = memberParams.parse(request.params)
-    groups.removeMember(groupId, currentUser(request).id, userId)
+    const { blocca } = removeQuery.parse(request.query)
+    groups.removeMember(groupId, currentUser(request).id, userId, blocca === '1')
     return reply.code(204).send()
   })
 

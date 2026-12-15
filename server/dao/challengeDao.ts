@@ -1,22 +1,38 @@
-import type { FerryMap } from '../../shared/ferry.ts'
 import type { GameId } from '../../shared/games.ts'
 import type { Database } from '../db/database.ts'
 import type { Challenge } from '../models/challenge.ts'
 
-type ChallengeRow = { group_id: string; day: string; game_id: string; data: string; created_at: number }
+type ChallengeRow = {
+  id: string
+  group_id: string
+  day: string
+  game_id: string
+  rules_version: number
+  data: string
+  created_at: number
+  closed_at: number | null
+}
 
 const rowToChallenge = (row: ChallengeRow): Challenge => ({
+  id: row.id,
   groupId: row.group_id,
   day: row.day,
   gameId: row.game_id as GameId,
-  data: JSON.parse(row.data) as FerryMap,
+  rulesVersion: row.rules_version,
+  data: JSON.parse(row.data),
   createdAt: row.created_at,
+  closedAt: row.closed_at,
 })
 
 export function createChallengeDao(db: Database) {
-  const insert = db.prepare('INSERT INTO challenges (group_id, day, game_id, data, created_at) VALUES (?, ?, ?, ?, ?)')
+  // Se due persone aprono la giornata insieme, la seconda trova la sfida della prima invece di fallire.
+  const insert = db.prepare(
+    `INSERT INTO challenges (id, group_id, day, game_id, rules_version, data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (group_id, day) DO NOTHING`,
+  )
   const byDay = db.prepare('SELECT * FROM challenges WHERE group_id = ? AND day = ?')
   const between = db.prepare('SELECT * FROM challenges WHERE group_id = ? AND day BETWEEN ? AND ?')
+  const close = db.prepare('UPDATE challenges SET closed_at = ? WHERE group_id = ? AND day = ? AND closed_at IS NULL')
   const lastBefore = db.prepare(
     `SELECT c.day FROM challenges c WHERE c.group_id = ? AND c.day < ?
        AND EXISTS (SELECT 1 FROM results r WHERE r.group_id = c.group_id AND r.day = c.day)
@@ -24,9 +40,11 @@ export function createChallengeDao(db: Database) {
   )
 
   return {
-    insert(challenge: Challenge) {
-      const { groupId, day, gameId, data, createdAt } = challenge
-      insert.run(groupId, day, gameId, JSON.stringify(data), createdAt)
+    /** Salva la sfida se il giorno è libero e restituisce quella che c'è davvero. */
+    insertOrFind(challenge: Challenge): Challenge {
+      const { id, groupId, day, gameId, rulesVersion, data, createdAt } = challenge
+      insert.run(id, groupId, day, gameId, rulesVersion, JSON.stringify(data), createdAt)
+      return this.find(groupId, day)!
     },
     find(groupId: string, day: string): Challenge | null {
       const row = byDay.get(groupId, day) as ChallengeRow | undefined
@@ -34,6 +52,9 @@ export function createChallengeDao(db: Database) {
     },
     listBetween(groupId: string, startDay: string, endDay: string): Challenge[] {
       return (between.all(groupId, startDay, endDay) as ChallengeRow[]).map(rowToChallenge)
+    },
+    close(groupId: string, day: string, now: number) {
+      close.run(now, groupId, day)
     },
     /** L'ultimo giorno passato in cui qualcuno ha giocato. */
     findLastPlayedDay(groupId: string, before: string): string | null {

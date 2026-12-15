@@ -3,7 +3,6 @@ import type {
   ChallengeDto,
   ChallengeResultsDto,
   CreateGroupInput,
-  FerryMove,
   GroupDto,
   GroupSummaryDto,
   InviteDto,
@@ -44,7 +43,7 @@ export const playApi = {
   today: (id: string) => http.get<TodayDto>(`/groups/${id}/today`),
   challenge: (id: string, day: string) => http.get<ChallengeDto>(`/groups/${id}/challenges/${day}`),
   results: (id: string, day: string) => http.get<ChallengeResultsDto>(`/groups/${id}/challenges/${day}/results`),
-  submit: (id: string, day: string, move: FerryMove) =>
+  submit: (id: string, day: string, move: unknown) =>
     http.post<ChallengeResultsDto>(`/groups/${id}/challenges/${day}/results`, move),
   leaderboard: (id: string, season: SeasonChoice) =>
     http.get<LeaderboardDto>(`/groups/${id}/leaderboard?season=${season}`),

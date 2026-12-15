@@ -1,6 +1,6 @@
 import { Outlet, useOutletContext, useParams } from 'react-router'
 import type { GroupDto } from '../../../shared/api.ts'
-import { useGroup, useKnownGroup } from '../../api/hooks.ts'
+import { useGroup, useGroupSync, useKnownGroup } from '../../api/hooks.ts'
 import { BackBar, LoadError, Loading, Page } from '../../components/Page.tsx'
 import { useGroupTheme } from '../../styles/theme.ts'
 import { GroupHeader } from './GroupHeader.tsx'
@@ -14,6 +14,7 @@ export function GroupLayout() {
   const { data: group, error, refetch } = useGroup(groupId)
   const known = useKnownGroup(groupId)
   useGroupTheme((group ?? known)?.color, groupId)
+  useGroupSync(groupId)
 
   if (group) return <Outlet context={group} />
   if (known && !error) {

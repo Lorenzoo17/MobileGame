@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import { ferryMoveSchema, seasonSchema } from '../../shared/api.ts'
+import { seasonSchema } from '../../shared/api.ts'
 import { currentUser } from '../lib/session.ts'
 import type { PlayService } from '../services/playService.ts'
 
@@ -26,9 +26,10 @@ export function playRoutes(app: FastifyInstance, play: PlayService) {
 
   app.post('/groups/:groupId/challenges/:day/results', async (request, reply) => {
     const { groupId, day } = dayParams.parse(request.params)
-    const move = ferryMoveSchema.parse(request.body)
+    // La forma della mossa dipende dal gioco del giorno: la controlla il suo modulo.
+    const result = play.submit(groupId, currentUser(request).id, day, request.body)
     reply.code(201)
-    return play.submit(groupId, currentUser(request).id, day, move)
+    return result
   })
 
   app.get('/groups/:groupId/leaderboard', async (request) => {

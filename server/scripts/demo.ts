@@ -6,10 +6,10 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { AVATAR_COLORS, AVATAR_SHAPES } from '../../shared/avatar.ts'
-import { allRoutes, checkRoute } from '../../shared/ferry.ts'
 import { createDaos } from '../dao/index.ts'
 import { openDatabase, transaction } from '../db/database.ts'
-import { generateFerryMap } from '../games/ferryGenerator.ts'
+import { gameForDay, gameModule } from '../games/registry.ts'
+import { createClosing } from '../services/closing.ts'
 import { addDays, dayIn, seasonOf } from '../lib/season.ts'
 import type { User } from '../models/user.ts'
 
@@ -21,6 +21,7 @@ const TIME_ZONE = 'Europe/Rome'
 
 const db = openDatabase(process.env.DATABASE_PATH ?? join(import.meta.dirname, '..', '..', 'data', 'app.db'))
 const { users, groups, results, challenges } = createDaos(db)
+const closeIfComplete = createClosing({ groups, results, challenges })
 
 const me = users.findByEmail((process.argv[2] ?? '').trim().toLowerCase())
 if (!me) {
@@ -28,28 +29,17 @@ if (!me) {
   process.exit(1)
 }
 
-/** Gioca una rotta valida a caso, se la persona non ha già giocato. */
+/** Gioca una mossa valida a caso, se la persona non ha già giocato. Va bene per qualsiasi gioco. */
 function play(groupId: string, day: string, userId: string) {
   if (results.listBetween(groupId, day, day).some((r) => r.userId === userId)) return
-  let challenge = challenges.find(groupId, day)
-  if (!challenge) {
-    challenge = { groupId, day, gameId: 'traghetto', data: generateFerryMap(), createdAt: Date.now() }
-    challenges.insert(challenge)
-  }
-  const { data: map, gameId } = challenge
-  const valid = allRoutes(map).filter((route) => checkRoute(map, route).valid)
-  const route = valid[randomInt(valid.length)]
-  const { passengers, fuelUsed } = checkRoute(map, route)
-  results.insert({
-    groupId,
-    userId,
-    day,
-    gameId,
-    score: passengers,
-    tiebreak: map.fuel - fuelUsed,
-    move: { route },
-    createdAt: Date.now(),
+  const game = gameModule(challenges.find(groupId, day)?.gameId ?? gameForDay(day))
+  const challenge = challenges.insertOrFind({
+    id: randomUUID(), groupId, day, gameId: game.id, rulesVersion: game.rulesVersion,
+    data: game.generate(), createdAt: Date.now(), closedAt: null,
   })
+  const moves = game.sampleMoves(challenge.data)
+  const move = moves[randomInt(moves.length)]
+  results.insert({ groupId, userId, day, gameId: game.id, ...game.evaluate(challenge.data, move)!, move, createdAt: Date.now() })
 }
 
 function findOrCreateFriend(name: string, index: number): User {
@@ -73,6 +63,7 @@ transaction(db, () => {
     const fakeIds = FRIENDS.map((name) => users.findByEmail(emailOf(name))?.id)
     const fake = groups.listMembers(existing.id).filter((m) => fakeIds.includes(m.id))
     for (const friend of fake) play(existing.id, today, friend.id)
+    closeIfComplete(existing.id, today)
     console.log(`Gli amici finti di "${GROUP_NAME}" hanno giocato la sfida di oggi.`)
     return
   }

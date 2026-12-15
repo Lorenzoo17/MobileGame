@@ -14,6 +14,7 @@ import { AppError, forbidden, notFound } from '../lib/errors.ts'
 import { dayIn } from '../lib/season.ts'
 import { createCode } from '../lib/tokens.ts'
 import { nameKey, type Group, type Member } from '../models/group.ts'
+import { createClosing } from './closing.ts'
 import { createMembership } from './membership.ts'
 
 export const INVITE_MS = 7 * 86_400_000
@@ -21,8 +22,9 @@ export const INVITE_MS = 7 * 86_400_000
 type NewGroup = { name: string; color: GroupColor; timeZone: string; memberName: string }
 
 export function createGroupService(db: Database, daos: Daos) {
-  const { groups, results } = daos
+  const { groups, results, challenges } = daos
   const { requireMember, requireOwner } = createMembership(daos)
+  const closeIfComplete = createClosing(daos)
 
   const requireRoomForGroup = (userId: string) => {
     if (groups.listByMember(userId).length >= MAX_GROUPS_PER_USER) {
@@ -43,10 +45,14 @@ export function createGroupService(db: Database, daos: Daos) {
     return invite
   }
 
-  const requireInvite = (code: string): Group => {
+  /** Un invito valido, e chi è stato bloccato non entra nemmeno con uno ricevuto prima del blocco. */
+  const requireInvite = (code: string, userId: string): Group => {
     const invite = groups.findInviteByCode(code, Date.now())
     const group = invite && groups.findById(invite.groupId)
     if (!group) throw notFound('Questo invito non esiste o è scaduto. Chiedine uno nuovo a chi ha creato il gruppo.')
+    if (groups.findMembership(group.id, userId)?.blocked) {
+      throw new AppError(403, 'BLOCKED', 'Non puoi rientrare in questo gruppo.')
+    }
     return group
   }
 
@@ -68,14 +74,16 @@ export function createGroupService(db: Database, daos: Daos) {
     list(userId: string): GroupSummaryDto[] {
       return groups.listByMember(userId).map((group) => {
         const members = groups.listMembers(group.id)
-        const played = new Set(playedOn(group.id, dayIn(group.timeZone, Date.now())))
+        const today = dayIn(group.timeZone, Date.now())
+        const played = new Set(playedOn(group.id, today))
+        const closed = challenges.find(group.id, today)?.closedAt != null
         return {
           id: group.id,
           name: group.name,
           color: group.color,
           members,
           playedToday: members.filter((m) => played.has(m.id)).length,
-          myTurn: !played.has(userId),
+          myTurn: !played.has(userId) && !closed,
         }
       })
     },
@@ -116,17 +124,24 @@ export function createGroupService(db: Database, daos: Daos) {
       })
     },
 
-    /** Uscire dal gruppo, oppure (solo per chi l'ha creato) far uscire qualcuno. */
-    removeMember(groupId: string, userId: string, memberId: string) {
-      const group = memberId === userId ? requireMember(groupId, userId) : requireOwner(groupId, userId)
-      if (memberId === group.ownerId) {
-        throw forbidden('Chi ha creato il gruppo non può uscire, può solo eliminarlo.')
-      }
-      if (!groups.removeMember(groupId, memberId)) throw notFound('Questa persona non è nel gruppo.')
+    /**
+     * Uscire dal gruppo, oppure (solo per chi l'ha creato) far uscire qualcuno.
+     * Chi esce può rientrare con un invito; chi viene bloccato no. Le sue partite restano nello storico.
+     */
+    removeMember(groupId: string, userId: string, memberId: string, block = false) {
+      transaction(db, () => {
+        const group = memberId === userId && !block ? requireMember(groupId, userId) : requireOwner(groupId, userId)
+        if (memberId === group.ownerId) {
+          throw forbidden('Chi ha creato il gruppo non può uscire, può solo eliminarlo.')
+        }
+        if (!groups.removeMember(groupId, memberId, Date.now(), block)) throw notFound('Questa persona non è nel gruppo.')
+        // Se mancava solo chi è uscito, la sfida di oggi adesso è completa.
+        closeIfComplete(groupId, dayIn(group.timeZone, Date.now()))
+      })
     },
 
     previewInvite(code: string, userId: string): InvitePreviewDto {
-      const group = requireInvite(code)
+      const group = requireInvite(code, userId)
       const members = groups.listMembers(group.id)
       return {
         groupId: group.id,
@@ -141,7 +156,7 @@ export function createGroupService(db: Database, daos: Daos) {
 
     acceptInvite(code: string, userId: string, name: string): GroupDto {
       return transaction(db, () => {
-        const group = requireInvite(code)
+        const group = requireInvite(code, userId)
         const members = groups.listMembers(group.id)
         if (!members.some((m) => m.id === userId)) {
           if (members.length >= MAX_GROUP_MEMBERS) {

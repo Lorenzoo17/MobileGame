@@ -1,4 +1,3 @@
-import type { FerryMove } from '../../shared/api.ts'
 import type { GameId } from '../../shared/games.ts'
 import type { Database } from '../db/database.ts'
 import type { Result } from '../models/result.ts'
@@ -21,7 +20,7 @@ const rowToResult = (row: ResultRow): Result => ({
   gameId: row.game_id as GameId,
   score: row.score,
   tiebreak: row.tiebreak,
-  move: row.move === null ? null : (JSON.parse(row.move) as FerryMove),
+  move: row.move === null ? null : (JSON.parse(row.move) as unknown),
   createdAt: row.created_at,
 })
 
@@ -34,7 +33,7 @@ export function createResultDao(db: Database) {
   return {
     insert(result: Result) {
       const { groupId, userId, day, gameId, score, tiebreak, move, createdAt } = result
-      insert.run(groupId, userId, day, gameId, score, tiebreak, move && JSON.stringify(move), createdAt)
+      insert.run(groupId, userId, day, gameId, score, tiebreak, move == null ? null : JSON.stringify(move), createdAt)
     },
     listBetween(groupId: string, startDay: string, endDay: string): Result[] {
       return (between.all(groupId, startDay, endDay) as ResultRow[]).map(rowToResult)

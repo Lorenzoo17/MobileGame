@@ -35,23 +35,35 @@ export function createGroupDao(db: Database) {
   const byId = db.prepare('SELECT * FROM groups WHERE id = ?')
   const byMember = db.prepare(
     `SELECT g.* FROM groups g JOIN group_members m ON m.group_id = g.id
-     WHERE m.user_id = ? ORDER BY m.joined_at`,
+     WHERE m.user_id = ? AND m.left_at IS NULL ORDER BY m.joined_at`,
   )
   const forMember = db.prepare(
     `SELECT g.* FROM groups g JOIN group_members m ON m.group_id = g.id
-     WHERE g.id = ? AND m.user_id = ?`,
+     WHERE g.id = ? AND m.user_id = ? AND m.left_at IS NULL`,
   )
   const members = db.prepare(
     `SELECT u.id, m.name, u.avatar_shape, u.avatar_color
      FROM group_members m JOIN users u ON u.id = m.user_id
-     WHERE m.group_id = ? ORDER BY m.joined_at, m.name_key`,
+     WHERE m.group_id = ? AND m.left_at IS NULL ORDER BY m.joined_at, m.name_key`,
   )
+  const everyone = db.prepare(
+    `SELECT u.id, m.name, u.avatar_shape, u.avatar_color
+     FROM group_members m JOIN users u ON u.id = m.user_id WHERE m.group_id = ?`,
+  )
+  const membership = db.prepare('SELECT left_at, blocked FROM group_members WHERE group_id = ? AND user_id = ?')
+  // Chi era uscito rientra nella sua vecchia riga: lo storico resta suo.
   const addMember = db.prepare(
-    'INSERT INTO group_members (group_id, user_id, name, name_key, joined_at) VALUES (?, ?, ?, ?, ?)',
+    `INSERT INTO group_members (group_id, user_id, name, name_key, joined_at) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT (group_id, user_id) DO UPDATE
+     SET name = excluded.name, name_key = excluded.name_key, joined_at = excluded.joined_at, left_at = NULL`,
   )
-  const renameMember = db.prepare('UPDATE group_members SET name = ?, name_key = ? WHERE group_id = ? AND user_id = ?')
+  const renameMember = db.prepare(
+    'UPDATE group_members SET name = ?, name_key = ? WHERE group_id = ? AND user_id = ? AND left_at IS NULL',
+  )
   const lastName = db.prepare('SELECT name FROM group_members WHERE user_id = ? ORDER BY joined_at DESC LIMIT 1')
-  const removeMember = db.prepare('DELETE FROM group_members WHERE group_id = ? AND user_id = ?')
+  const removeMember = db.prepare(
+    'UPDATE group_members SET left_at = ?, blocked = ? WHERE group_id = ? AND user_id = ? AND left_at IS NULL',
+  )
 
   const saveInvite = db.prepare(
     `INSERT INTO invites (group_id, code, expires_at) VALUES (?, ?, ?)
@@ -79,8 +91,17 @@ export function createGroupDao(db: Database) {
       const row = forMember.get(groupId, userId) as GroupRow | undefined
       return row ? rowToGroup(row) : null
     },
+    /** Chi è nel gruppo adesso. */
     listMembers(groupId: string): Member[] {
       return (members.all(groupId) as MemberRow[]).map(rowToMember)
+    },
+    /** Anche chi è uscito, con l'ultimo nome che aveva: serve allo storico. */
+    listEveryone(groupId: string): Member[] {
+      return (everyone.all(groupId) as MemberRow[]).map(rowToMember)
+    },
+    findMembership(groupId: string, userId: string): { active: boolean; blocked: boolean } | null {
+      const row = membership.get(groupId, userId) as { left_at: number | null; blocked: number } | undefined
+      return row ? { active: row.left_at === null, blocked: row.blocked === 1 } : null
     },
     addMember(groupId: string, userId: string, name: string, now: number) {
       addMember.run(groupId, userId, name, nameKey(name), now)
@@ -92,8 +113,9 @@ export function createGroupDao(db: Database) {
     findLastName(userId: string): string | null {
       return (lastName.get(userId) as { name: string } | undefined)?.name ?? null
     },
-    removeMember(groupId: string, userId: string): boolean {
-      return removeMember.run(groupId, userId).changes === 1
+    /** Esce dal gruppo ma resta nello storico. Con block non potrà rientrare. */
+    removeMember(groupId: string, userId: string, now: number, block = false): boolean {
+      return removeMember.run(now, block ? 1 : 0, groupId, userId).changes === 1
     },
     saveInvite(invite: Invite) {
       saveInvite.run(invite.groupId, invite.code, invite.expiresAt)

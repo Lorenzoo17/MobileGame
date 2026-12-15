@@ -56,3 +56,25 @@
   color: var(--soft);
   font-size: 0.95rem;
 }
+
+.name,
+.detail {
+  display: block;
+}
+
+.detail {
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+
+/* Il punteggio coperto di chi ha giocato prima di te. */
+.hidden {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--soft);
+  font-weight: 900;
+}

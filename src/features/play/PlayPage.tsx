@@ -7,10 +7,10 @@ import { BackBar, LoadError, Loading, Page } from '../../components/Page.tsx'
 import { AVATAR_FILL } from '../../styles/theme.ts'
 import { useCurrentUser } from '../auth/RequireUser.tsx'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
-import { FerryGame } from './ferry/FerryGame.tsx'
-import { GameIntro } from './GameIntro.tsx'
+import { clientGame } from './games/registry.ts'
+import { GameIntro, UnknownGame } from './GameIntro.tsx'
 
-/** La partita ufficiale: prima le regole, un solo invio, poi si passa al confronto. */
+/** La partita ufficiale, uguale per ogni gioco: prima le regole, un solo invio, poi il confronto. */
 export function PlayPage() {
   const me = useCurrentUser()
   const group = useOpenGroup()
@@ -24,19 +24,18 @@ export function PlayPage() {
   const home = `/gruppi/${group.id}`
   const resultsPath = `${home}/sfide/${day}`
   const showResults = () => navigate(resultsPath, { replace: true })
+  const game = challenge && clientGame(challenge.game.id)
 
-  const send = (route: string[]) =>
-    submit.mutate(
-      { route },
-      {
-        onSuccess: showResults,
-        // Per esempio se la mossa era arrivata ma la risposta si è persa.
-        onError: (e) => {
-          if (e instanceof ApiError && e.code === 'ALREADY_PLAYED') showResults()
-        },
+  const send = (move: unknown) =>
+    submit.mutate(move, {
+      onSuccess: showResults,
+      // Per esempio se la mossa era arrivata ma la risposta si è persa.
+      onError: (e) => {
+        if (e instanceof ApiError && e.code === 'ALREADY_PLAYED') showResults()
       },
-    )
+    })
 
+  if (challenge && !game) return <UnknownGame backTo={home} />
   if (challenge && !ready) {
     return (
       <GameIntro
@@ -52,12 +51,10 @@ export function PlayPage() {
   return (
     <Page fill>
       <BackBar to={home} label="Torna al gruppo" title={challenge?.game.name} />
-      {challenge && (
-        <FerryGame
-          map={challenge.map}
-          boatColor={AVATAR_FILL[me.avatar.color]}
-          submitLabel={(passengers) => `Consegna ${passengers} passeggeri`}
-          validHint="Rotta valida. Hai un solo invio."
+      {challenge && game && (
+        <game.Play
+          data={challenge.data}
+          color={AVATAR_FILL[me.avatar.color]}
           pending={submit.isPending}
           error={submit.error?.message}
           onSubmit={send}
@@ -69,7 +66,7 @@ export function PlayPage() {
         when={started && !submit.isPending}
         except={resultsPath}
         title="Uscire dalla partita?"
-        text="La rotta disegnata si perde, ma non hai ancora consegnato: puoi rigiocare fino a mezzanotte."
+        text="Quello che hai fatto si perde, ma non hai ancora consegnato: puoi rigiocare fino a mezzanotte."
       />
     </Page>
   )

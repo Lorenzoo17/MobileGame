@@ -3,6 +3,7 @@ import { createChallengeDao } from './challengeDao.ts'
 import { createGroupDao } from './groupDao.ts'
 import { createLoginCodeDao } from './loginCodeDao.ts'
 import { createResultDao } from './resultDao.ts'
+import { createSeasonDao } from './seasonDao.ts'
 import { createSessionDao } from './sessionDao.ts'
 import { createUserDao } from './userDao.ts'
 
@@ -13,6 +14,7 @@ export const createDaos = (db: Database) => ({
   groups: createGroupDao(db),
   challenges: createChallengeDao(db),
   results: createResultDao(db),
+  seasons: createSeasonDao(db),
 })
 
 export type Daos = ReturnType<typeof createDaos>

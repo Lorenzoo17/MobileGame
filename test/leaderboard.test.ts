@@ -1,51 +1,65 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addDays, dayIn, seasonOf, weekdayOf } from '../server/lib/season.ts'
-import { rankDay, rankSeason, type ScoredResult } from '../server/services/leaderboard.ts'
-import { pointsFor } from '../shared/ferry.ts'
+import { addDays, dayIn, seasonOf, startOfDay, weekdayOf } from '../server/lib/season.ts'
+import type { ScoredResult } from '../server/models/result.ts'
+import { rankDay, rankSeason } from '../server/services/leaderboard.ts'
+import { accuracyOf } from '../shared/games.ts'
+import { dayPoints, seasonDates, weekOf } from '../shared/season.ts'
 
-/** Il risultato perfetto di ogni giornata qui è 10: ogni passeggero vale 10 punti. */
 const result = (day: string, userId: string, score: number, tiebreak = 0): ScoredResult => ({
-  groupId: 'g', userId, day, gameId: 'traghetto', score, tiebreak, move: null, createdAt: 0, points: pointsFor(score, 10),
+  groupId: 'g', userId, day, gameId: 'traghetto', score, tiebreak, move: null, createdAt: 0, accuracy: accuracyOf(score, 10),
 })
-const points = (results: ScoredResult[], members: string[]) =>
+const points = (results: ScoredResult[], members: string[] = []) =>
   Object.fromEntries(rankSeason(results, members).standings.map((s) => [s.userId, [s.position, s.points]]))
 
-test('100 punti solo al risultato perfetto, gli altri in proporzione', () => {
-  assert.deepEqual([18, 17, 9, 0].map((score) => pointsFor(score, 18)), [100, 94, 50, 0])
-  assert.equal(pointsFor(0, 0), 0)
+test('precisione: 100 solo per il risultato perfetto', () => {
+  assert.deepEqual([18, 17, 9, 0].map((score) => accuracyOf(score, 18)), [100, 94, 50, 0])
+  assert.equal(accuracyOf(0, 0), 0)
 })
 
-test('i punti non dipendono da quanti giocano né da cosa fanno gli altri', () => {
-  const mine = result('2026-12-14', 'a', 7)
-  assert.deepEqual(points([mine], ['a', 'b']), { a: [1, 70], b: [2, 0] })
-  assert.deepEqual(points([mine, result('2026-12-14', 'b', 9)], ['a', 'b']), { b: [1, 90], a: [2, 70] })
+test('i punti dipendono dagli amici battuti: 10 per aver giocato, 10 per ogni battuto', () => {
+  const day = [6, 5, 4, 3, 1].map((score, i) => result('2026-12-01', 'abcde'[i], score))
+  assert.deepEqual(points(day, ['f']), { a: [1, 50], b: [2, 40], c: [3, 30], d: [4, 20], e: [5, 10], f: [6, 0] })
 })
 
-test('nel giorno, a parità di passeggeri, il carburante decide il piazzamento ma non i punti', () => {
-  const day = [result('2026-12-14', 'a', 6, 0), result('2026-12-14', 'b', 6, 2), result('2026-12-14', 'c', 5, 9), result('2026-12-14', 'd', 5, 9)]
-  assert.deepEqual(rankDay(day).map((r) => [r.result.userId, r.position, r.result.points]), [['b', 1, 60], ['a', 2, 60], ['c', 3, 50], ['d', 3, 50]])
-  assert.deepEqual(points(day, [...'abcd']), { a: [1, 60], b: [1, 60], c: [3, 50], d: [3, 50] })
+test('da soli si prendono solo i punti per aver giocato', () => {
+  assert.deepEqual(points([result('2026-12-01', 'a', 10)], ['b']), { a: [1, 10], b: [2, 0] })
 })
 
-test('contano solo i quattro giorni migliori', () => {
-  const week = [0, 1, 2, 3, 4, 5].flatMap((i) => {
-    const day = addDays('2026-12-14', i)
-    return [result(day, 'a', 4 + i), result(day, 'b', 1)]
-  })
-  assert.deepEqual(points(week, ['a', 'b']), { a: [1, 60 + 70 + 80 + 90], b: [2, 40] })
+test('a parità di punteggio decide lo spareggio; pari in tutto = nessuno batte l’altro', () => {
+  const day = [result('2026-12-01', 'a', 6, 0), result('2026-12-01', 'b', 6, 2), result('2026-12-01', 'c', 5, 9), result('2026-12-01', 'd', 5, 9)]
+  assert.deepEqual(rankDay(day).map((r) => [r.result.userId, r.position, r.beaten, r.points]), [
+    ['b', 1, 3, 40], ['a', 2, 2, 30], ['c', 3, 0, 10], ['d', 3, 0, 10],
+  ])
+})
+
+test('settimane del mese: più si va avanti più valgono, l’ultima è del boss', () => {
+  assert.deepEqual(seasonDates('2026-12'), { id: '2026-12', startDate: '2026-12-01', endDate: '2026-12-31', bossStartDate: '2026-12-25' })
+  assert.deepEqual(seasonDates('2027-02').bossStartDate, '2027-02-22')
+  assert.deepEqual(['2026-12-01', '2026-12-07', '2026-12-08', '2026-12-15', '2026-12-24', '2026-12-25', '2026-12-31'].map(weekOf), [1, 1, 2, 3, 3, 4, 4])
+  assert.deepEqual(['2026-12-01', '2026-12-08', '2026-12-15', '2026-12-25'].map((d) => dayPoints(1, d)), [20, 30, 40, 50])
+})
+
+test('la stagione somma tutte le giornate', () => {
+  const month = ['2026-12-01', '2026-12-08', '2026-12-25'].flatMap((day) => [result(day, 'a', 9), result(day, 'b', 1)])
+  assert.deepEqual(points(month), { a: [1, 20 + 30 + 50], b: [2, 10 + 15 + 25] })
 })
 
 test('chi non ha giocato sta in fondo, anche a pari punti con chi ne ha presi zero', () => {
-  const { standings } = rankSeason([result('2026-12-14', 'c', 0)], ['a', 'b', 'c'])
+  const { standings } = rankSeason([result('2026-12-01', 'c', 0)], ['a', 'b', 'c'])
   assert.deepEqual(standings.map((s) => [s.userId, s.daysPlayed]), [['c', 1], ['a', 0], ['b', 0]])
 })
 
-test('stagioni e fusi orari', () => {
+test('stagioni mensili, cambio di mese e fusi orari', () => {
   assert.equal(weekdayOf('2026-12-14'), 0)
-  assert.deepEqual(seasonOf('2026-12-20', 'current'), { startDate: '2026-12-14', endDate: '2026-12-20' })
-  assert.deepEqual(seasonOf('2027-01-01', 'previous'), { startDate: '2026-12-21', endDate: '2026-12-27' })
+  assert.deepEqual(seasonOf('2026-12-20', 'current').startDate, '2026-12-01')
+  assert.deepEqual(seasonOf('2027-01-01', 'previous'), seasonDates('2026-12'))
+  assert.equal(addDays('2026-12-31', 1), '2027-01-01')
   const almostMidnight = Date.UTC(2026, 11, 14, 23, 30)
   assert.equal(dayIn('Europe/Rome', almostMidnight), '2026-12-15')
   assert.equal(dayIn('America/New_York', almostMidnight), '2026-12-14')
+  // La giornata finisce a mezzanotte del gruppo, anche nei giorni del cambio d'ora.
+  assert.equal(startOfDay('2026-12-15', 'Europe/Rome'), Date.UTC(2026, 11, 14, 23))
+  assert.equal(startOfDay('2027-03-29', 'Europe/Rome'), Date.UTC(2027, 2, 28, 22))
+  assert.equal(startOfDay('2026-12-15', 'America/New_York'), Date.UTC(2026, 11, 15, 5))
 })
