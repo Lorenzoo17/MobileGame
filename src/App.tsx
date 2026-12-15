@@ -18,6 +18,8 @@ import { ProfilePage } from './features/profile/ProfilePage.tsx'
 import { ResultsPage } from './features/play/ResultsPage.tsx'
 import { TodayPage } from './features/play/TodayPage.tsx'
 import { SettingsPage } from './features/settings/SettingsPage.tsx'
+import { FriendProfilePage } from './features/profile/FriendProfilePage.tsx'
+import { WelcomeAgain } from './features/onboarding/WelcomeAgain.tsx'
 import { useScrollToTop } from './lib/useScrollToTop.ts'
 
 export function App() {
@@ -30,6 +32,7 @@ export function App() {
         <Route index element={<HomePage />} />
         <Route path="/impostazioni" element={<SettingsPage />} />
         <Route path="/profilo" element={<ProfilePage />} />
+        <Route path="/benvenuto" element={<WelcomeAgain />} />
         <Route path="/gruppi/nuovo" element={<CreateGroupPage />} />
         <Route path="/invito" element={<JoinPage />} />
         <Route path="/invito/:code" element={<InvitePage />} />
@@ -39,6 +42,7 @@ export function App() {
             <Route path="classifica" element={<LeaderboardPage />} />
             <Route path="amici" element={<MembersPage />} />
           </Route>
+          <Route path="amici/:userId" element={<FriendProfilePage />} />
           <Route path="profilo" element={<GroupProfilePage />} />
           <Route path="bancone" element={<ManageGroupPage />} />
           <Route path="personaggio" element={<CharacterPage />} />

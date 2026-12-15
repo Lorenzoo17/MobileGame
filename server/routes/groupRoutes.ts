@@ -1,6 +1,13 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import { codeSchema, createGroupSchema, memberSchema, transferSchema, updateGroupSchema } from '../../shared/api.ts'
+import {
+  codeSchema,
+  createGroupSchema,
+  decorationSchema,
+  memberSchema,
+  transferSchema,
+  updateGroupSchema,
+} from '../../shared/api.ts'
 import { currentUser } from '../lib/session.ts'
 import type { GroupService } from '../services/groupService.ts'
 
@@ -22,6 +29,17 @@ export function groupRoutes(app: FastifyInstance, groups: GroupService) {
   app.get('/groups/:groupId', async (request) => {
     const { groupId } = groupParams.parse(request.params)
     return groups.get(groupId, currentUser(request).id)
+  })
+
+  app.get('/groups/:groupId/goals', async (request) => {
+    const { groupId } = groupParams.parse(request.params)
+    return groups.goals(groupId, currentUser(request).id)
+  })
+
+  app.put('/groups/:groupId/decoration', async (request) => {
+    const { groupId } = groupParams.parse(request.params)
+    const { decoration } = decorationSchema.parse(request.body)
+    return groups.setDecoration(groupId, currentUser(request).id, decoration)
   })
 
   app.patch('/groups/:groupId', async (request) => {

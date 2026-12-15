@@ -6,7 +6,9 @@ import {
   type GroupSummaryDto,
   type InviteDto,
   type InvitePreviewDto,
+  type StallGoalsDto,
 } from '../../shared/api.ts'
+import { DECORATIONS, progressOf, type DecorationId } from '../../shared/achievements.ts'
 import type { GroupColor } from '../../shared/avatar.ts'
 import type { Daos } from '../dao/index.ts'
 import { transaction, type Database } from '../db/database.ts'
@@ -65,6 +67,7 @@ export function createGroupService(db: Database, daos: Daos) {
       id: group.id,
       name: group.name,
       color: group.color,
+      decoration: group.decoration,
       ownerId: group.ownerId,
       members: groups.listMembers(group.id),
       invite: invite && { code: invite.code, expiresAt: invite.expiresAt },
@@ -83,6 +86,7 @@ export function createGroupService(db: Database, daos: Daos) {
           id: group.id,
           name: group.name,
           color: group.color,
+          decoration: group.decoration,
           members,
           playedToday: members.filter((m) => played.has(m.id)).length,
           myTurn: !played.has(userId) && !closed,
@@ -94,7 +98,7 @@ export function createGroupService(db: Database, daos: Daos) {
       return transaction(db, () => {
         requireRoomForGroup(userId)
         const now = Date.now()
-        const group: Group = { id: randomUUID(), ...input, ownerId: userId, createdAt: now }
+        const group: Group = { id: randomUUID(), ...input, ownerId: userId, createdAt: now, decoration: null }
         groups.insert(group)
         groups.addMember(group.id, userId, memberName, now)
         renewInvite(group.id)
@@ -117,6 +121,23 @@ export function createGroupService(db: Database, daos: Daos) {
       const updated = { ...group, ...input }
       groups.update(groupId, updated.name, updated.color)
       return toDto(updated, userId)
+    },
+
+    /** I traguardi di squadra: li vede chiunque sia nel gruppo. */
+    goals(groupId: string, userId: string): StallGoalsDto {
+      requireMember(groupId, userId)
+      return { stats: groups.findStats(groupId) }
+    },
+
+    /** La decorazione la sceglie chi gestisce il bancone, e solo tra quelle già sbloccate. */
+    setDecoration(groupId: string, userId: string, decoration: DecorationId | null): GroupDto {
+      const group = requireOwner(groupId, userId)
+      const goal = DECORATIONS.find((d) => d.id === decoration)
+      if (goal && !progressOf(groups.findStats(groupId), goal).done) {
+        throw forbidden('Questa decorazione non è ancora sbloccata.')
+      }
+      groups.setDecoration(groupId, decoration)
+      return toDto({ ...group, decoration }, userId)
     },
 
     /** Passa il bancone a un altro membro: da lì è lui a invitare, togliere e bloccare. */

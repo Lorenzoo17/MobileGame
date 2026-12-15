@@ -1,15 +1,16 @@
 import { X } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { MAX_GROUP_MEMBERS, type PlayerDto } from '../../../shared/api.ts'
 import { useLeaveGroup, useRemoveMember } from '../../api/hooks.ts'
 import { Avatar } from '../../components/Avatar.tsx'
 import { Button, ButtonLink } from '../../components/Button.tsx'
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx'
-import { useCurrentUser } from '../auth/RequireUser.tsx'
+import { useCurrentUser } from '../auth/currentUser.ts'
 import { useOpenGroup } from './GroupLayout.tsx'
 import { InvitePanel } from './InvitePanel.tsx'
 import styles from './MembersPage.module.css'
+import { StallGoals } from './StallGoals.tsx'
 
 export function MembersPage() {
   const me = useCurrentUser()
@@ -39,11 +40,18 @@ export function MembersPage() {
         <ul className={styles.list}>
           {group.members.map((member) => (
             <li key={member.id} className={styles.member}>
-              <Avatar avatar={member.avatar} size={48} />
-              <div className={styles.who}>
-                <p className={styles.name}>{member.name}</p>
-                {roleOf(member) && <p className={styles.role}>{roleOf(member)}</p>}
-              </div>
+              <Link
+                to={member.id === me.id ? '/profilo' : `/gruppi/${group.id}/amici/${member.id}`}
+                className={styles.open}
+                aria-label={member.id === me.id ? 'Il tuo profilo' : `Profilo di ${member.name}`}
+                viewTransition
+              >
+                <Avatar avatar={member.avatar} size={48} />
+                <div className={styles.who}>
+                  <p className={styles.name}>{member.name}</p>
+                  {roleOf(member) && <p className={styles.role}>{roleOf(member)}</p>}
+                </div>
+              </Link>
               {isOwner && member.id !== me.id && (
                 <button
                   type="button"
@@ -62,6 +70,8 @@ export function MembersPage() {
         </ul>
         {!isOwner && !isFull && <p>Per far entrare altri amici, chiedi a {ownerName}.</p>}
       </section>
+
+      <StallGoals group={group} canManage={isOwner} />
 
       <div className={styles.leave}>
         {isOwner && (

@@ -19,8 +19,8 @@ export function formatMissing(missing: { id: string; name: string }[], myId: str
   return others.length === 0 ? 'manchi solo tu' : `mancate ${formatNames(['tu', ...others])}`
 }
 
-const number = new Intl.NumberFormat('it', { maximumFractionDigits: 1 })
-/** 2.5 → "2,5" */
+const number = new Intl.NumberFormat('it', { maximumFractionDigits: 2 })
+/** 2.5 → "2,5", 1.25 → "1,25" */
 export const formatNumber = (value: number) => number.format(value)
 
 const monthName = new Intl.DateTimeFormat('it', { month: 'long', year: 'numeric', timeZone: 'UTC' })

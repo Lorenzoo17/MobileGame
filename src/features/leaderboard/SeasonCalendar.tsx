@@ -1,4 +1,5 @@
 import { Swords } from 'lucide-react'
+import { Link, useLocation } from 'react-router'
 import type { LeaderboardDto } from '../../../shared/api.ts'
 import styles from './SeasonCalendar.module.css'
 
@@ -15,9 +16,14 @@ function datesOf(start: string, end: string) {
 /** 0 = lunedì: le settimane del calendario partono da lì. */
 const weekdayOf = (date: string) => (new Date(date).getUTCDay() + 6) % 7
 
-/** Il mese a colpo d'occhio: i giorni in cui hai giocato, quelli giocati dagli altri e la settimana del boss. */
-export function SeasonCalendar({ board }: { board: LeaderboardDto }) {
+/**
+ * Il mese a colpo d'occhio: i giorni in cui hai giocato, quelli giocati dagli altri e la settimana del boss.
+ * Toccando un giorno giocato si rivedono i risultati; oggi, se non hai ancora giocato, si va alla sfida.
+ */
+export function SeasonCalendar({ board, groupId }: { board: LeaderboardDto; groupId: string }) {
+  const { pathname, search } = useLocation()
   const played = new Map(board.days.map((d) => [d.date, d]))
+  const home = `/gruppi/${groupId}`
   const dates = datesOf(board.startDate, board.endDate)
   return (
     <section className={styles.section} aria-labelledby="calendario">
@@ -42,15 +48,27 @@ export function SeasonCalendar({ board }: { board: LeaderboardDto }) {
           const label = `${dayMonth.format(Date.parse(date))}: ${
             day?.mine ? 'hai giocato' : day ? `hanno giocato in ${day.players}` : date > board.today ? 'deve ancora venire' : 'nessuna partita'
           }${boss ? ', settimana del boss' : ''}`
+          const className = classes.filter(Boolean).join(' ')
+          const style = i === 0 ? { gridColumnStart: weekdayOf(date) + 1 } : undefined
+          if (!day || date > board.today) {
+            return (
+              <span key={date} role="listitem" aria-label={label} className={className} style={style}>
+                {Number(date.slice(8))}
+              </span>
+            )
+          }
+          const playToday = date === board.today && !day.mine
           return (
-            <span
-              key={date}
-              role="listitem"
-              aria-label={label}
-              className={classes.filter(Boolean).join(' ')}
-              style={i === 0 ? { gridColumnStart: weekdayOf(date) + 1 } : undefined}
-            >
-              {Number(date.slice(8))}
+            <span key={date} role="listitem" className={styles.cell} style={style}>
+              <Link
+                to={playToday ? home : `${home}/sfide/${date}`}
+                state={playToday ? undefined : { back: pathname + search }}
+                aria-label={`${label}. ${playToday ? 'Vai alla sfida di oggi' : 'Vedi i risultati'}`}
+                className={`${className} ${styles.link}`}
+                viewTransition
+              >
+                {Number(date.slice(8))}
+              </Link>
             </span>
           )
         })}

@@ -1,4 +1,5 @@
 import type { AvatarDto } from '../../shared/api.ts'
+import type { DecorationId } from '../../shared/achievements.ts'
 import type { GroupColor } from '../../shared/avatar.ts'
 
 export type Group = {
@@ -8,6 +9,8 @@ export type Group = {
   timeZone: string
   ownerId: string
   createdAt: number
+  /** Scelta da chi gestisce il bancone tra quelle sbloccate. */
+  decoration: DecorationId | null
 }
 
 export type Invite = { groupId: string; code: string; expiresAt: number }

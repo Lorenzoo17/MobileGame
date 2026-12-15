@@ -33,6 +33,9 @@ export function Help() {
           Scrivici
         </ButtonLink>
       )}
+      <ButtonLink to="/benvenuto" variant="secondary" viewTransition>
+        Rivedi come funziona
+      </ButtonLink>
     </section>
   )
 }

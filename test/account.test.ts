@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { ChallengeDto, ChallengeResultsDto, GroupDto, ProfileDto, TodayDto } from '../shared/api.ts'
+import type { ChallengeDto, ChallengeResultsDto, FriendProfileDto, GroupDto, ProfileDto, TodayDto } from '../shared/api.ts'
 import { allRoutes, checkRoute, type FerryMap } from '../shared/ferry.ts'
 import { createDaos } from '../server/dao/index.ts'
 import { setup } from './setup.ts'
@@ -53,6 +53,50 @@ test('profilo: partite, vittorie a giornata chiusa, record, podi e storico', asy
   assert.deepEqual(((await luca!.call('GET', '/me/profile')).body as ProfileDto).seasonWins, 1)
   const podiums = ((await vale!.call('GET', '/me/profile')).body as ProfileDto).podiums
   assert.deepEqual(podiums.map((p) => [p.season, p.position, p.points, p.groupName]), [['2026-11', 2, 250, 'Calcetto']])
+})
+
+test('profilo di un amico: solo i gruppi in comune', async () => {
+  const s = await groupOf('vale', 'luca', 'sara')
+  const { people: [vale, luca, sara], base, play } = s
+  await play(vale!, 0)
+  await play(luca!, 1)
+  // luca gioca anche in un gruppo segreto dove vale non c'è.
+  const secret = await s.newGroup(luca!, 'Segreto')
+  const today = (await luca!.call('GET', `/groups/${secret.id}/today`)).body as TodayDto
+  const { data: map } = (await luca!.call('GET', `/groups/${secret.id}/challenges/${today.date}`)).body as ChallengeDto<FerryMap>
+  const route = allRoutes(map).find((r) => checkRoute(map, r).valid)!
+  assert.equal((await luca!.call('POST', `/groups/${secret.id}/challenges/${today.date}/results`, { route })).status, 201)
+  assert.equal(((await luca!.call('GET', '/me/profile')).body as ProfileDto).played, 2, 'il proprio profilo li conta tutti')
+
+  const res = await vale!.call('GET', `${base}/members/${luca!.me.id}/profile`)
+  assert.equal(res.status, 200)
+  const seen = res.body as FriendProfileDto
+  assert.deepEqual([seen.player.name, seen.sharedGroups, seen.played], ['luca', 1, 1])
+  assert.deepEqual(seen.history.map((h) => h.groupName), ['Calcetto'])
+  assert.ok(!JSON.stringify(seen).includes('Segreto'), 'niente del gruppo segreto')
+  assert.ok(!JSON.stringify(seen).includes('@'), 'niente email')
+
+  // Chi esce dal gruppo non si vede più da lì, e da fuori non si vede nessuno.
+  assert.equal((await vale!.call('GET', `/groups/${secret.id}/members/${luca!.me.id}/profile`)).status, 404)
+  assert.equal((await vale!.call('GET', `${base}/members/${crypto.randomUUID()}/profile`)).status, 404)
+  assert.equal((await sara!.call('DELETE', `${base}/members/${sara!.me.id}`)).status, 204)
+  assert.equal((await vale!.call('GET', `${base}/members/${sara!.me.id}/profile`)).status, 404)
+  assert.equal((await sara!.call('GET', `${base}/members/${luca!.me.id}/profile`)).status, 404)
+  assert.equal((await vale!.call('GET', `${base}/members/not-a-uuid/profile`)).status, 400)
+})
+
+test('benvenuto: si vede una volta sola, su qualsiasi telefono', async () => {
+  const s = await setup()
+  const vale = await s.user('vale')
+  assert.equal((await vale.call('GET', '/me')).body.onboarded, false)
+  assert.equal((await vale.call('PUT', '/me/onboarding', undefined, 'https://altro.it')).status, 403, 'difesa CSRF')
+  assert.equal((await s.phone().call('PUT', '/me/onboarding')).status, 401)
+  const done = await vale.call('PUT', '/me/onboarding')
+  assert.deepEqual([done.status, done.body.onboarded], [200, true])
+  assert.equal((await vale.call('PUT', '/me/onboarding')).body.onboarded, true, 'ripeterlo non cambia nulla')
+  assert.equal((await vale.call('GET', '/me')).body.onboarded, true)
+  const row = s.db.prepare('SELECT onboarded_at FROM users WHERE email = ?').get(vale.email) as { onboarded_at: number }
+  assert.ok(row.onboarded_at > 0)
 })
 
 test('assistenza: l’indirizzo si legge anche senza accesso', async () => {

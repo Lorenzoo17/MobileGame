@@ -1,0 +1,10 @@
+.link {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  transition: transform 120ms ease;
+}
+
+.link:active {
+  transform: scale(0.9);
+}

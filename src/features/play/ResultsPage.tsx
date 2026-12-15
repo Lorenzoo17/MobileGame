@@ -1,10 +1,10 @@
-import { useParams } from 'react-router'
+import { useLocation, useParams } from 'react-router'
 import type { ChallengeResultsDto } from '../../../shared/api.ts'
 import { useChallengeResults } from '../../api/hooks.ts'
 import { ButtonLink } from '../../components/Button.tsx'
 import { BackBar, BottomActions, LoadError, Loading, Page } from '../../components/Page.tsx'
 import { formatDay, formatMissing } from '../../lib/format.ts'
-import { useCurrentUser } from '../auth/RequireUser.tsx'
+import { useCurrentUser } from '../auth/currentUser.ts'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
 import { clientGame } from './games/registry.ts'
 import type { ClientGame } from './games/types.ts'
@@ -27,19 +27,27 @@ function titleFor({ closed, entries }: ChallengeResultsDto, game: Game, myId: st
   return closed ? `Le ${game.moveName.many} di ${formatDay(day)}` : 'Consegnato!'
 }
 
+function backOf(state: unknown, home: string): string | null {
+  const back = (state as { back?: unknown } | null)?.back
+  return typeof back === 'string' && back.startsWith(`${home}/classifica`) ? back : null
+}
+
 export function ResultsPage() {
   const me = useCurrentUser()
   const group = useOpenGroup()
   const { day = '' } = useParams()
   const { data: results, error, refetch } = useChallengeResults(group.id, day)
   const home = `/gruppi/${group.id}`
+  // Dal calendario si torna alla classifica; si accetta solo un indirizzo di questo gruppo.
+  const from: unknown = useLocation().state
+  const back = backOf(from, home)
   const game = results && clientGame(results.game.id)
 
   if (results && !game) return <UnknownGame backTo={home} />
 
   return (
     <Page>
-      <BackBar to={home} label="Torna al gruppo" title={results?.game.name} />
+      <BackBar to={back ?? home} label={back ? 'Torna alla classifica' : 'Torna al gruppo'} title={results?.game.name} />
       {results && game && (
         <>
           <header>

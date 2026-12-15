@@ -1,10 +1,13 @@
 import type { ProfileDto, ProfilePlayDto } from '../../../shared/api.ts'
 import { useProfile } from '../../api/hooks.ts'
 import { Avatar } from '../../components/Avatar.tsx'
+import { useLocation } from 'react-router'
 import { BackBar, LoadError, Loading, Page } from '../../components/Page.tsx'
 import { formatMonth } from '../../lib/format.ts'
-import { useCurrentUser } from '../auth/RequireUser.tsx'
+import { useCurrentUser } from '../auth/currentUser.ts'
 import { clientGame } from '../play/games/registry.ts'
+import { Medals } from './Medals.tsx'
+import { backFrom } from './PlayerLink.tsx'
 import styles from './ProfilePage.module.css'
 
 const MEDALS = ['🥇', '🥈', '🥉']
@@ -74,12 +77,12 @@ function Podiums({ profile }: { profile: ProfileDto }) {
   )
 }
 
-function History({ profile }: { profile: ProfileDto }) {
+function History({ profile, empty }: { profile: ProfileDto; empty: string }) {
   return (
     <section className={styles.section} aria-labelledby="storico">
       <h2 id="storico">Ultime partite</h2>
       {profile.history.length === 0 ? (
-        <p className={styles.detail}>Qui compariranno le tue partite.</p>
+        <p className={styles.detail}>{empty}</p>
       ) : (
         <ul className={styles.rows}>
           {profile.history.map((play) => (
@@ -100,25 +103,35 @@ function History({ profile }: { profile: ProfileDto }) {
   )
 }
 
+/** Numeri, record, podi e ultime partite: uguali nel proprio profilo e in quello di un amico. */
+export function ProfileSections({ profile, empty }: { profile: ProfileDto; empty: string }) {
+  return (
+    <>
+      <Stats profile={profile} />
+      <Medals profile={profile} />
+      <Records profile={profile} />
+      <Podiums profile={profile} />
+      <History profile={profile} empty={empty} />
+    </>
+  )
+}
+
 /** Il profilo di chi usa l'app, da tutti i suoi gruppi. */
 export function ProfilePage() {
   const me = useCurrentUser()
   const { data: profile, error, refetch } = useProfile()
+  // Aperto toccando il proprio personaggio in un gruppo: la freccia riporta lì.
+  const back = backFrom(useLocation().state, '/gruppi/')
 
   return (
     <Page>
-      <BackBar to="/" label="Torna ai gruppi" />
+      <BackBar to={back ?? '/'} label={back ? 'Torna indietro' : 'Torna ai gruppi'} />
       <header className={styles.hero}>
         <Avatar avatar={me.avatar} size={120} />
         <h1>Il tuo profilo</h1>
       </header>
       {profile ? (
-        <>
-          <Stats profile={profile} />
-          <Records profile={profile} />
-          <Podiums profile={profile} />
-          <History profile={profile} />
-        </>
+        <ProfileSections profile={profile} empty="Qui compariranno le tue partite." />
       ) : error ? (
         <LoadError error={error} onRetry={() => void refetch()} />
       ) : (

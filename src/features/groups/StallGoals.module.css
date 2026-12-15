@@ -1,0 +1,119 @@
+.section {
+  display: grid;
+  gap: 12px;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.count {
+  color: var(--soft);
+  font-weight: 800;
+}
+
+.intro {
+  color: var(--soft);
+}
+
+.list {
+  display: grid;
+  gap: 6px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 12px;
+  border-radius: 16px;
+}
+
+label.item {
+  cursor: pointer;
+}
+
+label.item:has(:checked) {
+  background: var(--panel);
+}
+
+label.item input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--action-deep);
+}
+
+.locked {
+  cursor: default;
+}
+
+label.locked {
+  cursor: not-allowed;
+}
+
+.locked .sample {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+/* Un pezzetto di tendone: colore del gruppo, decorazione, iniziale del nome. */
+.sample {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--tint);
+  color: #fff;
+}
+
+.letter {
+  position: relative;
+  font-size: 1.2rem;
+  font-weight: 900;
+}
+
+.sample[data-decoration='oro'] .letter {
+  color: var(--sun);
+  text-shadow: 0 2px 0 #9a6a00;
+}
+
+.text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 800;
+}
+
+.how {
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+
+.done {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-action);
+}
+
+.progress {
+  flex: none;
+  color: var(--soft);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}

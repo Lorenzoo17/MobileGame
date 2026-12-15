@@ -70,6 +70,12 @@
   overflow-wrap: anywhere;
 }
 
+/* L'insegna d'oro: il nome del bancone diventa dorato. */
+.header[data-decoration='oro'] .name {
+  color: var(--sun);
+  text-shadow: 0 2px 0 #9a6a00;
+}
+
 .corner {
   display: grid;
   place-items: center;

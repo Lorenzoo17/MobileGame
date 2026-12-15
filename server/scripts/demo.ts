@@ -51,6 +51,7 @@ function findOrCreateFriend(name: string, index: number): User {
     email: emailOf(name),
     avatar: { shape: AVATAR_SHAPES[index + 1], color: AVATAR_COLORS[index + 1] },
     createdAt: Date.now(),
+    onboardedAt: null,
   }
   users.insert(user)
   return user
@@ -72,7 +73,7 @@ transaction(db, () => {
   const friends = FRIENDS.map(findOrCreateFriend)
   const groupId = randomUUID()
   const now = Date.now()
-  groups.insert({ id: groupId, name: GROUP_NAME, color: 'petrolio', timeZone: TIME_ZONE, ownerId: me.id, createdAt: now })
+  groups.insert({ id: groupId, name: GROUP_NAME, color: 'petrolio', timeZone: TIME_ZONE, ownerId: me.id, createdAt: now, decoration: null })
   const members = [me, ...friends]
   members.forEach((member, i) => groups.addMember(groupId, member.id, ['Io', ...FRIENDS][i], now + i))
   for (let day = seasonOf(today, 'previous').startDate; day < today; day = addDays(day, 1)) {

@@ -8,7 +8,7 @@ import { FormError } from '../../components/FormError.tsx'
 import { BackBar, BottomActions, Page, PageForm } from '../../components/Page.tsx'
 import { TextField } from '../../components/TextField.tsx'
 import { GROUP_TINT, useGroupTheme } from '../../styles/theme.ts'
-import { useCurrentUser } from '../auth/RequireUser.tsx'
+import { useCurrentUser } from '../auth/currentUser.ts'
 import styles from './CreateGroupPage.module.css'
 
 export function CreateGroupPage() {

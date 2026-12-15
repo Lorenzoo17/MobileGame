@@ -1,3 +1,4 @@
+import type { DecorationId } from '../../shared/achievements.ts'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import type {
@@ -53,6 +54,9 @@ export const useMe = () =>
 /** Il profilo raccoglie le partite di tutti i gruppi: si ricarica ogni volta che si apre. */
 export const useProfile = () => useQuery({ queryKey: keys.profile, queryFn: meApi.profile, staleTime: 0 })
 
+export const useFriendProfile = (groupId: string, userId: string) =>
+  useQuery({ queryKey: keys.friendProfile(groupId, userId), queryFn: () => groupsApi.profileOf(groupId, userId), staleTime: 0 })
+
 export const useSupport = () => useQuery({ queryKey: keys.support, queryFn: meApi.support, staleTime: Infinity })
 
 export function useDeleteAccount() {
@@ -95,6 +99,14 @@ export function useLogout() {
       client.setQueryData(keys.me, null)
       client.removeQueries({ queryKey: keys.groups })
     },
+  })
+}
+
+export function useFinishOnboarding() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: meApi.finishOnboarding,
+    onSuccess: (me) => client.setQueryData(keys.me, me),
   })
 }
 
@@ -175,6 +187,9 @@ function useGroupChange<T>(id: string, change: (input: T) => Promise<GroupDto>) 
   })
 }
 
+export const useGroupGoals = (id: string) => useQuery({ queryKey: keys.goals(id), queryFn: () => groupsApi.goals(id) })
+export const useSetDecoration = (id: string) =>
+  useGroupChange(id, (decoration: DecorationId | null) => groupsApi.setDecoration(id, decoration))
 export const useUpdateGroup = (id: string) => useGroupChange(id, (input: UpdateGroupInput) => groupsApi.update(id, input))
 export const useTransferGroup = (id: string) => useGroupChange(id, (userId: string) => groupsApi.transfer(id, userId))
 export const useUnblock = (id: string) =>

@@ -1,5 +1,6 @@
 import type { StandingDto } from '../../../shared/api.ts'
 import { Avatar } from '../../components/Avatar.tsx'
+import { PlayerLink } from '../profile/PlayerLink.tsx'
 import { AVATAR_FILL, edgeOf } from '../../styles/theme.ts'
 import styles from './Pillars.module.css'
 
@@ -15,7 +16,10 @@ export function Pillars({ standings }: { standings: StandingDto[] }) {
         const fill = AVATAR_FILL[player.avatar.color]
         return (
         <div key={player.id} className={waitingToday ? `${styles.pillar} ${styles.waiting}` : styles.pillar}>
-          <Avatar avatar={player.avatar} size={60} />
+          {/* Le colonne sono solo da guardare (i numeri sono nell'elenco), ma il personaggio si tocca. */}
+          <PlayerLink player={player} className={styles.avatar} decorative>
+            <Avatar avatar={player.avatar} size={60} />
+          </PlayerLink>
           <div
             className={styles.bar}
             style={{ height: MIN + (MAX - MIN) * (points / (top || 1)), background: fill, borderColor: edgeOf(fill) }}

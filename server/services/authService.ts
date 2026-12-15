@@ -54,7 +54,7 @@ export function createAuthService({ users, sessions, loginCodes, groups }: Daos,
       }
       let user = users.findByEmail(email)
       if (!user) {
-        user = { id: randomUUID(), email, avatar: randomAvatar(), createdAt: now }
+        user = { id: randomUUID(), email, avatar: randomAvatar(), createdAt: now, onboardedAt: null }
         users.insert(user)
       }
       sessions.deleteExpired(now)
@@ -76,7 +76,18 @@ export function createAuthService({ users, sessions, loginCodes, groups }: Daos,
       return { ...user, avatar }
     },
 
-    toMeDto: ({ id, email, avatar }: User): MeDto => ({ id, email, avatar, lastName: groups.findLastName(id) }),
+    finishOnboarding(user: User): User {
+      users.markOnboarded(user.id, Date.now())
+      return { ...user, onboardedAt: user.onboardedAt ?? Date.now() }
+    },
+
+    toMeDto: ({ id, email, avatar, onboardedAt }: User): MeDto => ({
+      id,
+      email,
+      avatar,
+      lastName: groups.findLastName(id),
+      onboarded: onboardedAt !== null,
+    }),
   }
 }
 

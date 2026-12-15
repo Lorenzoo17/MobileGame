@@ -32,6 +32,11 @@ L'email è privata. Il nome appartiene al gruppo: è unico lì dentro e può ess
 ## Profilo e account
 
 - **Profilo** (dalla Home, toccando il proprio personaggio): partite, giornate vinte, partite perfette, stagioni vinte, il record di ogni gioco, i podi di fine mese e le ultime 30 partite. Una giornata conta come vinta solo a sfida chiusa e con almeno un amico in gara.
+- **Profilo di un amico** (nella scheda Amici, toccando un nome): le stesse voci, ma solo dai gruppi che avete in comune. Nomi e risultati di altri gruppi non arrivano mai a chi guarda.
+- **Benvenuto**: al primo accesso quattro schermate spiegano bancone, sfida del giorno, punti e stagione. Si vedono una volta sola (il server lo ricorda, quindi vale su ogni telefono); chi arriva da un invito prima entra nel gruppo. Si rivedono da Impostazioni → Aiuto → «Rivedi come funziona».
+- **Medaglie** (nel profilo, anche in quello degli amici): undici traguardi personali, da "Prima partita" a "Re del mese", con quanto manca a quelli non ancora presi. Le soglie stanno in `shared/achievements.ts`.
+- **Traguardi del bancone** (nella scheda Amici): obiettivi di squadra (giocare in due, giornate in cui giocano tutti, partite perfette, 30 giornate insieme, prima stagione, 300 partite). Ognuno sblocca una decorazione del tendone: bandierine, lucine, stelle, palloncini, coriandoli, insegna d'oro. La sceglie chi gestisce il bancone, in «Gestisci il bancone», e la vedono tutti. Medaglie e traguardi non si salvano: si ricavano ogni volta dai dati, quindi non si perdono.
+- **Calendario** (in Classifica): toccando un giorno giocato si rivedono i risultati di quella sfida; oggi, se non hai ancora giocato, porta alla sfida.
 - **Aiuto** (in Impostazioni): le domande più comuni e, se in `.env` c'è `SUPPORT_EMAIL`, il pulsante «Scrivici».
 - **Eliminare l'account** (in Impostazioni): si conferma riscrivendo la propria email. Spariscono email, accessi, notifiche e reazioni. Le partite restano nelle classifiche degli amici come «Ex giocatore», così il passato non cambia. Ogni bancone gestito passa a chi è nel gruppo da più tempo; se non c'è nessun altro, il gruppo si elimina. Con la stessa email si può poi ricominciare da zero.
 
@@ -79,7 +84,11 @@ test/              Test di API, classifica e minigiochi
 | POST | `/session/code` | tutti: manda il codice via email |
 | POST, DELETE | `/session` | tutti: entra con il codice, esce |
 | GET, PATCH, DELETE | `/me` | chi ha fatto l'accesso (DELETE elimina l'account, con l'email per conferma) |
+| PUT | `/me/onboarding` | chi ha fatto l'accesso: segna il benvenuto come visto |
+| GET | `/groups/:groupId/goals` | chi è nel gruppo: i numeri dei traguardi di squadra |
+| PUT | `/groups/:groupId/decoration` | chi gestisce il bancone: sceglie una decorazione sbloccata (o `null`) |
 | GET | `/me/profile` | chi ha fatto l'accesso: statistiche, record, podi e storico |
+| GET | `/groups/:groupId/members/:userId/profile` | chi è nel gruppo: il profilo di un amico, solo dai gruppi in comune |
 | GET | `/support` | tutti: l'indirizzo per l'assistenza |
 | GET, POST | `/groups` | chi ha fatto l'accesso |
 | GET | `/groups/:id`, `/groups/:id/today`, `/groups/:id/leaderboard` | membri |

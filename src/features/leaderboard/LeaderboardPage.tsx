@@ -3,7 +3,7 @@ import type { LeaderboardDto, SeasonChoice } from '../../../shared/api.ts'
 import { useLeaderboard } from '../../api/hooks.ts'
 import { LoadError, Loading } from '../../components/Page.tsx'
 import { formatMonth } from '../../lib/format.ts'
-import { useCurrentUser } from '../auth/RequireUser.tsx'
+import { useCurrentUser } from '../auth/currentUser.ts'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
 import styles from './LeaderboardPage.module.css'
 import { Pillars } from './Pillars.tsx'
@@ -71,7 +71,7 @@ export function LeaderboardPage() {
       {board?.challengesPlayed === 0 && (
         <p>{season === 'current' ? 'Per ora siete tutti alla pari.' : 'Il mese scorso non avete giocato.'}</p>
       )}
-      {board && <SeasonCalendar board={board} />}
+      {board && <SeasonCalendar board={board} groupId={group.id} />}
       {!board && (error ? <LoadError error={error} onRetry={() => void refetch()} /> : <Loading />)}
     </>
   )

@@ -17,10 +17,10 @@ function history(days: number) {
   const game = gameModule('traghetto')
   const people = Array.from({ length: 5 }, (_, i) => ({ id: randomUUID(), email: `p${i}@test.it` }))
   for (const p of people) {
-    daos.users.insert({ id: p.id, email: p.email, avatar: { shape: 'goccia', color: 'rosa' }, createdAt: 0 })
+    daos.users.insert({ id: p.id, email: p.email, avatar: { shape: 'goccia', color: 'rosa' }, createdAt: 0, onboardedAt: null })
   }
   const groupId = randomUUID()
-  daos.groups.insert({ id: groupId, name: 'Prova', color: 'viola', timeZone: 'Europe/Rome', ownerId: people[0]!.id, createdAt: 0 })
+  daos.groups.insert({ id: groupId, name: 'Prova', color: 'viola', timeZone: 'Europe/Rome', ownerId: people[0]!.id, createdAt: 0, decoration: null })
   people.forEach((p, i) => daos.groups.addMember(groupId, p.id, `p${i}`, 0))
   const data = game.generate()
   const best = game.best(data)

@@ -3,6 +3,7 @@
  * e tipi di ciò che viene restituito.
  */
 import { z } from 'zod'
+import { DECORATION_IDS, type DecorationId, type StallStats } from './achievements.ts'
 import { AVATAR_COLORS, AVATAR_SHAPES, GROUP_COLORS } from './avatar.ts'
 import type { AvatarColor, AvatarShape, GroupColor } from './avatar.ts'
 import type { GameInfo } from './games.ts'
@@ -91,6 +92,13 @@ export type UpdateGroupInput = z.input<typeof updateGroupSchema>
 
 export const transferSchema = z.strictObject({ userId: z.uuid() })
 
+/** La decorazione del bancone: una di quelle sbloccate, oppure null per toglierla. */
+export const decorationSchema = z.strictObject({ decoration: z.enum(DECORATION_IDS).nullable() })
+export type DecorationInput = z.input<typeof decorationSchema>
+
+/** I numeri dei traguardi di squadra: le decorazioni sbloccate si ricavano con progressOf. */
+export type StallGoalsDto = { stats: StallStats }
+
 /** Le reazioni possibili ai risultati degli amici. */
 export const REACTIONS = ['👏', '🔥', '😂', '😮', '😭'] as const
 export type ReactionEmoji = (typeof REACTIONS)[number]
@@ -161,12 +169,15 @@ export type MeDto = {
   avatar: AvatarDto
   /** L'ultimo nome usato in un gruppo, da proporre nel prossimo. */
   lastName: string | null
+  /** Ha già visto le schermate di benvenuto. */
+  onboarded: boolean
 }
 
 export type GroupSummaryDto = {
   id: string
   name: string
   color: GroupColor
+  decoration: DecorationId | null
   members: PlayerDto[]
   playedToday: number
   /** Chi guarda può ancora giocare la sfida di oggi. */
@@ -179,6 +190,8 @@ export type GroupDto = {
   id: string
   name: string
   color: GroupColor
+  /** La decorazione del tendone, uguale per tutti. */
+  decoration: DecorationId | null
   ownerId: string
   members: PlayerDto[]
   /** Presente solo per chi gestisce il bancone. */
@@ -313,6 +326,8 @@ export type ProfilePlayDto = {
 export type ProfilePodiumDto = { groupId: string; groupName: string; season: string; position: number; points: number }
 
 export type ProfileDto = {
+  /** La serie più lunga di giorni di fila con almeno una partita. */
+  streak: number
   played: number
   /** Giornate vinte, a sfida chiusa e con almeno un amico in gara. */
   wins: number
@@ -325,6 +340,9 @@ export type ProfileDto = {
   /** Le ultime partite, dalla più recente. */
   history: ProfilePlayDto[]
 }
+
+/** Il profilo di un amico: solo partite e podi dei gruppi in comune con chi guarda. */
+export type FriendProfileDto = ProfileDto & { player: PlayerDto; sharedGroups: number }
 
 export type GroupNotificationsDto = { id: string; name: string; color: GroupColor; open: boolean; reminder: boolean }
 

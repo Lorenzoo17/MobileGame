@@ -10,10 +10,11 @@ import { FormError } from '../../components/FormError.tsx'
 import { BackBar, Page, PageForm } from '../../components/Page.tsx'
 import { TextField } from '../../components/TextField.tsx'
 import { GROUP_TINT } from '../../styles/theme.ts'
-import { useCurrentUser } from '../auth/RequireUser.tsx'
+import { useCurrentUser } from '../auth/currentUser.ts'
 import colors from './CreateGroupPage.module.css'
 import { useOpenGroup } from './GroupLayout.tsx'
 import styles from './ManageGroupPage.module.css'
+import { StallGoals } from './StallGoals.tsx'
 
 /** Solo per chi gestisce il bancone: nome, colore, passaggio ad altri, sblocchi. */
 export function ManageGroupPage() {
@@ -82,6 +83,8 @@ export function ManageGroupPage() {
           Salva
         </Button>
       </PageForm>
+
+      <StallGoals group={group} editable />
 
       {others.length > 0 && (
         <section className={styles.section} aria-labelledby="passa">

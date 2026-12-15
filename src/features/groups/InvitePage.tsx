@@ -7,7 +7,7 @@ import { Button, ButtonLink } from '../../components/Button.tsx'
 import { BackBar, BottomActions, LoadError, Loading, Page, PageForm } from '../../components/Page.tsx'
 import { TextField } from '../../components/TextField.tsx'
 import { useGroupTheme } from '../../styles/theme.ts'
-import { useCurrentUser } from '../auth/RequireUser.tsx'
+import { useCurrentUser } from '../auth/currentUser.ts'
 import styles from './InvitePage.module.css'
 
 export function InvitePage() {

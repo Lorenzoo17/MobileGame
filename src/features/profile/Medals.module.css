@@ -1,0 +1,93 @@
+.section {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.count {
+  color: var(--soft);
+  font-weight: 800;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+}
+
+.medal {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  padding: 12px 6px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  text-align: center;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 2px;
+  border-radius: 50%;
+  border: 3px dashed color-mix(in oklab, var(--soft), transparent 50%);
+  color: var(--soft);
+}
+
+.done .icon {
+  border: 0;
+  background: var(--sun);
+  color: var(--ink);
+  box-shadow: 0 4px 0 #d99a06;
+}
+
+.name {
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.how {
+  color: var(--soft);
+  font-size: 0.78rem;
+  line-height: 1.2;
+}
+
+.medal:not(.done) .name {
+  color: var(--soft);
+}
+
+.progress {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 100%;
+  margin-top: 4px;
+  color: var(--soft);
+  font-size: 0.8rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  width: 80%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--soft), transparent 70%);
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sun);
+}

@@ -1,3 +1,4 @@
+import type { DecorationId } from '../../shared/achievements.ts'
 /** Una funzione per ogni rotta del server: i componenti non conoscono gli indirizzi. */
 import type {
   ChallengeDto,
@@ -12,6 +13,8 @@ import type {
   LoginInput,
   MeDto,
   ProfileDto,
+  FriendProfileDto,
+  StallGoalsDto,
   SupportDto,
   MemberInput,
   NotificationSettingsDto,
@@ -38,6 +41,7 @@ export const meApi = {
   delete: (email: string) => http.delete('/me', { email }),
   support: () => http.get<SupportDto>('/support'),
   update: (input: UpdateProfileInput) => http.patch<MeDto>('/me', input),
+  finishOnboarding: () => http.put<MeDto>('/me/onboarding'),
 }
 
 export const groupsApi = {
@@ -52,6 +56,10 @@ export const groupsApi = {
   removeMember: (id: string, userId: string, block = false) =>
     http.delete(`/groups/${id}/members/${userId}${block ? '?blocca=1' : ''}`),
   unblock: (id: string, userId: string) => http.delete(`/groups/${id}/blocked/${userId}`),
+  goals: (id: string) => http.get<StallGoalsDto>(`/groups/${id}/goals`),
+  setDecoration: (id: string, decoration: DecorationId | null) =>
+    http.put<GroupDto>(`/groups/${id}/decoration`, { decoration }),
+  profileOf: (id: string, userId: string) => http.get<FriendProfileDto>(`/groups/${id}/members/${userId}/profile`),
 }
 
 export const playApi = {

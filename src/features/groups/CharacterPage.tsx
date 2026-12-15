@@ -5,7 +5,7 @@ import { Avatar } from '../../components/Avatar.tsx'
 import { FormError } from '../../components/FormError.tsx'
 import { BackBar, Page } from '../../components/Page.tsx'
 import { AVATAR_FILL, edgeOf } from '../../styles/theme.ts'
-import { useCurrentUser } from '../auth/RequireUser.tsx'
+import { useCurrentUser } from '../auth/currentUser.ts'
 import styles from './CharacterPage.module.css'
 import { useOpenGroup } from './GroupLayout.tsx'
 

@@ -1,7 +1,8 @@
 import type { TodayDto } from '../../../shared/api.ts'
 import { Avatar } from '../../components/Avatar.tsx'
-import { useCurrentUser } from '../auth/RequireUser.tsx'
+import { useCurrentUser } from '../auth/currentUser.ts'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
+import { PlayerLink } from '../profile/PlayerLink.tsx'
 import styles from './Waiting.module.css'
 
 /** Chi deve ancora giocare oggi. */
@@ -17,7 +18,9 @@ export function Waiting({ today }: { today: TodayDto }) {
       <ul>
         {waiting.map((member) => (
           <li key={member.id} className={styles.row}>
-            <Avatar avatar={member.avatar} size={36} />
+            <PlayerLink player={member}>
+              <Avatar avatar={member.avatar} size={36} />
+            </PlayerLink>
             <span className={styles.name}>{member.name}</span>
           </li>
         ))}

@@ -38,6 +38,6 @@ export const http = {
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
-  put: (path: string, body: unknown) => request<void>('PUT', path, body),
+  put: <T = void>(path: string, body?: unknown) => request<T>('PUT', path, body),
   delete: (path: string, body?: unknown) => request<void>('DELETE', path, body),
 }

@@ -6,4 +6,6 @@ export type User = {
   email: string
   avatar: AvatarDto
   createdAt: number
+  /** Quando ha visto le schermate di benvenuto; null finché non le ha viste. */
+  onboardedAt: number | null
 }

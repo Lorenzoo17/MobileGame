@@ -34,6 +34,11 @@
   overflow-wrap: anywhere;
 }
 
+.awning[data-decoration='oro'] .name {
+  color: var(--sun);
+  text-shadow: 0 2px 0 #9a6a00;
+}
+
 .inside {
   display: flex;
   align-items: flex-end;

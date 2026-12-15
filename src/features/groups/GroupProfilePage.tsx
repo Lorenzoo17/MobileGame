@@ -5,7 +5,7 @@ import { Avatar } from '../../components/Avatar.tsx'
 import { Button, ButtonLink } from '../../components/Button.tsx'
 import { BackBar, BottomActions, Page, PageForm } from '../../components/Page.tsx'
 import { TextField } from '../../components/TextField.tsx'
-import { useCurrentUser } from '../auth/RequireUser.tsx'
+import { useCurrentUser } from '../auth/currentUser.ts'
 import { useOpenGroup } from './GroupLayout.tsx'
 import styles from './GroupProfilePage.module.css'
 

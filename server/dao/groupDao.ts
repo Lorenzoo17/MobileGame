@@ -1,3 +1,4 @@
+import { isDecorationId, type DecorationId, type StallStats } from '../../shared/achievements.ts'
 import type { GroupColor } from '../../shared/avatar.ts'
 import type { Database } from '../db/database.ts'
 import { nameKey, type Group, type Invite, type Member } from '../models/group.ts'
@@ -10,6 +11,7 @@ type GroupRow = {
   time_zone: string
   owner_id: string
   created_at: number
+  decoration: string | null
 }
 
 const rowToGroup = (row: GroupRow): Group => ({
@@ -19,6 +21,8 @@ const rowToGroup = (row: GroupRow): Group => ({
   timeZone: row.time_zone,
   ownerId: row.owner_id,
   createdAt: row.created_at,
+  // Una decorazione tolta dal codice non rompe il gruppo: semplicemente non si vede.
+  decoration: isDecorationId(row.decoration) ? row.decoration : null,
 })
 
 type MemberRow = AvatarRow & { id: string; name: string }
@@ -34,6 +38,18 @@ export function createGroupDao(db: Database) {
   const remove = db.prepare('DELETE FROM groups WHERE id = ?')
   const update = db.prepare('UPDATE groups SET name = ?, color = ? WHERE id = ?')
   const setOwner = db.prepare('UPDATE groups SET owner_id = ? WHERE id = ?')
+  const setDecoration = db.prepare('UPDATE groups SET decoration = ? WHERE id = ?')
+  // I numeri dei traguardi di squadra, tutti dal database in una volta.
+  const stats = db.prepare(
+    `SELECT
+       (SELECT count(*) FROM (SELECT 1 FROM results WHERE group_id = :g GROUP BY day HAVING count(*) >= 2)) AS together,
+       (SELECT count(*) FROM challenges c WHERE c.group_id = :g AND c.closed_at IS NOT NULL
+          AND (SELECT count(*) FROM results r WHERE r.group_id = c.group_id AND r.day = c.day) >= 2) AS full,
+       (SELECT count(*) FROM results r JOIN challenges c ON c.group_id = r.group_id AND c.day = r.day
+          WHERE r.group_id = :g AND c.best_score > 0 AND r.score >= c.best_score) AS perfect,
+       (SELECT count(*) FROM season_summaries WHERE group_id = :g) AS seasons,
+       (SELECT count(*) FROM results WHERE group_id = :g) AS plays`,
+  )
   const blocked = db.prepare(
     `SELECT u.id, m.name, u.avatar_shape, u.avatar_color
      FROM group_members m JOIN users u ON u.id = m.user_id
@@ -90,6 +106,13 @@ export function createGroupDao(db: Database) {
     },
     update(groupId: string, name: string, color: GroupColor) {
       update.run(name, color, groupId)
+    },
+    setDecoration(groupId: string, decoration: DecorationId | null) {
+      setDecoration.run(decoration, groupId)
+    },
+    findStats(groupId: string): StallStats {
+      const { together, full, perfect, seasons, plays } = stats.get({ g: groupId }) as StallStats
+      return { together, full, perfect, seasons, plays }
     },
     setOwner(groupId: string, userId: string) {
       setOwner.run(userId, groupId)

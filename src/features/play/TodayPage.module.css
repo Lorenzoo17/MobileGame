@@ -47,6 +47,15 @@
   display: flex;
 }
 
+.link {
+  display: flex;
+  border-radius: 50%;
+}
+
+.link:active {
+  transform: scale(0.9);
+}
+
 .waiting {
   opacity: 0.38;
 }

@@ -3,7 +3,7 @@ import { useDeleteAccount } from '../../api/hooks.ts'
 import { Button } from '../../components/Button.tsx'
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx'
 import { TextField } from '../../components/TextField.tsx'
-import { useCurrentUser } from '../auth/RequireUser.tsx'
+import { useCurrentUser } from '../auth/currentUser.ts'
 
 /** Eliminazione dell'account, con l'email da riscrivere per conferma. */
 export function DeleteAccount() {

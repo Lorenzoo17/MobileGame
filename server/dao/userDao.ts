@@ -4,7 +4,7 @@ import type { Database } from '../db/database.ts'
 import type { User } from '../models/user.ts'
 
 export type AvatarRow = { avatar_shape: string; avatar_color: string }
-export type UserRow = AvatarRow & { id: string; email: string; created_at: number }
+export type UserRow = AvatarRow & { id: string; email: string; created_at: number; onboarded_at: number | null }
 
 export const rowToAvatar = (row: AvatarRow): AvatarDto => ({
   shape: row.avatar_shape as AvatarShape,
@@ -16,6 +16,7 @@ export const rowToUser = (row: UserRow): User => ({
   email: row.email,
   avatar: rowToAvatar(row),
   createdAt: row.created_at,
+  onboardedAt: row.onboarded_at,
 })
 
 export function createUserDao(db: Database) {
@@ -24,6 +25,7 @@ export function createUserDao(db: Database) {
   )
   const byEmail = db.prepare('SELECT * FROM users WHERE email = ?')
   const updateAvatar = db.prepare('UPDATE users SET avatar_shape = ?, avatar_color = ? WHERE id = ?')
+  const onboarded = db.prepare('UPDATE users SET onboarded_at = ? WHERE id = ? AND onboarded_at IS NULL')
 
   return {
     insert(user: User) {
@@ -32,6 +34,10 @@ export function createUserDao(db: Database) {
     findByEmail(email: string): User | null {
       const row = byEmail.get(email) as UserRow | undefined
       return row ? rowToUser(row) : null
+    },
+    /** Vale solo la prima volta: rivederle dalla guida non cambia la data. */
+    markOnboarded(userId: string, now: number) {
+      onboarded.run(now, userId)
     },
     updateAvatar(userId: string, avatar: AvatarDto) {
       updateAvatar.run(avatar.shape, avatar.color, userId)

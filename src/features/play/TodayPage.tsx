@@ -6,6 +6,7 @@ import { Avatar } from '../../components/Avatar.tsx'
 import { ButtonLink } from '../../components/Button.tsx'
 import { LoadError, Loading } from '../../components/Page.tsx'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
+import { PlayerLink } from '../profile/PlayerLink.tsx'
 import { Countdown } from './Countdown.tsx'
 import { clientGame } from './games/registry.ts'
 import { SceneBoundary } from './scene/SceneBoundary.tsx'
@@ -31,13 +32,13 @@ function Players({ members, today }: { members: PlayerDto[]; today: TodayDto }) 
           const played = playedIds.includes(member.id)
           return (
             <li key={member.id} className={styles.player}>
-              <span className={played ? undefined : styles.waiting}>
-                <Avatar
-                  avatar={member.avatar}
-                  size={32}
-                  label={`${member.name}: ${played ? 'ha giocato' : 'deve ancora giocare'}`}
-                />
-              </span>
+              <PlayerLink
+                player={member}
+                label={`${member.name}: ${played ? 'ha giocato' : 'deve ancora giocare'}. Apri il profilo`}
+                className={played ? styles.link : `${styles.link} ${styles.waiting}`}
+              >
+                <Avatar avatar={member.avatar} size={32} />
+              </PlayerLink>
               {played && (
                 <span className={styles.check}>
                   <Check size={11} strokeWidth={4} aria-hidden="true" />

@@ -4,8 +4,9 @@ import { Link } from 'react-router'
 import { REACTIONS, type ChallengeEntryDto, type ReactionEmoji, type TodayDto } from '../../../shared/api.ts'
 import { useChallengeResults, useReact } from '../../api/hooks.ts'
 import { Avatar } from '../../components/Avatar.tsx'
-import { useCurrentUser } from '../auth/RequireUser.tsx'
+import { useCurrentUser } from '../auth/currentUser.ts'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
+import { PlayerLink } from '../profile/PlayerLink.tsx'
 import { clientGame } from './games/registry.ts'
 import styles from './TodayStandings.module.css'
 
@@ -68,7 +69,9 @@ export function TodayStandings({ today }: { today: TodayDto }) {
             <li key={player.id} className={isMe ? `${styles.item} ${styles.mine}` : styles.item}>
               <div className={styles.row}>
                 <span className={styles.position}>{position}</span>
-                <Avatar avatar={player.avatar} size={36} />
+                <PlayerLink player={player}>
+                  <Avatar avatar={player.avatar} size={36} />
+                </PlayerLink>
                 <span>
                   <span className={styles.name}>{player.name}</span>
                   <span className={styles.detail}>{game?.describeScore(score) ?? score}</span>
