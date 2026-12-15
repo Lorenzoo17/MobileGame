@@ -56,11 +56,11 @@ test('bloccati: li vede solo chi gestisce il bancone, e sbloccati possono rientr
   assert.equal((await vale.call('DELETE', `${base}/blocked/${luca.me.id}`)).status, 404)
 })
 
-test('reazioni: dopo aver giocato, ai risultati degli altri, una a testa', async () => {
+test('reazioni: ai risultati degli altri, anche prima di giocare, una a testa', async () => {
   const { owner: vale, others: [luca, sara], base, day, play } = await groupOf('vale', 'luca', 'sara')
   const reactions = (to: string) => `${base}/challenges/${day}/reactions/${to}`
   await play(luca)
-  assert.equal((await vale.call('PUT', reactions(luca.me.id), { emoji: '👏' })).body.error.code, 'PLAY_FIRST')
+  assert.equal((await vale.call('PUT', reactions(luca.me.id), { emoji: '😮' })).status, 204, 'vale non ha ancora giocato')
   await play(vale)
   assert.equal((await vale.call('PUT', reactions(vale.me.id), { emoji: '👏' })).status, 403, 'non a se stessi')
   assert.equal((await vale.call('PUT', reactions(sara.me.id), { emoji: '👏' })).status, 404, 'sara non ha giocato')

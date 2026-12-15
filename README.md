@@ -29,6 +29,12 @@ Il codice vale 10 minuti, una volta sola, con 5 tentativi. Ogni indirizzo può r
 
 L'email è privata. Il nome appartiene al gruppo: è unico lì dentro e può essere diverso negli altri gruppi.
 
+## Profilo e account
+
+- **Profilo** (dalla Home, toccando il proprio personaggio): partite, giornate vinte, partite perfette, stagioni vinte, il record di ogni gioco, i podi di fine mese e le ultime 30 partite. Una giornata conta come vinta solo a sfida chiusa e con almeno un amico in gara.
+- **Aiuto** (in Impostazioni): le domande più comuni e, se in `.env` c'è `SUPPORT_EMAIL`, il pulsante «Scrivici».
+- **Eliminare l'account** (in Impostazioni): si conferma riscrivendo la propria email. Spariscono email, accessi, notifiche e reazioni. Le partite restano nelle classifiche degli amici come «Ex giocatore», così il passato non cambia. Ogni bancone gestito passa a chi è nel gruppo da più tempo; se non c'è nessun altro, il gruppo si elimina. Con la stessa email si può poi ricominciare da zero.
+
 ## Notifiche
 
 Si attivano da Impostazioni → Notifiche, una volta per ogni telefono o browser. Ogni gruppo manda:
@@ -72,12 +78,14 @@ test/              Test di API, classifica e minigiochi
 |---|---|---|
 | POST | `/session/code` | tutti: manda il codice via email |
 | POST, DELETE | `/session` | tutti: entra con il codice, esce |
-| GET, PATCH | `/me` | chi ha fatto l'accesso |
+| GET, PATCH, DELETE | `/me` | chi ha fatto l'accesso (DELETE elimina l'account, con l'email per conferma) |
+| GET | `/me/profile` | chi ha fatto l'accesso: statistiche, record, podi e storico |
+| GET | `/support` | tutti: l'indirizzo per l'assistenza |
 | GET, POST | `/groups` | chi ha fatto l'accesso |
 | GET | `/groups/:id`, `/groups/:id/today`, `/groups/:id/leaderboard` | membri |
 | GET | `/groups/:id/challenges/:day` | membri: la mappa del giorno |
 | POST | `/groups/:id/challenges/:day/results` | membri: consegna la mossa, una volta sola |
-| GET | `/groups/:id/challenges/:day/results` | membri: oggi solo dopo aver giocato |
+| GET | `/groups/:id/challenges/:day/results` | membri: punteggi sempre, le mosse degli altri solo dopo aver giocato |
 | PATCH | `/groups/:id/me` | membri: cambia il proprio nome nel gruppo |
 | PUT, DELETE | `/groups/:id/challenges/:day/reactions/:userId` | membri che vedono già i risultati: reazione a un amico |
 | PATCH, DELETE | `/groups/:id` | chi gestisce il bancone: nome e colore, oppure elimina |
@@ -95,15 +103,18 @@ test/              Test di API, classifica e minigiochi
 
 1. La prima persona che apre la sfida del giorno la fa generare: resta salvata, con un suo ID e la versione delle regole, ed è uguale per tutto il gruppo.
 2. L'app invia solo la mossa: è il server a ricontrollarla con il modulo del gioco e a calcolare il punteggio.
-3. I risultati di oggi li vede solo chi ha già giocato. Quando hanno giocato tutti la sfida si chiude, e chi entra dopo gioca da domani.
+3. I punteggi di oggi li vedono tutti; le mosse degli altri (per esempio le rotte) solo chi ha già giocato. Quando hanno giocato tutti la sfida si chiude, e chi entra dopo gioca da domani.
 4. Ogni partita ha una precisione (100 = risultato perfetto) e dà punti in base agli amici battuti: 10 per aver giocato e 10 per ogni battuto.
 5. A parità di punteggio decide lo spareggio del gioco (nel Traghetto il carburante avanzato); pari in tutto, nessuno batte l'altro.
 
 ## Stagioni
 
 - Una stagione è un mese, nel fuso del gruppo. I punti di ogni giornata si sommano.
-- Più il mese avanza più valgono: ×1, ×1,5, ×2 nelle prime tre settimane, ×2,5 negli ultimi sette giorni, la settimana del boss.
-- A fine mese la classifica si salva com'è (`season_standings`): chi esce o cambia nome dopo non cambia il podio.
+- Più il mese avanza più valgono: ×1, ×1,25, ×1,5 nelle prime tre settimane, ×1,75 negli ultimi sette giorni, la settimana del boss.
+- A fine mese la classifica si salva com'è (`season_standings`), insieme al riepilogo del bancone (`season_summaries`: sfide, partite, perfette, giocatori): chi esce o cambia nome dopo non cambia il podio.
+- Il salvataggio non aspetta che qualcuno apra il gruppo: il server controlla tutti i gruppi all'avvio e poi ogni ora, e salva ogni stagione finita rimasta indietro, anche di mesi.
+- In Classifica c'è il calendario del mese: i giorni in cui hai giocato, quelli giocati solo dagli altri e la settimana del boss.
+- Il boss per ora è solo un'idea mostrata nel calendario: periodo, obiettivo (batterlo insieme con i punti di tutto il bancone) e premio (l'icona del boss per il personaggio).
 - Chi esce dal gruppo resta nello storico; chi viene bloccato non può rientrare nemmeno con un vecchio invito.
 
 ## Aggiungere un minigioco

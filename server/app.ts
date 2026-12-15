@@ -4,7 +4,7 @@ import rateLimit from '@fastify/rate-limit'
 import fastifyStatic from '@fastify/static'
 import Fastify, { type FastifyError } from 'fastify'
 import { ZodError } from 'zod'
-import type { ApiErrorCode, ApiErrorDto } from '../shared/api.ts'
+import type { ApiErrorCode, ApiErrorDto, SupportDto } from '../shared/api.ts'
 import { createDaos } from './dao/index.ts'
 import type { Database } from './db/database.ts'
 import { AppError, forbidden } from './lib/errors.ts'
@@ -16,10 +16,12 @@ import { notificationRoutes } from './routes/notificationRoutes.ts'
 import { playRoutes } from './routes/playRoutes.ts'
 import { sessionRoutes } from './routes/sessionRoutes.ts'
 import { socialRoutes } from './routes/socialRoutes.ts'
+import { createAccountService } from './services/accountService.ts'
 import { createAuthService } from './services/authService.ts'
 import { createGroupService } from './services/groupService.ts'
 import { createNotificationService } from './services/notificationService.ts'
 import { createPlayService } from './services/playService.ts'
+import { createProfileService, fillMissingBestScores } from './services/profileService.ts'
 import { createSocialService } from './services/socialService.ts'
 
 type Options = {
@@ -32,17 +34,22 @@ type Options = {
   logger?: boolean
   /** La chiave pubblica VAPID; senza, i telefoni non possono iscriversi alle notifiche. */
   vapidPublicKey?: string
+  /** L'indirizzo a cui scrivere per assistenza, mostrato nelle impostazioni. */
+  supportEmail?: string
 }
 
 const errorBody = (code: ApiErrorCode, message: string): ApiErrorDto => ({ error: { code, message } })
 
-export async function buildApp({ db, mailer, production = false, trustProxy = false, staticDir, logger = false, vapidPublicKey }: Options) {
+export async function buildApp({ db, mailer, production = false, trustProxy = false, staticDir, logger = false, vapidPublicKey, supportEmail }: Options) {
   const app = Fastify({ logger, trustProxy, bodyLimit: 10_000 })
   const daos = createDaos(db)
+  fillMissingBestScores(db, daos)
   const auth = createAuthService(daos, mailer)
   const groups = createGroupService(db, daos)
   const play = createPlayService(db, daos)
   const social = createSocialService(daos)
+  const profile = createProfileService(daos)
+  const account = createAccountService(db, daos)
   const notifications = createNotificationService(daos, vapidPublicKey ?? null)
   const cookies = createCookies(production)
 
@@ -89,10 +96,11 @@ export async function buildApp({ db, mailer, production = false, trustProxy = fa
       })
 
       sessionRoutes(api, auth, cookies)
+      api.get('/support', async (): Promise<SupportDto> => ({ email: supportEmail ?? null }))
 
       await api.register(async (privateApi) => {
         privateApi.addHook('onRequest', createRequireUser(auth, cookies))
-        meRoutes(privateApi, auth)
+        meRoutes(privateApi, auth, profile, account, cookies)
         groupRoutes(privateApi, groups)
         playRoutes(privateApi, play)
         socialRoutes(privateApi, social)

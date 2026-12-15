@@ -1,0 +1,38 @@
+.box {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+}
+
+.facts div {
+  display: flex;
+  flex-direction: column;
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--accent);
+  font-size: 1.6rem;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.facts dt {
+  color: var(--soft);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.note {
+  font-weight: 700;
+}

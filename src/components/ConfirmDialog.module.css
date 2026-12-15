@@ -6,6 +6,8 @@
   border-radius: 28px;
   background: #fff;
   color: var(--ink);
+  /* I campi di testo dentro il dialogo: su fondo bianco serve il bordo. */
+  --line: #d9d4f5;
 }
 
 .dialog::backdrop {

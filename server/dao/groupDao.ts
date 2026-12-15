@@ -41,6 +41,7 @@ export function createGroupDao(db: Database) {
   )
   const unblock = db.prepare('UPDATE group_members SET blocked = 0 WHERE group_id = ? AND user_id = ? AND blocked = 1')
   const byId = db.prepare('SELECT * FROM groups WHERE id = ?')
+  const all = db.prepare('SELECT * FROM groups')
   const byMember = db.prepare(
     `SELECT g.* FROM groups g JOIN group_members m ON m.group_id = g.id
      WHERE m.user_id = ? AND m.left_at IS NULL ORDER BY m.joined_at`,
@@ -98,6 +99,9 @@ export function createGroupDao(db: Database) {
     },
     unblock(groupId: string, userId: string): boolean {
       return unblock.run(groupId, userId).changes === 1
+    },
+    listAll(): Group[] {
+      return (all.all() as GroupRow[]).map(rowToGroup)
     },
     findById(groupId: string): Group | null {
       const row = byId.get(groupId) as GroupRow | undefined

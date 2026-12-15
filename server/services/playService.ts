@@ -9,10 +9,9 @@ import type {
   StandingDto,
   TodayDto,
 } from '../../shared/api.ts'
-import { accuracyOf, GAMES } from '../../shared/games.ts'
-import { multiplierOf, previousSeasonId, seasonDates, seasonIdOf, weekOf, type SeasonDates } from '../../shared/season.ts'
+import { GAMES } from '../../shared/games.ts'
+import { multiplierOf, seasonDates, seasonIdOf, weekOf } from '../../shared/season.ts'
 import type { Daos } from '../dao/index.ts'
-import type { SeasonStanding } from '../dao/seasonDao.ts'
 import { transaction, type Database } from '../db/database.ts'
 import { gameForDay, gameModule } from '../games/registry.ts'
 import { AppError, notFound } from '../lib/errors.ts'
@@ -23,10 +22,12 @@ import type { ScoredResult } from '../models/result.ts'
 import { createClosing } from './closing.ts'
 import { isClosed, rankDay, rankSeason } from './leaderboard.ts'
 import { createMembership } from './membership.ts'
+import { createSeasonArchive } from './seasonArchive.ts'
 
 export function createPlayService(db: Database, daos: Daos) {
-  const { groups, results, challenges, seasons, social } = daos
+  const { groups, results, challenges, social } = daos
   const { requireMember } = createMembership(daos)
+  const { scoredBetween, finalSeason, finalSummary, closePending } = createSeasonArchive(db, daos)
   const closeIfComplete = createClosing(daos)
 
   const todayOf = (group: Group) => dayIn(group.timeZone, Date.now())
@@ -37,26 +38,18 @@ export function createPlayService(db: Database, daos: Daos) {
     if (existing) return existing
     if (day !== todayOf(group)) throw notFound('Non c’è nessuna sfida in questo giorno.')
     const game = gameModule(gameForDay(day))
+    const data = game.generate()
     return challenges.insertOrFind({
       id: randomUUID(),
       groupId: group.id,
       day,
       gameId: game.id,
       rulesVersion: game.rulesVersion,
-      data: game.generate(),
+      data,
+      bestScore: game.best(data) as number,
       createdAt: Date.now(),
       closedAt: null,
     })
-  }
-
-  /** I risultati con la loro precisione, calcolata sul massimo della sfida di quel giorno. */
-  const scoredBetween = (groupId: string, startDay: string, endDay: string): ScoredResult[] => {
-    const best = new Map(
-      challenges.listBetween(groupId, startDay, endDay).map((c) => [c.day, gameModule(c.gameId).best(c.data) as number]),
-    )
-    return results
-      .listBetween(groupId, startDay, endDay)
-      .map((result) => ({ ...result, accuracy: accuracyOf(result.score, best.get(result.day) ?? 0) }))
   }
 
   const seasonInfo = (day: string): SeasonInfoDto => ({
@@ -71,36 +64,17 @@ export function createPlayService(db: Database, daos: Daos) {
       return startDate <= day && day <= endDate
     }) ?? null
 
-  /**
-   * A stagione finita la classifica si salva una volta per tutte, con nomi e avatar di allora:
-   * chi esce dopo, o cambia nome, non cambia il podio. Contano tutti quelli che hanno giocato.
-   * Restituisce null se la stagione non è finita o se nessuno ha giocato.
-   */
-  const finalSeason = (group: Group, season: SeasonDates): SeasonStanding[] | null => {
-    const saved = seasons.list(group.id, season.id)
-    if (saved.length > 0) return saved
-    if (season.endDate >= todayOf(group)) return null
-    const played = scoredBetween(group.id, season.startDate, season.endDate)
-    if (played.length === 0) return null
-    return transaction(db, () => {
-      const again = seasons.list(group.id, season.id)
-      if (again.length > 0) return again
-      const people = new Map(groups.listEveryone(group.id).map((m) => [m.id, m]))
-      const standings = rankSeason(played).standings.flatMap(({ userId, ...rest }) => {
-        const player = people.get(userId)
-        return player ? [{ player, ...rest }] : []
-      })
-      seasons.save(group.id, season.id, standings, Date.now())
-      return seasons.list(group.id, season.id)
-    })
-  }
+  const calendarOf = (played: ScoredResult[], userId: string) =>
+    [...Map.groupBy(played, (r) => r.day)]
+      .map(([date, list]) => ({ date, players: list.length, mine: list.some((r) => r.userId === userId) }))
+      .sort((a, b) => a.date.localeCompare(b.date))
 
   return {
     today(groupId: string, userId: string): TodayDto {
       const group = requireMember(groupId, userId)
       const date = todayOf(group)
-      // Il primo che passa nel nuovo mese salva la classifica di quello vecchio.
-      finalSeason(group, seasonDates(previousSeasonId(seasonIdOf(date))))
+      // Di solito le ha già salvate il server da solo; qui si ricontrolla il gruppo, per sicurezza.
+      closePending(group)
       const challenge = challengeOn(group, date)
       const ranked = rankDay(scoredBetween(groupId, date, date))
       const mine = ranked.find((r) => r.result.userId === userId)
@@ -156,9 +130,8 @@ export function createPlayService(db: Database, daos: Daos) {
       const played = scoredBetween(groupId, day, day)
       const playedIds = played.map((r) => r.userId)
       const closed = isClosed(challenge, today)
-      if (!closed && !playedIds.includes(userId)) {
-        throw new AppError(403, 'PLAY_FIRST', 'Prima gioca la tua partita, poi vedrai quelle degli altri.')
-      }
+      // I punteggi si vedono sempre; le mosse degli altri solo dopo aver giocato, o sarebbero la soluzione.
+      const hideMoves = !closed && !playedIds.includes(userId)
       // Anche chi nel frattempo è uscito: il confronto di quel giorno non cambia.
       const people = new Map(groups.listEveryone(groupId).map((m) => [m.id, m]))
       const reactions = social.listReactions(groupId, day)
@@ -178,7 +151,8 @@ export function createPlayService(db: Database, daos: Daos) {
           const mine = reactions
             .filter((r) => r.toUser === result.userId && people.has(r.fromUser))
             .map((r) => ({ emoji: r.emoji as ReactionEmoji, fromId: r.fromUser }))
-          return player ? [{ player, position, score, tiebreak, accuracy, beaten, points, move, reactions: mine }] : []
+          const shown = hideMoves && result.userId !== userId ? null : move
+          return player ? [{ player, position, score, tiebreak, accuracy, beaten, points, move: shown, reactions: mine }] : []
         }),
         waiting: closed ? [] : groups.listMembers(groupId).filter((m) => !playedIds.includes(m.id)),
       }
@@ -191,10 +165,13 @@ export function createPlayService(db: Database, daos: Daos) {
       const played = scoredBetween(group.id, season.startDate, season.endDate)
       const challengesPlayed = new Set(played.map((r) => r.day)).size
 
+      const days = calendarOf(played, userId)
+
       const saved = finalSeason(group, season)
       if (saved) {
         const standings = saved.map((s): StandingDto => ({ ...s, waitingToday: false }))
-        return { ...season, final: true, challengesPlayed, provisional: false, standings }
+        const summary = finalSummary(group, season)
+        return { ...season, today, days, summary, final: true, challengesPlayed, provisional: false, standings }
       }
 
       // Stagione in corso: chi è uscito non compare, ma le sue partite contano per chi l'ha battuto.
@@ -207,6 +184,9 @@ export function createPlayService(db: Database, daos: Daos) {
       const visible = standings.filter((s) => players.has(s.userId))
       return {
         ...season,
+        today,
+        days,
+        summary: null,
         final: false,
         challengesPlayed,
         provisional,

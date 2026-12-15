@@ -41,15 +41,11 @@ function Picker({ name, current, onPick }: { name: string; current?: ReactionEmo
   )
 }
 
-/**
- * La classifica della sfida di oggi. Finché non giochi vedi chi ha già giocato, ma non come:
- * i punteggi degli altri restano coperti, come nel server. Dopo puoi reagire ai loro risultati.
- */
+/** La classifica della sfida di oggi, con le reazioni ai risultati degli amici. */
 export function TodayStandings({ today }: { today: TodayDto }) {
   const me = useCurrentUser()
   const group = useOpenGroup()
-  const canSee = today.mine !== null || today.closed
-  const { data: results } = useChallengeResults(group.id, today.date, canSee, true)
+  const { data: results } = useChallengeResults(group.id, today.date, true, true)
   const react = useReact(group.id, today.date)
   const [picking, setPicking] = useState<string | null>(null)
   const game = clientGame(today.game.id)
@@ -64,64 +60,49 @@ export function TodayStandings({ today }: { today: TodayDto }) {
         </Link>
       </header>
       <ol>
-        {canSee
-          ? results?.entries.map((entry) => {
-              const { player, position, score, points } = entry
-              const isMe = player.id === me.id
-              const current = entry.reactions.find((r) => r.fromId === me.id)?.emoji
-              return (
-                <li key={player.id} className={isMe ? `${styles.item} ${styles.mine}` : styles.item}>
-                  <div className={styles.row}>
-                    <span className={styles.position}>{position}</span>
-                    <Avatar avatar={player.avatar} size={36} />
-                    <span>
-                      <span className={styles.name}>{player.name}</span>
-                      <span className={styles.detail}>{game?.describeScore(score) ?? score}</span>
-                    </span>
-                    {isMe ? (
-                      <span />
-                    ) : (
-                      <button
-                        type="button"
-                        className={current ? `${styles.react} ${styles.reacted}` : styles.react}
-                        aria-label={`Reagisci al risultato di ${player.name}`}
-                        aria-expanded={picking === player.id}
-                        onClick={() => setPicking(picking === player.id ? null : player.id)}
-                      >
-                        {current ?? <SmilePlus size={22} strokeWidth={2.25} />}
-                      </button>
-                    )}
-                    <span className={styles.points}>+{points}</span>
-                  </div>
-                  <Chips entry={entry} myId={me.id} />
-                  {picking === player.id && (
-                    <Picker
-                      name={player.name}
-                      current={current}
-                      onPick={(emoji) => {
-                        setPicking(null)
-                        react.mutate({ userId: player.id, emoji, myId: me.id })
-                      }}
-                    />
-                  )}
-                </li>
-              )
-            })
-          : group.members
-              .filter((m) => today.playedIds.includes(m.id))
-              .map((player) => (
-                <li key={player.id} className={styles.item}>
-                  <div className={styles.row}>
-                    <span className={styles.position}>–</span>
-                    <Avatar avatar={player.avatar} size={36} />
-                    <span className={styles.name}>{player.name}</span>
-                    <span />
-                    <span className={styles.hidden} aria-label="punteggio coperto">?</span>
-                  </div>
-                </li>
-              ))}
+        {results?.entries.map((entry) => {
+          const { player, position, score, points } = entry
+          const isMe = player.id === me.id
+          const current = entry.reactions.find((r) => r.fromId === me.id)?.emoji
+          return (
+            <li key={player.id} className={isMe ? `${styles.item} ${styles.mine}` : styles.item}>
+              <div className={styles.row}>
+                <span className={styles.position}>{position}</span>
+                <Avatar avatar={player.avatar} size={36} />
+                <span>
+                  <span className={styles.name}>{player.name}</span>
+                  <span className={styles.detail}>{game?.describeScore(score) ?? score}</span>
+                </span>
+                {isMe ? (
+                  <span />
+                ) : (
+                  <button
+                    type="button"
+                    className={current ? `${styles.react} ${styles.reacted}` : styles.react}
+                    aria-label={`Reagisci al risultato di ${player.name}`}
+                    aria-expanded={picking === player.id}
+                    onClick={() => setPicking(picking === player.id ? null : player.id)}
+                  >
+                    {current ?? <SmilePlus size={22} strokeWidth={2.25} />}
+                  </button>
+                )}
+                <span className={styles.points}>+{points}</span>
+              </div>
+              <Chips entry={entry} myId={me.id} />
+              {picking === player.id && (
+                <Picker
+                  name={player.name}
+                  current={current}
+                  onPick={(emoji) => {
+                    setPicking(null)
+                    react.mutate({ userId: player.id, emoji, myId: me.id })
+                  }}
+                />
+              )}
+            </li>
+          )
+        })}
       </ol>
-      {!canSee && <p className={styles.note}>Gioca per scoprire i punteggi.</p>}
     </section>
   )
 }

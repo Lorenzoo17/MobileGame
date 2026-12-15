@@ -7,7 +7,7 @@
 export const PLAY_POINTS = 10
 export const BEAT_POINTS = 10
 /** Prima, seconda, terza settimana e settimana del boss. */
-export const MULTIPLIERS = [1, 1.5, 2, 2.5] as const
+export const MULTIPLIERS = [1, 1.25, 1.5, 1.75] as const
 export const BOSS_DAYS = 7
 
 export type SeasonWeek = 1 | 2 | 3 | 4

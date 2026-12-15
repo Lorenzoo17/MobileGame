@@ -5,6 +5,9 @@ import { retryWhenOffline } from '../src/api/retry.ts'
 import { dayIn, seasonOf } from '../server/lib/season.ts'
 import type { ChallengeDto, LeaderboardDto, TodayDto } from '../shared/api.ts'
 import { allRoutes, checkRoute, type FerryMap } from '../shared/ferry.ts'
+import { createDaos } from '../server/dao/index.ts'
+import { createSeasonArchive } from '../server/services/seasonArchive.ts'
+import { previousSeasonId, seasonDates, seasonIdOf } from '../shared/season.ts'
 import { setup } from './setup.ts'
 
 /** Rotte valide dalla migliore alla peggiore. */
@@ -54,6 +57,11 @@ test('se il vincitore esce, il podio del mese scorso non cambia', async () => {
   const board = (await vale.call('GET', `${base}/leaderboard?season=previous`)).body as LeaderboardDto
   assert.equal(board.final, true)
   assert.deepEqual(board.standings.map((s) => [s.position, s.player.name]), [[1, 'luca'], [2, 'sara'], [3, 'vale']])
+  // Il riepilogo del bancone e il calendario del mese.
+  const { perfect, ...summary } = board.summary!
+  assert.deepEqual(summary, { challenges: 1, plays: 3, players: 3 })
+  assert.ok(perfect >= 1, 'luca ha fatto il massimo')
+  assert.deepEqual(board.days, [{ date: board.startDate, players: 3, mine: true }])
 
   // Salvata: un cambio di nome dopo la chiusura non la tocca.
   await sara.call('PATCH', `${base}/me`, { name: 'Sarina' })
@@ -63,7 +71,46 @@ test('se il vincitore esce, il podio del mese scorso non cambia', async () => {
   // Il mese nuovo riparte da zero, e chi è uscito non c'è.
   const current = (await vale.call('GET', `${base}/leaderboard`)).body as LeaderboardDto
   assert.equal(current.final, false)
+  assert.equal(current.summary, null)
+  assert.deepEqual(current.days, [])
   assert.deepEqual(current.standings.map((s) => [s.player.name, s.points]), [['vale', 0], ['Sarina', 0]])
+})
+
+/** Sposta tutte le partite a due mesi fa: giocato a gennaio, nessuno apre il gruppo a febbraio, è marzo. */
+const toTwoMonthsAgo = (db: { exec: (sql: string) => void }) => {
+  const id = previousSeasonId(previousSeasonId(seasonIdOf(dayIn('Europe/Rome', Date.now()))))
+  db.exec(`UPDATE challenges SET day = '${id}-10'; UPDATE results SET day = '${id}-10'`)
+  return seasonDates(id)
+}
+
+test('una stagione finita si salva anche se nessuno apre il gruppo il mese dopo', async () => {
+  const { db, owner: vale, others: [luca], play } = await groupOf('vale', 'luca')
+  await play(luca, 0)
+  await play(vale, 9)
+  const season = toTwoMonthsAgo(db)
+  const daos = createDaos(db)
+  // Il server la salva da solo, senza che nessuno apra niente; un secondo giro non rifà nulla.
+  const archive = createSeasonArchive(db, daos)
+  assert.equal(archive.closeAllPending(), 1)
+  assert.equal(archive.closeAllPending(), 0)
+  const [group] = daos.groups.listAll()
+  assert.deepEqual(daos.seasons.list(group!.id, season.id).map((s) => [s.position, s.player.name]), [[1, 'luca'], [2, 'vale']])
+  assert.deepEqual(daos.seasons.findSummary(group!.id, season.id), { challenges: 1, plays: 2, perfect: 1, players: 2 })
+  // Lo storico non cambia più: luca esce, il podio di quel mese resta.
+  await vale.call('DELETE', `/groups/${group!.id}/members/${luca.me.id}`)
+  assert.deepEqual(daos.seasons.list(group!.id, season.id).map((s) => s.player.name), ['luca', 'vale'])
+  assert.equal((await luca.call('GET', '/me/profile')).body.seasonWins, 1)
+})
+
+test('aprendo il gruppo si salvano le stagioni rimaste indietro', async () => {
+  const { db, owner: vale, others: [luca], base, play } = await groupOf('vale', 'luca')
+  await play(luca, 0)
+  await play(vale, 9)
+  const season = toTwoMonthsAgo(db)
+  assert.equal((await vale.call('GET', `${base}/today`)).status, 200)
+  const [group] = createDaos(db).groups.listAll()
+  assert.equal(createDaos(db).seasons.list(group!.id, season.id).length, 2)
+  assert.equal(createSeasonArchive(db, createDaos(db)).closeAllPending(), 0, 'già salvata')
 })
 
 test('chi entra dopo la chiusura non riapre la sfida', async () => {

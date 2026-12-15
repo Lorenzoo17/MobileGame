@@ -10,6 +10,8 @@ export type Challenge = {
   rulesVersion: number
   /** Forma decisa dal gioco: la legge solo il suo modulo in server/games. */
   data: unknown
+  /** Il punteggio massimo possibile: 100% di precisione. */
+  bestScore: number | null
   createdAt: number
   /** Quando hanno giocato tutti. Da lì nessuno può più giocarla, nemmeno chi entra dopo. */
   closedAt: number | null

@@ -7,6 +7,8 @@ import { useCurrentUser } from '../auth/RequireUser.tsx'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
 import styles from './LeaderboardPage.module.css'
 import { Pillars } from './Pillars.tsx'
+import { SeasonCalendar } from './SeasonCalendar.tsx'
+import { SeasonSummary } from './SeasonSummary.tsx'
 
 const SEASONS: { value: SeasonChoice; label: string }[] = [
   { value: 'current', label: 'Questo mese' },
@@ -64,10 +66,12 @@ export function LeaderboardPage() {
 
       {board && <Pillars standings={board.standings} />}
       {board?.final && <p>Classifica finale.</p>}
+      {board && <SeasonSummary board={board} />}
       {board && board.challengesPlayed > 0 && <Standings board={board} />}
       {board?.challengesPlayed === 0 && (
         <p>{season === 'current' ? 'Per ora siete tutti alla pari.' : 'Il mese scorso non avete giocato.'}</p>
       )}
+      {board && <SeasonCalendar board={board} />}
       {!board && (error ? <LoadError error={error} onRetry={() => void refetch()} /> : <Loading />)}
     </>
   )

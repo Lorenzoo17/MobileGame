@@ -9,6 +9,7 @@ type ChallengeRow = {
   game_id: string
   rules_version: number
   data: string
+  best_score: number | null
   created_at: number
   closed_at: number | null
 }
@@ -20,6 +21,7 @@ const rowToChallenge = (row: ChallengeRow): Challenge => ({
   gameId: row.game_id as GameId,
   rulesVersion: row.rules_version,
   data: JSON.parse(row.data),
+  bestScore: row.best_score,
   createdAt: row.created_at,
   closedAt: row.closed_at,
 })
@@ -27,11 +29,13 @@ const rowToChallenge = (row: ChallengeRow): Challenge => ({
 export function createChallengeDao(db: Database) {
   // Se due persone aprono la giornata insieme, la seconda trova la sfida della prima invece di fallire.
   const insert = db.prepare(
-    `INSERT INTO challenges (id, group_id, day, game_id, rules_version, data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO challenges (id, group_id, day, game_id, rules_version, data, best_score, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (group_id, day) DO NOTHING`,
   )
   const byDay = db.prepare('SELECT * FROM challenges WHERE group_id = ? AND day = ?')
   const between = db.prepare('SELECT * FROM challenges WHERE group_id = ? AND day BETWEEN ? AND ?')
+  const missingBest = db.prepare('SELECT * FROM challenges WHERE best_score IS NULL')
+  const setBest = db.prepare('UPDATE challenges SET best_score = ? WHERE id = ?')
   const close = db.prepare('UPDATE challenges SET closed_at = ? WHERE group_id = ? AND day = ? AND closed_at IS NULL')
   const lastBefore = db.prepare(
     `SELECT c.day FROM challenges c WHERE c.group_id = ? AND c.day < ?
@@ -42,8 +46,8 @@ export function createChallengeDao(db: Database) {
   return {
     /** Salva la sfida se il giorno è libero e restituisce quella che c'è davvero. */
     insertOrFind(challenge: Challenge): Challenge {
-      const { id, groupId, day, gameId, rulesVersion, data, createdAt } = challenge
-      insert.run(id, groupId, day, gameId, rulesVersion, JSON.stringify(data), createdAt)
+      const { id, groupId, day, gameId, rulesVersion, data, bestScore, createdAt } = challenge
+      insert.run(id, groupId, day, gameId, rulesVersion, JSON.stringify(data), bestScore, createdAt)
       return this.find(groupId, day)!
     },
     find(groupId: string, day: string): Challenge | null {
@@ -52,6 +56,13 @@ export function createChallengeDao(db: Database) {
     },
     listBetween(groupId: string, startDay: string, endDay: string): Challenge[] {
       return (between.all(groupId, startDay, endDay) as ChallengeRow[]).map(rowToChallenge)
+    },
+    /** Le sfide nate prima che il massimo si salvasse. */
+    listMissingBest(): Challenge[] {
+      return (missingBest.all() as ChallengeRow[]).map(rowToChallenge)
+    },
+    setBest(id: string, bestScore: number) {
+      setBest.run(bestScore, id)
     },
     close(groupId: string, day: string, now: number) {
       close.run(now, groupId, day)

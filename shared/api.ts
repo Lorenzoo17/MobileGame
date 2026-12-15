@@ -58,6 +58,9 @@ export const avatarSchema = z.strictObject({
 })
 
 export const updateProfileSchema = z.strictObject({ avatar: avatarSchema })
+
+/** Per eliminare l'account si riscrive la propria email. */
+export const deleteAccountSchema = z.strictObject({ email: emailSchema })
 export type UpdateProfileInput = z.input<typeof updateProfileSchema>
 
 export const isTimeZone = (value: string) => {
@@ -267,7 +270,18 @@ export type StandingDto = {
   waitingToday: boolean
 }
 
+/** Un giorno della stagione in cui si è giocato. */
+export type CalendarDayDto = { date: string; players: number; mine: boolean }
+
+export type SeasonSummaryDto = { challenges: number; plays: number; perfect: number; players: number }
+
 export type LeaderboardDto = SeasonDates & {
+  /** Oggi, nel fuso del gruppo. */
+  today: string
+  /** I giorni giocati, per il calendario. */
+  days: CalendarDayDto[]
+  /** Il riepilogo del bancone, a stagione finita. */
+  summary: SeasonSummaryDto | null
   /** Stagione finita: la classifica è quella salvata alla chiusura e non cambia più. */
   final: boolean
   /** Sfide giocate in questa stagione, compresa quella di oggi. */
@@ -275,6 +289,41 @@ export type LeaderboardDto = SeasonDates & {
   /** Comprende la sfida di oggi, ma c'è ancora chi deve giocarla. */
   provisional: boolean
   standings: StandingDto[]
+}
+
+export type SupportDto = { email: string | null }
+
+export type ProfileGameDto = { game: GameInfo; plays: number; bestScore: number; bestAccuracy: number }
+
+export type ProfilePlayDto = {
+  groupId: string
+  groupName: string
+  date: string
+  game: GameInfo
+  score: number
+  accuracy: number
+  position: number
+  /** Quanti hanno giocato quel giorno nel gruppo. */
+  players: number
+  points: number
+  /** La giornata è chiusa: piazzamento e punti non cambiano più. */
+  decided: boolean
+}
+
+export type ProfilePodiumDto = { groupId: string; groupName: string; season: string; position: number; points: number }
+
+export type ProfileDto = {
+  played: number
+  /** Giornate vinte, a sfida chiusa e con almeno un amico in gara. */
+  wins: number
+  perfect: number
+  seasonWins: number
+  /** Il record di ogni gioco. */
+  games: ProfileGameDto[]
+  /** I podi di fine stagione, dal più recente. */
+  podiums: ProfilePodiumDto[]
+  /** Le ultime partite, dalla più recente. */
+  history: ProfilePlayDto[]
 }
 
 export type GroupNotificationsDto = { id: string; name: string; color: GroupColor; open: boolean; reminder: boolean }
@@ -300,7 +349,6 @@ export type ApiErrorCode =
   | 'ALREADY_PLAYED'
   | 'CHALLENGE_CLOSED'
   | 'INVALID_MOVE'
-  | 'PLAY_FIRST'
   | 'RATE_LIMITED'
   | 'INTERNAL'
 

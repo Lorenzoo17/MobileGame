@@ -4,6 +4,8 @@ import { Button } from '../../components/Button.tsx'
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx'
 import { BackBar, Page } from '../../components/Page.tsx'
 import { useCurrentUser } from '../auth/RequireUser.tsx'
+import { DeleteAccount } from './DeleteAccount.tsx'
+import { Help } from './Help.tsx'
 import { Notifications } from './Notifications.tsx'
 import styles from './SettingsPage.module.css'
 
@@ -26,6 +28,8 @@ export function SettingsPage() {
       </section>
 
       <Notifications />
+      <Help />
+      <DeleteAccount />
 
       {leaving && (
         <ConfirmDialog

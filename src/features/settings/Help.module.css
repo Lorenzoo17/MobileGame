@@ -1,0 +1,46 @@
+.section {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+}
+
+.item {
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.item summary {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 16px;
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+}
+
+.item summary::-webkit-details-marker {
+  display: none;
+}
+
+.item summary::after {
+  content: '+';
+  margin-left: auto;
+  padding-left: 12px;
+  font-size: 1.4rem;
+  font-weight: 900;
+}
+
+.item[open] summary::after {
+  content: '–';
+}
+
+.item p {
+  padding: 0 16px 16px;
+  color: var(--soft);
+}

@@ -2,8 +2,10 @@ import { Settings } from 'lucide-react'
 import { Link } from 'react-router'
 import type { GroupSummaryDto } from '../../../shared/api.ts'
 import { useGroups } from '../../api/hooks.ts'
+import { Avatar } from '../../components/Avatar.tsx'
 import { ButtonLink } from '../../components/Button.tsx'
 import { BottomActions, LoadError, Loading, Page } from '../../components/Page.tsx'
+import { useCurrentUser } from '../auth/RequireUser.tsx'
 import styles from './HomePage.module.css'
 import { Lights } from './Lights.tsx'
 import { Stall } from './Stall.tsx'
@@ -35,15 +37,21 @@ const NoGroups = () => (
 )
 
 export function HomePage() {
+  const me = useCurrentUser()
   const { data: groups, error, refetch } = useGroups()
 
   return (
     <Page>
       <header className={styles.header}>
         <h1>I tuoi gruppi</h1>
-        <Link to="/impostazioni" className={styles.settings} aria-label="Impostazioni">
-          <Settings size={28} strokeWidth={2.5} />
-        </Link>
+        <nav className={styles.tools}>
+          <Link to="/profilo" className={styles.profile} aria-label="Il tuo profilo">
+            <Avatar avatar={me.avatar} size={40} />
+          </Link>
+          <Link to="/impostazioni" className={styles.settings} aria-label="Impostazioni">
+            <Settings size={28} strokeWidth={2.5} />
+          </Link>
+        </nav>
       </header>
       <Lights />
 

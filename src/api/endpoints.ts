@@ -11,6 +11,8 @@ import type {
   LeaderboardDto,
   LoginInput,
   MeDto,
+  ProfileDto,
+  SupportDto,
   MemberInput,
   NotificationSettingsDto,
   PushDeviceInput,
@@ -32,6 +34,9 @@ export const sessionApi = {
 
 export const meApi = {
   get: () => http.get<MeDto>('/me'),
+  profile: () => http.get<ProfileDto>('/me/profile'),
+  delete: (email: string) => http.delete('/me', { email }),
+  support: () => http.get<SupportDto>('/support'),
   update: (input: UpdateProfileInput) => http.patch<MeDto>('/me', input),
 }
 

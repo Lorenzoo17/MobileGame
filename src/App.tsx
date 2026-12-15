@@ -14,6 +14,7 @@ import { MembersPage } from './features/groups/MembersPage.tsx'
 import { LeaderboardPage } from './features/leaderboard/LeaderboardPage.tsx'
 import { PlayPage } from './features/play/PlayPage.tsx'
 import { PracticePage } from './features/play/PracticePage.tsx'
+import { ProfilePage } from './features/profile/ProfilePage.tsx'
 import { ResultsPage } from './features/play/ResultsPage.tsx'
 import { TodayPage } from './features/play/TodayPage.tsx'
 import { SettingsPage } from './features/settings/SettingsPage.tsx'
@@ -28,6 +29,7 @@ export function App() {
       <Route element={<RequireUser />}>
         <Route index element={<HomePage />} />
         <Route path="/impostazioni" element={<SettingsPage />} />
+        <Route path="/profilo" element={<ProfilePage />} />
         <Route path="/gruppi/nuovo" element={<CreateGroupPage />} />
         <Route path="/invito" element={<JoinPage />} />
         <Route path="/invito/:code" element={<InvitePage />} />

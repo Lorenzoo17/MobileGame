@@ -66,12 +66,14 @@ test('una giornata intera: giocano in tre, poi si aggiornano risultati e classif
   assert.deepEqual(board.standings.map((s: { points: number }) => s.points), [pts(1), pts(1), pts(0)])
 })
 
-test('le rotte degli altri restano nascoste finché non giochi', async () => {
+test('i punteggi si vedono subito, le rotte degli altri solo dopo aver giocato', async () => {
   const { vale, luca, base, map, results } = await groupOfThree()
-  await vale.call('POST', results, { route: routesOf(map).best.route })
+  const best = routesOf(map).best
+  await vale.call('POST', results, { route: best.route })
   const peek = await luca.call('GET', results)
-  assert.equal(peek.status, 403)
-  assert.equal(peek.body.error.code, 'PLAY_FIRST')
+  assert.equal(peek.status, 200)
+  assert.deepEqual(peek.body.entries.map((e: { score: number; move: unknown }) => [e.score, e.move]), [[best.passengers, null]])
+  assert.ok(!JSON.stringify(peek.body).includes('"route"'), 'nessuna rotta prima di giocare')
   const today = (await luca.call('GET', `${base}/today`)).body
   assert.equal(today.playedIds.length, 1)
   assert.equal(today.mine, null)

@@ -1,11 +1,13 @@
 import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { emailSchema } from '../shared/api.ts'
 import { buildApp } from './app.ts'
 import { openDatabase } from './db/database.ts'
 import { createDaos } from './dao/index.ts'
 import { consoleMailer, createSmtpMailer } from './lib/mailer.ts'
 import { createWebPushSender, loadVapidKeys } from './lib/push.ts'
 import { createPushScheduler, TICK_MS } from './services/pushScheduler.ts'
+import { ARCHIVE_MS, createSeasonArchive } from './services/seasonArchive.ts'
 
 const root = join(import.meta.dirname, '..')
 const production = process.argv.includes('--production')
@@ -37,10 +39,12 @@ const app = await buildApp({
   staticDir: production ? staticDir : undefined,
   logger: production,
   vapidPublicKey: vapid.publicKey,
+  supportEmail: emailSchema.safeParse(process.env.SUPPORT_EMAIL).data,
 })
 
 // Le notifiche della sfida del giorno: un controllo al minuto.
-const scheduler = createPushScheduler(createDaos(db), createWebPushSender(vapid))
+const daos = createDaos(db)
+const scheduler = createPushScheduler(daos, createWebPushSender(vapid))
 const pushTick = () =>
   scheduler.tick().then(
     (sent) => sent > 0 && app.log.info({ sent }, 'notifiche mandate'),
@@ -48,6 +52,19 @@ const pushTick = () =>
   )
 const pushTimer = setInterval(pushTick, TICK_MS)
 void pushTick()
+
+// Le stagioni finite si salvano anche se nessuno apre il gruppo: un controllo all'avvio e poi ogni ora.
+const archive = createSeasonArchive(db, daos)
+const archiveTick = () => {
+  try {
+    const closed = archive.closeAllPending()
+    if (closed > 0) app.log.info({ closed }, 'stagioni salvate')
+  } catch (error) {
+    app.log.error(error)
+  }
+}
+const archiveTimer = setInterval(archiveTick, ARCHIVE_MS)
+archiveTick()
 
 // In ascolto solo su questo PC: i telefoni passano da Vite (sviluppo) o da un proxy HTTPS (produzione).
 const port = Number(process.env.PORT ?? 3001)
@@ -57,6 +74,7 @@ console.log(`API pronta su http://127.0.0.1:${port}`)
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, async () => {
     clearInterval(pushTimer)
+    clearInterval(archiveTimer)
     await app.close()
     db.close()
     process.exit(0)

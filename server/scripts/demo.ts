@@ -33,9 +33,10 @@ if (!me) {
 function play(groupId: string, day: string, userId: string) {
   if (results.listBetween(groupId, day, day).some((r) => r.userId === userId)) return
   const game = gameModule(challenges.find(groupId, day)?.gameId ?? gameForDay(day))
+  const data = game.generate()
   const challenge = challenges.insertOrFind({
     id: randomUUID(), groupId, day, gameId: game.id, rulesVersion: game.rulesVersion,
-    data: game.generate(), createdAt: Date.now(), closedAt: null,
+    data, bestScore: game.best(data), createdAt: Date.now(), closedAt: null,
   })
   const moves = game.sampleMoves(challenge.data)
   const move = moves[randomInt(moves.length)]

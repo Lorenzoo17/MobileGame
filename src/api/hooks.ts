@@ -50,6 +50,26 @@ export const useMe = () =>
     staleTime: 60_000,
   })
 
+/** Il profilo raccoglie le partite di tutti i gruppi: si ricarica ogni volta che si apre. */
+export const useProfile = () => useQuery({ queryKey: keys.profile, queryFn: meApi.profile, staleTime: 0 })
+
+export const useSupport = () => useQuery({ queryKey: keys.support, queryFn: meApi.support, staleTime: Infinity })
+
+export function useDeleteAccount() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (email: string) => {
+      await disablePush().catch(() => undefined)
+      await meApi.delete(email)
+    },
+    onSuccess: () => {
+      // Come all'uscita: null porta al login, e i dati dell'account spariscono.
+      client.setQueryData(keys.me, null)
+      client.removeQueries({ predicate: (q) => q.queryKey[0] !== keys.me[0] })
+    },
+  })
+}
+
 export const useRequestCode = () => useMutation({ mutationFn: sessionApi.requestCode })
 
 export function useLogin() {

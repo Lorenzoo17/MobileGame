@@ -37,12 +37,12 @@ test('settimane del mese: più si va avanti più valgono, l’ultima è del boss
   assert.deepEqual(seasonDates('2026-12'), { id: '2026-12', startDate: '2026-12-01', endDate: '2026-12-31', bossStartDate: '2026-12-25' })
   assert.deepEqual(seasonDates('2027-02').bossStartDate, '2027-02-22')
   assert.deepEqual(['2026-12-01', '2026-12-07', '2026-12-08', '2026-12-15', '2026-12-24', '2026-12-25', '2026-12-31'].map(weekOf), [1, 1, 2, 3, 3, 4, 4])
-  assert.deepEqual(['2026-12-01', '2026-12-08', '2026-12-15', '2026-12-25'].map((d) => dayPoints(1, d)), [20, 30, 40, 50])
+  assert.deepEqual(['2026-12-01', '2026-12-08', '2026-12-15', '2026-12-25'].map((d) => dayPoints(1, d)), [20, 25, 30, 35])
 })
 
 test('la stagione somma tutte le giornate', () => {
   const month = ['2026-12-01', '2026-12-08', '2026-12-25'].flatMap((day) => [result(day, 'a', 9), result(day, 'b', 1)])
-  assert.deepEqual(points(month), { a: [1, 20 + 30 + 50], b: [2, 10 + 15 + 25] })
+  assert.deepEqual(points(month), { a: [1, 20 + 25 + 35], b: [2, 10 + 13 + 18] })
 })
 
 test('chi non ha giocato sta in fondo, anche a pari punti con chi ne ha presi zero', () => {

@@ -5,6 +5,24 @@
   gap: 16px;
 }
 
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.profile {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+}
+
+.profile:active {
+  background: var(--panel);
+}
+
 .settings {
   display: grid;
   place-items: center;

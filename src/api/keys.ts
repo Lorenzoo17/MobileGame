@@ -2,6 +2,8 @@ import type { SeasonChoice } from '../../shared/api.ts'
 
 export const keys = {
   me: ['me'] as const,
+  profile: ['profile'] as const,
+  support: ['support'] as const,
   groups: ['groups'] as const,
   group: (id: string) => ['groups', id] as const,
   today: (id: string) => ['groups', id, 'today'] as const,
