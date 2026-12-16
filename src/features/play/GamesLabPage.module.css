@@ -1,0 +1,50 @@
+.title {
+  margin-bottom: 8px;
+}
+
+.note {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  font-weight: 600;
+}
+
+.note svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.list {
+  display: grid;
+  gap: 12px;
+}
+
+.game {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: inherit;
+  text-decoration: none;
+  box-shadow: inset 0 0 0 2px transparent;
+}
+
+.game:hover,
+.game:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.name {
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.duration {
+  color: var(--soft);
+  font-size: 0.9rem;
+  font-weight: 700;
+}

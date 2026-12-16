@@ -1,0 +1,82 @@
+.guide {
+  margin: 4px 0 0;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.steps li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.tapping {
+  position: relative;
+}
+
+/* Il dito che tocca la faccia in basso al centro. */
+.finger {
+  position: absolute;
+  top: 78%;
+  left: 56%;
+  color: #1d1445;
+  fill: #fff;
+  filter: drop-shadow(0 1px 0 #fff);
+}
+
+.clock {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 16px;
+  background: #e2ece9;
+  color: #0a7570;
+}
+
+.sequences {
+  display: grid;
+  gap: 12px;
+}
+
+.sequence {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.sequence h3 {
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.wink {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.score {
+  display: grid;
+  justify-items: end;
+  line-height: 1;
+}
+
+.unit {
+  color: var(--soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.lost {
+  color: #e5484d;
+  font-size: 1.2rem;
+  font-weight: 900;
+}

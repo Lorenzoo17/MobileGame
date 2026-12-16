@@ -66,3 +66,18 @@
   margin: auto;
   text-align: center;
 }
+
+/* Solo per lo sviluppo: il link alla sala prove dei giochi. */
+.lab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 28px;
+  padding: 12px;
+  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 2px var(--panel);
+  color: inherit;
+  font-weight: 800;
+  text-decoration: none;
+}

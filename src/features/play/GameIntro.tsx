@@ -7,6 +7,7 @@ import { clientGame } from './games/registry.ts'
 type Props = {
   game: GameInfo
   backTo: string
+  backLabel?: string
   /** Cosa c'è in palio: un solo invio, oppure prova libera. */
   stakes: string
   startLabel: string
@@ -14,7 +15,7 @@ type Props = {
 }
 
 /** Le regole, prima di ogni partita. Il gioco parte solo quando si tocca il pulsante: vale anche per quelli a tempo. */
-export function GameIntro({ game, backTo, stakes, startLabel, onStart }: Props) {
+export function GameIntro({ game, backTo, backLabel = 'Torna al gruppo', stakes, startLabel, onStart }: Props) {
   const Guide = clientGame(game.id)?.Guide
   const start = () => {
     // L'indirizzo non cambia, quindi qui lo scorrimento va riportato in cima a mano.
@@ -24,7 +25,7 @@ export function GameIntro({ game, backTo, stakes, startLabel, onStart }: Props) 
 
   return (
     <Page>
-      <BackBar to={backTo} label="Torna al gruppo" title={game.name} />
+      <BackBar to={backTo} label={backLabel} title={game.name} />
       <h1 className={styles.title}>Come si gioca</h1>
       <ol className={styles.rules}>
         {game.rules.map((rule) => (

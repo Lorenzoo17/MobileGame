@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createSeasonArchive } from '../server/services/seasonArchive.ts'
-import type { ChallengeDto, LeaderboardDto, TodayDto } from '../shared/api.ts'
+import type { ChallengeDto, ChallengeResultsDto, LeaderboardDto, TodayDto } from '../shared/api.ts'
 import { seasonDates } from '../shared/season.ts'
 import { ApiError } from '../src/api/http.ts'
 import { retryWhenOffline } from '../src/api/retry.ts'
@@ -85,7 +85,7 @@ test('aprendo il gruppo si salvano le stagioni rimaste indietro', async () => {
   assert.equal(createSeasonArchive(ctx).closeAllPending(), 0, 'già salvata')
 })
 
-test('chi entra dopo la chiusura non riapre la sfida', async () => {
+test('chi entra dopo che hanno giocato tutti gioca anche lui la sfida di oggi', async () => {
   const { user, owner: vale, others: [luca], group, base, results, play } = await groupOf(['vale', 'luca'])
   await play(vale, 10)
   await play(luca, 9)
@@ -93,16 +93,22 @@ test('chi entra dopo la chiusura non riapre la sfida', async () => {
 
   const sara = await user('sara')
   await sara.join(group.invite!.code)
+  assert.equal((await sara.call('GET', '/groups')).body[0].myTurn, true, 'tocca anche a lei')
   const today = (await sara.call('GET', `${base}/today`)).body as TodayDto
-  assert.equal(today.closed, true, 'resta chiusa')
-  assert.equal((await sara.call('GET', '/groups')).body[0].myTurn, false)
-  const late = await sara.call('POST', results, { value: 5 })
-  assert.equal(late.body.error.code, 'CHALLENGE_CLOSED')
-  const seen = await sara.call('GET', results)
-  assert.equal(seen.status, 200, 'a sfida chiusa i risultati si vedono')
-  assert.equal(seen.body.closed, true)
-  assert.deepEqual(seen.body.waiting, [])
-  assert.equal(((await vale.call('GET', `${base}/leaderboard`)).body as LeaderboardDto).provisional, false)
+  assert.equal(today.closed, false, 'la sfida si riapre')
+  const before = (await sara.call('GET', results)).body as ChallengeResultsDto
+  assert.ok(before.entries.every((e) => e.move === null), 'le mosse degli altri restano nascoste finché non gioca')
+  assert.deepEqual(before.waiting.map((p) => p.name), ['sara'])
+  assert.equal(((await vale.call('GET', `${base}/leaderboard`)).body as LeaderboardDto).provisional, true, 'i punti tornano provvisori')
+
+  assert.equal((await play(sara, 5)).status, 201)
+  const after = (await vale.call('GET', results)).body as ChallengeResultsDto
+  assert.equal(after.closed, true, 'quando ha giocato anche lei, si richiude')
+  assert.deepEqual(after.entries.map((e) => [e.player.name, e.position, e.beaten]), [['vale', 1, 2], ['luca', 2, 1], ['sara', 3, 0]])
+
+  // Ieri resta com'era: si riapre solo la sfida di oggi.
+  const ieri = await sara.call('POST', `${base}/challenges/2020-01-01/results`, { value: 5 })
+  assert.equal(ieri.body.error.code, 'CHALLENGE_CLOSED')
 })
 
 test('se esce l’unico che mancava, la sfida si chiude', async () => {

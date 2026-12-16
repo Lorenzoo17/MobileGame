@@ -4,9 +4,12 @@ import { notFound } from '../lib/errors.ts'
 import { dayIn } from '../lib/season.ts'
 import type { Challenge } from '../models/challenge.ts'
 import type { Group } from '../models/group.ts'
+import { createReopening } from './closing.ts'
 
 /** La sfida di un giorno per un gruppo: la usano la partita normale e quella a turni. */
-export function createDailyChallenge({ daos: { challenges }, games, clock }: Pick<Context, 'daos' | 'games' | 'clock'>) {
+export function createDailyChallenge({ daos, games, clock }: Pick<Context, 'daos' | 'games' | 'clock'>) {
+  const { challenges } = daos
+  const reopenIfMissing = createReopening({ daos })
   const todayOf = (group: Group) => dayIn(group.timeZone, clock())
 
   const newChallenge = (group: Group, day: string): Challenge => {
@@ -32,8 +35,10 @@ export function createDailyChallenge({ daos: { challenges }, games, clock }: Pic
    * Da rivedere quando si decide la rotazione vera.
    */
   const challengeOn = (group: Group, day: string): Challenge => {
-    const existing = challenges.find(group.id, day)
     const isToday = day === todayOf(group)
+    // Chi è entrato dopo che avevano giocato tutti: la sfida di oggi si riapre anche per lui.
+    if (isToday) reopenIfMissing(group.id, day)
+    const existing = challenges.find(group.id, day)
     if (existing && (!isToday || existing.closedAt !== null || existing.gameId === games.forDay(day).id)) return existing
     if (!isToday) throw notFound('Non c’è nessuna sfida in questo giorno.')
     const fresh = newChallenge(group, day)

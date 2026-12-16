@@ -1,7 +1,7 @@
 import { X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import type { ChallengeEntryDto, ChallengeResultsDto } from '../../../shared/api.ts'
-import { BEAT_POINTS, PLAY_POINTS, weekOf } from '../../../shared/season.ts'
+import { BEAT_BONUS, pointsOf, weekOf } from '../../../shared/season.ts'
 import { Avatar } from '../../components/Avatar.tsx'
 import { formatNames, formatNumber } from '../../lib/format.ts'
 import { useCurrentUser } from '../auth/currentUser.ts'
@@ -23,8 +23,7 @@ export function PointsSheet({ entry, results, onClose }: Props) {
   const isMe = entry.player.id === me.id
   // Battuti: chi ha fatto peggio (a pari punteggio e spareggio si resta pari, nessuno batte nessuno).
   const beaten = results.entries.filter((e) => e.position > entry.position).map((e) => (e.player.id === me.id ? 'te' : e.player.name))
-  const base = PLAY_POINTS + BEAT_POINTS * entry.beaten
-  const bonus = entry.points - base
+  const parts = pointsOf(entry.accuracy, entry.beaten, results.date)
 
   useEffect(() => {
     const dialog = ref.current
@@ -42,24 +41,24 @@ export function PointsSheet({ entry, results, onClose }: Props) {
       ]
     : [
         {
-          label: isMe ? 'Hai giocato' : 'Ha giocato',
-          detail: null,
-          value: PLAY_POINTS,
+          label: `Precisione ${entry.accuracy}%`,
+          detail: scoreText(results.game.id, entry.score),
+          value: parts.precision,
         },
         {
           label:
             entry.beaten === 0
               ? 'Nessun amico battuto'
               : `${isMe ? 'Hai' : 'Ha'} battuto ${entry.beaten === 1 ? '1 amico' : `${entry.beaten} amici`}`,
-          detail: beaten.length > 0 ? formatNames(beaten) : null,
-          value: BEAT_POINTS * entry.beaten,
+          detail: beaten.length > 0 ? `${formatNames(beaten)} · +${BEAT_BONUS * 100}% a testa` : null,
+          value: parts.friends,
         },
         ...(results.multiplier > 1
           ? [
               {
                 label: `Bonus ${WEEK_NAMES[weekOf(results.date) - 1]}`,
                 detail: `×${formatNumber(results.multiplier)} sui punti del giorno`,
-                value: bonus,
+                value: parts.week,
               },
             ]
           : []),
@@ -89,8 +88,7 @@ export function PointsSheet({ entry, results, onClose }: Props) {
           </PlayerLink>
           <h2 id="punti-titolo">{isMe ? 'Il tuo risultato' : entry.player.name}</h2>
           <p className={styles.result}>
-            {entry.position}° su {results.entries.length} · {scoreText(results.game.id, entry.score, entry.forfeit)} · precisione{' '}
-            {entry.accuracy}%
+            {entry.position}° su {results.entries.length} · {scoreText(results.game.id, entry.score, entry.forfeit)}
           </p>
           <PlayerLink
             player={entry.player}

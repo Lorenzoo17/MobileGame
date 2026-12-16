@@ -17,7 +17,7 @@ import { Avatar } from '../../../components/Avatar.tsx'
 import { Button, ButtonLink } from '../../../components/Button.tsx'
 import { AVATAR_FILL } from '../../../styles/theme.ts'
 import { useCurrentUser } from '../../auth/currentUser.ts'
-import type { ClientGame, TimedPlayProps, VisibleResults } from '../games/types.ts'
+import type { ClientGame, PracticeProps, TimedPlayProps, VisibleResults } from '../games/types.ts'
 import practice from '../PracticePage.module.css'
 import styles from '../ResultsPage.module.css'
 import { CakeBoard, type CutLine } from './CakeBoard.tsx'
@@ -66,16 +66,24 @@ const startOf = (data: SliceData, i: number): CurrentCake => ({
   endsAt: Date.now() + SLICE_LIMITS_MS[i]!,
 })
 
-/** In prova i dolci cambiano a ogni giro: così la soluzione del giorno resta segreta. Il tempo c'è anche qui. */
-function Practice({ color, home }: { color: string; home: string }) {
-  const [data, setData] = useState(() => generateSliceData())
+/**
+ * In prova i dolci cambiano a ogni giro: così la soluzione del giorno resta segreta. Il tempo c'è anche qui.
+ * La prova libera usa solo il primo dolce: gli altri livelli si scoprono nella sfida vera (tutti solo nei giochi di prova).
+ */
+const practiceData = (full: boolean): SliceData => {
+  const data = generateSliceData()
+  return full ? data : { ...data, cakes: data.cakes.slice(0, 1) }
+}
+
+function Practice({ color, home, homeLabel = 'Vai alla sfida di oggi', full = false }: PracticeProps) {
+  const [data, setData] = useState(() => practiceData(full))
   const [done, setDone] = useState<DoneCake[]>([])
   const [current, setCurrent] = useState<CurrentCake | null>(() => startOf(data, 0))
   const [attempt, setAttempt] = useState(1)
   const total = done.reduce((sum, d) => sum + cutError(d.cake, d.cut), 0)
 
   const restart = () => {
-    const fresh = generateSliceData()
+    const fresh = practiceData(full)
     setData(fresh)
     setDone([])
     setCurrent(startOf(fresh, 0))
@@ -84,12 +92,12 @@ function Practice({ color, home }: { color: string; home: string }) {
 
   const end = (
     <div className={practice.outcome} role="status">
-      <h2>{total === 0 ? 'Tre fette perfette!' : `Scarto totale ${formatTenths(total)}: precisione ${sliceAccuracy(total)}%`}</h2>
+      <h2>{total === 0 ? (data.cakes.length > 1 ? 'Tutte fette perfette!' : 'Fetta perfetta!') : `Scarto ${formatTenths(total)}: precisione ${sliceAccuracy(total, data.cakes.length)}%`}</h2>
       <ButtonLink to={home} replace>
-        Vai alla sfida di oggi
+        {homeLabel}
       </ButtonLink>
       <Button variant="secondary" onClick={restart}>
-        Riprova con altri dolci
+        {full ? 'Riprova con altri dolci' : "Riprova con un'altra torta"}
       </Button>
     </div>
   )

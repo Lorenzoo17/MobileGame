@@ -7,7 +7,7 @@ import { Avatar } from '../../../components/Avatar.tsx'
 import { Button, ButtonLink } from '../../../components/Button.tsx'
 import { AVATAR_FILL } from '../../../styles/theme.ts'
 import { useCurrentUser } from '../../auth/currentUser.ts'
-import type { ClientGame, PlayProps, VisibleResults } from '../games/types.ts'
+import type { ClientGame, PlayProps, PracticeProps, VisibleResults } from '../games/types.ts'
 import practice from '../PracticePage.module.css'
 import styles from '../ResultsPage.module.css'
 import { FerryBoard } from './FerryBoard.tsx'
@@ -34,7 +34,7 @@ function Play({ data, color, pending, error, onSubmit, onStarted }: PlayProps<Fe
 
 const PRACTICE_BEST = bestScore(PRACTICE_MAP)
 
-function Practice({ color, home }: { color: string; home: string }) {
+function Practice({ color, home, homeLabel = 'Vai alla sfida di oggi' }: PracticeProps) {
   const [score, setScore] = useState<number | null>(null)
   const [attempt, setAttempt] = useState(1)
 
@@ -46,7 +46,7 @@ function Practice({ color, home }: { color: string; home: string }) {
           : `${score} passeggeri su ${PRACTICE_BEST}: precisione ${accuracyOf(score, PRACTICE_BEST)}%`}
       </h2>
       <ButtonLink to={home} replace>
-        Vai alla sfida di oggi
+        {homeLabel}
       </ButtonLink>
       <Button
         variant="secondary"

@@ -1,11 +1,12 @@
 /**
  * Regole della stagione, uguali per server e app.
  * Una stagione è un mese: tre settimane normali, poi gli ultimi sette giorni contro il boss.
- * Ogni giorno si prendono punti per aver giocato e per ogni amico battuto; più la stagione avanza, più valgono.
+ * Ogni giorno la base dei punti è la precisione della partita (0–100); ogni amico battuto aggiunge una percentuale,
+ * e più la stagione avanza, più valgono.
  */
 
-export const PLAY_POINTS = 10
-export const BEAT_POINTS = 10
+/** Ogni amico battuto aggiunge il 10% ai punti della precisione. */
+export const BEAT_BONUS = 0.1
 /** Prima, seconda, terza settimana e settimana del boss. */
 export const MULTIPLIERS = [1, 1.25, 1.5, 1.75] as const
 export const BOSS_DAYS = 7
@@ -44,6 +45,17 @@ export function weekOf(day: string): SeasonWeek {
 
 export const multiplierOf = (day: string) => MULTIPLIERS[weekOf(day) - 1]
 
-/** Punti di una giornata. Da soli si prendono solo quelli per aver giocato. */
-export const dayPoints = (beaten: number, day: string) =>
-  Math.round((PLAY_POINTS + BEAT_POINTS * beaten) * multiplierOf(day))
+export type PointsBreakdown = { precision: number; friends: number; week: number; total: number }
+
+/**
+ * Punti di una giornata, divisi nelle tre parti che si mostrano (la somma delle parti è sempre il totale).
+ * Da soli si prendono solo quelli della precisione; chi abbandona ha precisione 0 e quindi zero punti.
+ */
+export function pointsOf(accuracy: number, beaten: number, day: string): PointsBreakdown {
+  const precision = accuracy
+  const friends = Math.round(accuracy * BEAT_BONUS * beaten)
+  const total = Math.round((precision + friends) * multiplierOf(day))
+  return { precision, friends, week: total - precision - friends, total }
+}
+
+export const dayPoints = (accuracy: number, beaten: number, day: string) => pointsOf(accuracy, beaten, day).total

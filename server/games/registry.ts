@@ -1,9 +1,10 @@
 import { ferryGame } from './ferry.ts'
+import { lightsGame } from './lights.ts'
 import { sliceGame } from './slice.ts'
 import type { AnyGame } from './types.ts'
 
 /** I giochi pronti, in ordine di arrivo. Un gioco del catalogo che non è qui non esce mai come sfida. */
-export const READY_GAMES: readonly AnyGame[] = [ferryGame, sliceGame]
+export const READY_GAMES: readonly AnyGame[] = [ferryGame, sliceGame, lightsGame]
 
 export type GameRegistry = {
   /** Tutti i giochi che possono uscire. */

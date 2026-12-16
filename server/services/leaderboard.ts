@@ -20,7 +20,7 @@ export function rankDay(results: Result[]) {
     .map((result) => {
       const beaten = results.filter((other) => beats(result, other)).length
       const position = 1 + results.filter((other) => beats(other, result)).length
-      return { result, position, beaten, points: result.forfeit ? 0 : dayPoints(beaten, result.day) }
+      return { result, position, beaten, points: result.forfeit ? 0 : dayPoints(result.accuracy, beaten, result.day) }
     })
     .sort((a, b) => a.position - b.position)
 }

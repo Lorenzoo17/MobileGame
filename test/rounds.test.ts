@@ -109,7 +109,7 @@ test('a tempo: chi esce durante un turno perde la sfida, vale zero punti e gli a
   assert.deepEqual(
     ['vale', 'luca', 'sara'].map((n) => [n, byName[n]!.position, byName[n]!.points, byName[n]!.forfeit, byName[n]!.accuracy]),
     [
-      ['vale', 1, dayPoints(2, day.date), false, 0],
+      ['vale', 1, dayPoints(0, 2, day.date), false, 0],
       ['luca', 2, 0, true, 0],
       ['sara', 2, 0, true, 0],
     ],

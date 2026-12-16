@@ -1,4 +1,4 @@
-import { Settings } from 'lucide-react'
+import { FlaskConical, Settings } from 'lucide-react'
 import { Link } from 'react-router'
 import type { GroupSummaryDto } from '../../../shared/api.ts'
 import { useGroups } from '../../api/hooks.ts'
@@ -70,6 +70,12 @@ export function HomePage() {
         </ul>
       )}
       {!groups && (error ? <LoadError error={error} onRetry={() => void refetch()} /> : <Loading />)}
+
+      {/* Solo per lo sviluppo: da togliere insieme alla sala prove. */}
+      <Link to="/sala-prove" className={styles.lab}>
+        <FlaskConical size={20} strokeWidth={2.5} aria-hidden="true" />
+        Sala prove dei giochi (sviluppo)
+      </Link>
 
       <BottomActions>
         <ButtonLink to="/gruppi/nuovo">Crea un gruppo</ButtonLink>

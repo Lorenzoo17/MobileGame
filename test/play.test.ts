@@ -16,7 +16,7 @@ async function groupOfThree(at?: string) {
 
 test('una giornata intera: giocano in tre, poi si aggiornano risultati e classifica', async () => {
   const { vale, luca, sara, base, date, play, results } = await groupOfThree()
-  const pts = (beaten: number) => dayPoints(beaten, date)
+  const pts = (accuracy: number, beaten: number) => dayPoints(accuracy, beaten, date)
   assert.deepEqual((await luca.call('GET', `${base}/challenges/${date}`)).body.data, { max: TEST_MAX }, 'stessa sfida per tutti')
 
   const first = await play(vale, 10)
@@ -25,8 +25,8 @@ test('una giornata intera: giocano in tre, poi si aggiornano risultati e classif
   assert.equal(first.body.closed, false)
   assert.equal(first.body.bestScore, TEST_MAX, 'chi ha giocato vede il massimo')
   assert.equal(first.body.entries[0].accuracy, 100, 'perfetta anche da soli')
-  assert.equal(first.body.entries[0].points, pts(0), 'da sola prende solo i punti per aver giocato')
-  assert.deepEqual((await vale.call('GET', `${base}/today`)).body.mine, { score: 10, accuracy: 100, points: pts(0), forfeit: false })
+  assert.equal(first.body.entries[0].points, pts(100, 0), 'da sola prende solo i punti della precisione')
+  assert.deepEqual((await vale.call('GET', `${base}/today`)).body.mine, { score: 10, accuracy: 100, points: pts(100, 0), forfeit: false })
   assert.equal(first.body.waiting.length, 2)
 
   await play(luca, 3)
@@ -34,7 +34,7 @@ test('una giornata intera: giocano in tre, poi si aggiornano risultati e classif
   assert.equal(open.provisional, true)
   assert.deepEqual(
     open.standings.map((s: StandingDto) => [s.player.name, s.points, s.waitingToday]),
-    [['vale', pts(1), false], ['luca', pts(0), false], ['sara', 0, true]],
+    [['vale', pts(100, 1), false], ['luca', pts(30, 0), false], ['sara', 0, true]],
     'manca Sara: la classifica è provvisoria',
   )
   assert.ok(!JSON.stringify(open).includes('"score"'), 'la classifica non rivela i punteggi a chi deve giocare')
@@ -43,14 +43,14 @@ test('una giornata intera: giocano in tre, poi si aggiornano risultati e classif
   const closed = (await luca.call('GET', results)).body as ChallengeResultsDto
   assert.equal(closed.closed, true)
   assert.equal(closed.season, 'current')
-  assert.deepEqual(closed.entries.map((e) => [e.player.name, e.position, e.points]).sort(), [['luca', 3, pts(0)], ['sara', 1, pts(1)], ['vale', 1, pts(1)]])
+  assert.deepEqual(closed.entries.map((e) => [e.player.name, e.position, e.points]).sort(), [['luca', 3, pts(30, 0)], ['sara', 1, pts(100, 1)], ['vale', 1, pts(100, 1)]])
   const lucaEntry = closed.entries.find((e) => e.player.name === 'luca')!
   assert.deepEqual(lucaEntry.move, { value: 3, spare: 0 })
   assert.equal(lucaEntry.accuracy, 30, 'la precisione la decide il gioco: qui 3 su 10')
 
   const board = (await vale.call('GET', `${base}/leaderboard`)).body
   assert.equal(board.provisional, false)
-  assert.deepEqual(board.standings.map((s: { points: number }) => s.points), [pts(1), pts(1), pts(0)])
+  assert.deepEqual(board.standings.map((s: { points: number }) => s.points), [pts(100, 1), pts(100, 1), pts(30, 0)])
 })
 
 test('a pari punteggio decide lo spareggio del gioco', async () => {

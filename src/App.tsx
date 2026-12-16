@@ -13,6 +13,7 @@ import { ManageGroupPage } from './features/groups/ManageGroupPage.tsx'
 import { MembersPage } from './features/groups/MembersPage.tsx'
 import { LeaderboardPage } from './features/leaderboard/LeaderboardPage.tsx'
 import { PlayPage } from './features/play/PlayPage.tsx'
+import { GamesLabGamePage, GamesLabPage } from './features/play/GamesLabPage.tsx'
 import { PracticePage } from './features/play/PracticePage.tsx'
 import { ProfilePage } from './features/profile/ProfilePage.tsx'
 import { ResultsPage } from './features/play/ResultsPage.tsx'
@@ -31,6 +32,9 @@ export function App() {
       <Route element={<RequireUser />}>
         <Route index element={<HomePage />} />
         <Route path="/impostazioni" element={<SettingsPage />} />
+        {/* Solo per lo sviluppo: la sala prove dei giochi. */}
+        <Route path="/sala-prove" element={<GamesLabPage />} />
+        <Route path="/sala-prove/:gameId" element={<GamesLabGamePage />} />
         <Route path="/profilo" element={<ProfilePage />} />
         <Route path="/benvenuto" element={<WelcomeAgain />} />
         <Route path="/gruppi/nuovo" element={<CreateGroupPage />} />

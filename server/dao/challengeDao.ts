@@ -36,6 +36,7 @@ export function createChallengeDao(db: Database) {
   const missingBest = db.prepare('SELECT * FROM challenges WHERE best_score IS NULL')
   const setBest = db.prepare('UPDATE challenges SET best_score = ? WHERE id = ?')
   const close = db.prepare('UPDATE challenges SET closed_at = ? WHERE group_id = ? AND day = ? AND closed_at IS NULL')
+  const reopen = db.prepare('UPDATE challenges SET closed_at = NULL WHERE group_id = ? AND day = ?')
   // Tutto in una istruzione: se nel frattempo qualcuno consegna, la sfida non cambia più.
   const replace = db.prepare(
     `UPDATE challenges SET game_id = ?, rules_version = ?, data = ?, best_score = ?, created_at = ?
@@ -81,6 +82,9 @@ export function createChallengeDao(db: Database) {
     },
     close(groupId: string, day: string, now: number) {
       close.run(now, groupId, day)
+    },
+    reopen(groupId: string, day: string) {
+      reopen.run(groupId, day)
     },
     /** L'ultimo giorno passato in cui qualcuno ha giocato. */
     findLastPlayedDay(groupId: string, before: string): string | null {

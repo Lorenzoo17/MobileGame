@@ -1,0 +1,25 @@
+import { useEffect, useState } from 'react'
+import styles from './RoundClock.module.css'
+
+/**
+ * Il tempo che resta di un turno: una barra che si accorcia e i secondi. Negli ultimi 5 diventa corallo.
+ * limitMs è il tempo che la barra rappresenta: se il turno ne ha di più (prima si guarda, poi si risponde)
+ * la barra resta piena finché non comincia.
+ */
+export function RoundClock({ endsAt, limitMs }: { endsAt: number; limitMs: number }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 100)
+    return () => clearInterval(timer)
+  }, [])
+  const left = Math.min(limitMs, Math.max(0, endsAt - now))
+  const seconds = Math.ceil(left / 1000)
+  return (
+    <div className={`${styles.clock} ${left <= 5000 ? styles.hurry : ''}`} role="timer" aria-label={`${seconds} secondi`}>
+      <div className={styles.track} aria-hidden="true">
+        <i style={{ width: `${(100 * left) / limitMs}%` }} />
+      </div>
+      <span>{seconds}</span>
+    </div>
+  )
+}

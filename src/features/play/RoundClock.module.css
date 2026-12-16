@@ -1,0 +1,34 @@
+.clock {
+  display: grid;
+  grid-template-columns: 1fr 2.2em;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.2rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.track {
+  overflow: hidden;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.track i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--accent);
+  transition: width 0.1s linear;
+}
+
+/* Negli ultimi secondi la barra diventa corallo. */
+.hurry {
+  color: #e5484d;
+}
+
+.hurry .track i {
+  background: #ff7a6b;
+}

@@ -66,7 +66,7 @@ test('profilo: piazzamenti e precisioni del database uguali a quelli della class
     if (shown) {
       assert.deepEqual(
         [shown.position, shown.players, shown.points, shown.accuracy, shown.decided],
-        [mine.position, ranked.length, dayPoints(mine.beaten, day), mine.result.accuracy, true],
+        [mine.position, ranked.length, dayPoints(mine.result.accuracy, mine.beaten, day), mine.result.accuracy, true],
         day,
       )
     }

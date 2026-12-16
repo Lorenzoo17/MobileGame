@@ -154,7 +154,7 @@ export function createRounds(ctx: Context, challengeOn: (group: Group, day: stri
         if (resultOf({ groupId, userId, day })) return stateOf(challenge, userId)
         const existing = attempts.find(groupId, userId, day)
         if (!existing && challenge.closedAt !== null) {
-          throw new AppError(409, 'CHALLENGE_CLOSED', 'Oggi hanno già giocato tutti prima del tuo arrivo: giochi da domani.')
+          throw new AppError(409, 'CHALLENGE_CLOSED', 'La sfida di oggi è già chiusa.')
         }
         const a = existing ?? attempts.insertOrFind(groupId, userId, day, clock())
         const { limits } = timed(challenge)

@@ -1,6 +1,6 @@
 /** Catalogo dei giochi: quello che l'app mostra. Le regole che il server applica stanno in server/games. */
 
-export const GAME_IDS = ['traghetto', 'fetta'] as const
+export const GAME_IDS = ['traghetto', 'fetta', 'luci'] as const
 export type GameId = (typeof GAME_IDS)[number]
 
 export type GameInfo = {
@@ -56,6 +56,18 @@ export const GAMES: Record<GameId, GameInfo> = {
       'Correggi con le maniglie, poi conferma.',
       'Tre dolci, sempre più difficili e con meno tempo.',
       'Vince chi sbaglia di meno. Se esci a metà, la sfida è persa.',
+    ],
+  },
+  luci: {
+    id: 'luci',
+    name: 'Luci nella notte',
+    tagline: 'Riaccendi le facce del tendone nel giusto ordine.',
+    duration: '30–45 secondi',
+    rules: [
+      'Le facce del tendone si accendono una alla volta: guarda bene.',
+      'Poi toccale nello stesso ordine. La stessa faccia può accendersi due volte.',
+      'Tre sequenze da 4, 5 e 6 lampi, sempre più veloci. Se sbagli, vai avanti.',
+      'Vince chi riaccende più luci. Se esci a metà, la sfida è persa.',
     ],
   },
 }

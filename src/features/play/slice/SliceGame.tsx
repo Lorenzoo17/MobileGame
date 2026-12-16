@@ -16,7 +16,8 @@ import { Avatar } from '../../../components/Avatar.tsx'
 import { Button } from '../../../components/Button.tsx'
 import { FormError } from '../../../components/FormError.tsx'
 import { useCurrentUser } from '../../auth/currentUser.ts'
-import { useOpenGroup } from '../../groups/GroupLayout.tsx'
+import { useMaybeOpenGroup } from '../../groups/GroupLayout.tsx'
+import { RoundClock } from '../RoundClock.tsx'
 import { CakeBoard } from './CakeBoard.tsx'
 import styles from './SliceGame.module.css'
 
@@ -33,7 +34,7 @@ export const cutError = (cake: Cake, cut: Cut | null) => (cut ? errorOf(cake, cu
 /** Chi chiede la fetta: gli amici del gruppo, a turno. Da soli, un invitato qualunque. */
 function useGuests(): PlayerDto[] {
   const me = useCurrentUser()
-  const friends = useOpenGroup().members.filter((m) => m.id !== me.id)
+  const friends = (useMaybeOpenGroup()?.members ?? []).filter((m) => m.id !== me.id)
   return friends.length > 0
     ? friends
     : [
@@ -80,7 +81,7 @@ export function SliceGame({ total, done, current, color, onNext, onMove, pending
 
   return (
     <div className={styles.game}>
-      <ol className={styles.steps} aria-label="I dolci, dal più facile">
+      <ol className={styles.steps} style={{ gridTemplateColumns: `repeat(${total}, 1fr)` }} aria-label="I dolci, dal più facile">
         {Array.from({ length: total }, (_, i) => {
           const past = done[i]
           return (
@@ -163,7 +164,7 @@ function Cutting({
 
   return (
     <>
-      <Countdown endsAt={endsAt} limitMs={current.limitMs} />
+      <RoundClock endsAt={endsAt} limitMs={current.limitMs} />
       <CakeBoard
         cake={cake}
         label={`${CAKE_NAMES[cake.kind].name} vista dall’alto`}
@@ -181,25 +182,6 @@ function Cutting({
         Conferma il taglio
       </Button>
     </>
-  )
-}
-
-/** Il tempo che resta: una barra che si accorcia e i secondi. Negli ultimi 5 diventa rossa. */
-function Countdown({ endsAt, limitMs }: { endsAt: number; limitMs: number }) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 100)
-    return () => clearInterval(timer)
-  }, [])
-  const left = Math.max(0, endsAt - now)
-  const seconds = Math.ceil(left / 1000)
-  return (
-    <div className={`${styles.clock} ${left <= 5000 ? styles.hurry : ''}`} role="timer" aria-label={`${seconds} secondi`}>
-      <div className={styles.track} aria-hidden="true">
-        <i style={{ width: `${(100 * left) / limitMs}%` }} />
-      </div>
-      <span>{seconds}</span>
-    </div>
   )
 }
 

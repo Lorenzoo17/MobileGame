@@ -1,0 +1,93 @@
+.strip {
+  display: grid;
+  gap: 6px;
+}
+
+.row {
+  display: grid;
+  align-items: center;
+  gap: 4px;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding-left: 2px;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+/* Solo il nome si accorcia con i puntini: il pallino resta intero, bordo compreso. */
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.label i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px #1d1445;
+}
+
+.cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  max-width: 44px;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.cell svg {
+  width: 74%;
+  height: 74%;
+}
+
+.hit {
+  box-shadow: inset 0 0 0 3px #2fbf8f;
+}
+
+.miss {
+  background: #ffe4df;
+  box-shadow: inset 0 0 0 3px #ff7a6b;
+}
+
+.empty {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--soft);
+  opacity: 0.45;
+}
+
+/* L'insegna che ha fregato tutti fa l'occhiolino: si strizza e si inclina. */
+.wink {
+  box-shadow: inset 0 0 0 3px #ffd43b;
+}
+
+.wink svg {
+  animation: wink 1.6s ease-in-out infinite;
+}
+
+@keyframes wink {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  70% {
+    transform: rotate(-12deg) scaleY(0.75);
+  }
+  80% {
+    transform: rotate(-12deg) scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wink svg {
+    animation: none;
+  }
+}

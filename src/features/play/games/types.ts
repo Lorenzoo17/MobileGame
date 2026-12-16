@@ -27,6 +27,18 @@ export type TimedPlayProps<View, RoundMove> = {
   end: ReactNode
 }
 
+/** La prova libera. Nella pagina dei giochi di prova si gioca anche con tutti i livelli. */
+export type PracticeProps = {
+  /** Il colore del proprio avatar. */
+  color: string
+  /** Dove porta il pulsante alla fine. */
+  home: string
+  /** Il testo di quel pulsante. */
+  homeLabel?: string
+  /** Tutti i livelli invece del solo primo. */
+  full?: boolean
+}
+
 /** I risultati con i dati della sfida: il confronto si mostra solo quando si possono vedere. */
 export type VisibleResults<Data, Move> = ChallengeResultsDto<Data, Move> & { data: Data }
 
@@ -40,7 +52,7 @@ export type ClientGame<Data, Move, View = unknown, RoundMove = unknown> = {
   /** Al posto di Play nei giochi a tempo: un turno alla volta, e uscendo la sfida è persa. */
   Timed?: ComponentType<TimedPlayProps<View, RoundMove>>
   /** Una partita di prova che non passa dal server e si ripete quanto si vuole. */
-  Practice: ComponentType<{ color: string; home: string }>
+  Practice: ComponentType<PracticeProps>
   /** Schema con legenda nella schermata delle regole: solo per i giochi che ne hanno bisogno. */
   Guide?: ComponentType
   /** Il confronto fra le mosse nella pagina dei risultati. */

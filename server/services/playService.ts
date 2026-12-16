@@ -103,7 +103,7 @@ export function createPlayService(ctx: Context) {
           throw new AppError(409, 'ALREADY_PLAYED', 'Hai già giocato la sfida di oggi.')
         }
         if (challenge.closedAt !== null) {
-          throw new AppError(409, 'CHALLENGE_CLOSED', 'Oggi hanno già giocato tutti prima del tuo arrivo: giochi da domani.')
+          throw new AppError(409, 'CHALLENGE_CLOSED', 'La sfida di oggi è già chiusa.')
         }
         const game = games.get(challenge.gameId)
         if (game.rounds) throw new AppError(409, 'TIMED_GAME', 'Questo gioco si gioca un turno alla volta.')

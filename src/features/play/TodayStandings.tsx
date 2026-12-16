@@ -6,7 +6,7 @@ import { useChallengeResults, useReact } from '../../api/hooks.ts'
 import { Avatar } from '../../components/Avatar.tsx'
 import { useCurrentUser } from '../auth/currentUser.ts'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
-import { scoreText } from './games/registry.ts'
+import { precisionText } from './games/registry.ts'
 import { PointsSheet } from './PointsSheet.tsx'
 import styles from './TodayStandings.module.css'
 
@@ -62,7 +62,7 @@ export function TodayStandings({ today }: { today: TodayDto }) {
       </header>
       <ol>
         {results?.entries.map((entry) => {
-          const { player, position, score, points, forfeit } = entry
+          const { player, position, accuracy, points, forfeit } = entry
           const isMe = player.id === me.id
           const current = entry.reactions.find((r) => r.fromId === me.id)?.emoji
           return (
@@ -79,7 +79,7 @@ export function TodayStandings({ today }: { today: TodayDto }) {
                   <Avatar avatar={player.avatar} size={36} />
                   <span>
                     <span className={styles.name}>{player.name}</span>
-                    <span className={styles.detail}>{scoreText(results.game.id, score, forfeit)}</span>
+                    <span className={styles.detail}>{precisionText(accuracy, forfeit)}</span>
                   </span>
                 </button>
                 {isMe ? (

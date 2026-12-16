@@ -16,7 +16,7 @@ import { AppError, forbidden, notFound } from '../lib/errors.ts'
 import { dayIn } from '../lib/season.ts'
 import { createCode } from '../lib/tokens.ts'
 import { nameKey, type Group, type Member } from '../models/group.ts'
-import { createClosing } from './closing.ts'
+import { createClosing, createReopening } from './closing.ts'
 import { createMembership } from './membership.ts'
 
 export const INVITE_MS = 7 * 86_400_000
@@ -28,6 +28,7 @@ export function createGroupService(ctx: Context) {
   const { groups, results, challenges } = daos
   const { requireMember, requireOwner } = createMembership(daos)
   const closeIfComplete = createClosing(ctx)
+  const reopenIfMissing = createReopening(ctx)
 
   const requireRoomForGroup = (userId: string) => {
     if (groups.listByMember(userId).length >= MAX_GROUPS_PER_USER) {
@@ -82,7 +83,8 @@ export function createGroupService(ctx: Context) {
         const members = groups.listMembers(group.id)
         const today = dayIn(group.timeZone, clock())
         const played = new Set(playedOn(group.id, today))
-        const closed = challenges.find(group.id, today)?.closedAt != null
+        // Chiusa solo se l'hanno giocata tutti quelli che ci sono adesso: chi è appena entrato gioca anche lui.
+        const closed = challenges.find(group.id, today)?.closedAt != null && members.every((m) => played.has(m.id))
         return {
           id: group.id,
           name: group.name,
@@ -215,6 +217,8 @@ export function createGroupService(ctx: Context) {
           requireRoomForGroup(userId)
           requireFreeName(members, userId, name)
           groups.addMember(group.id, userId, name, clock())
+          // Se oggi avevano già giocato tutti, la sfida si riapre: chi entra la gioca subito.
+          reopenIfMissing(group.id, dayIn(group.timeZone, clock()))
         }
         return toDto(group, userId)
       })

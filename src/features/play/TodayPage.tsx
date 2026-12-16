@@ -8,7 +8,7 @@ import { LoadError, Loading } from '../../components/Page.tsx'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
 import { PlayerLink } from '../profile/PlayerLink.tsx'
 import { Countdown } from './Countdown.tsx'
-import { clientGame, scoreText } from './games/registry.ts'
+import { clientGame, precisionText } from './games/registry.ts'
 import { SceneBoundary } from './scene/SceneBoundary.tsx'
 import styles from './TodayPage.module.css'
 import { TodayStandings } from './TodayStandings.tsx'
@@ -55,25 +55,17 @@ function Players({ members, today }: { members: PlayerDto[]; today: TodayDto }) 
 function Actions({ today }: { today: TodayDto }) {
   const game = clientGame(today.game.id)
   if (today.mine) {
-    const { score, points, forfeit } = today.mine
+    const { accuracy, points, forfeit } = today.mine
     return (
       <div className={styles.actions}>
         <p className={styles.mine}>
-          {scoreText(today.game.id, score, forfeit)}, <strong>{points}</strong> punti
+          {precisionText(accuracy, forfeit)}, <strong>{points}</strong> punti
         </p>
         <ButtonLink to={`sfide/${today.date}`}>Confronta {game ? `le ${game.moveName.many}` : 'i risultati'}</ButtonLink>
       </div>
     )
   }
-  // Chi entra quando hanno già giocato tutti non può riaprire la sfida: gioca da domani.
-  if (today.closed) {
-    return (
-      <div className={styles.actions}>
-        <p className={styles.mine}>Oggi hanno già giocato tutti prima del tuo arrivo: tu giochi da domani.</p>
-        <ButtonLink to={`sfide/${today.date}`} variant="secondary">Guarda com’è andata</ButtonLink>
-      </div>
-    )
-  }
+  // Anche chi entra quando hanno già giocato tutti gioca: la sfida di oggi si riapre per lui.
   return (
     <div className={styles.actions}>
       <ButtonLink to={`sfide/${today.date}/gioca`}>Gioca</ButtonLink>

@@ -7,6 +7,8 @@ import { GroupHeader } from './GroupHeader.tsx'
 
 /** Il gruppo aperto, per tutte le pagine dentro GroupLayout. */
 export const useOpenGroup = () => useOutletContext<GroupDto>()
+/** Come useOpenGroup, per i componenti che si usano anche fuori da un gruppo (i giochi di prova). */
+export const useMaybeOpenGroup = () => useOutletContext<GroupDto | undefined>()
 
 /** Carica il gruppo, ne applica il colore e lo passa alle pagine interne. */
 export function GroupLayout() {

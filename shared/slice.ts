@@ -182,9 +182,9 @@ export const worstErrorOf = (tiebreak: number) => WORST_CUT - tiebreak
  * Precisione: 100 solo con tre tagli perfetti (scarto zero dappertutto).
  * Poi scende di 4 per ogni punto di scarto medio: 2,5 punti di media = 90, 25 punti = 0.
  */
-export function sliceAccuracy(totalTenths: number): number {
+export function sliceAccuracy(totalTenths: number, cakes: number = ORDER.length): number {
   if (totalTenths <= 0) return 100
-  const average = totalTenths / 10 / ORDER.length
+  const average = totalTenths / 10 / cakes
   return Math.max(0, Math.min(99, Math.round(100 - 4 * average)))
 }
 
