@@ -269,7 +269,8 @@ export type ChallengeResultsDto<Data = unknown, Move = unknown> = ChallengeDto<D
   /** Moltiplicatore dei punti in quel giorno. */
   multiplier: number
   /** Il punteggio perfetto, che vale precisione 100. */
-  bestScore: number
+  /** Il punteggio massimo, per i giochi che ne hanno uno. */
+  bestScore: number | null
   entries: ChallengeEntryDto<Move>[]
   waiting: PlayerDto[]
 }

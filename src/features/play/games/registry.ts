@@ -9,4 +9,5 @@ type AnyClientGame = ClientGame<any, any>
 const CLIENT_GAMES: Partial<Record<GameId, AnyClientGame>> = { traghetto: ferryClient }
 
 /** null se questa versione dell'app non conosce ancora il gioco. */
-export const clientGame = (id: GameId): AnyClientGame | null => CLIENT_GAMES[id] ?? null
+export const clientGame = (id: string): AnyClientGame | null =>
+  Object.hasOwn(CLIENT_GAMES, id) ? (CLIENT_GAMES[id as GameId] ?? null) : null

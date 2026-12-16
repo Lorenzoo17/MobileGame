@@ -60,8 +60,9 @@ Nessuna delle due arriva a chi ha già giocato o se la sfida è chiusa, e ognuna
 shared/            Codice comune ad app e server: schemi, tipi, regole dei giochi
 server/
   routes/          Rotte HTTP: leggono la richiesta, la validano, chiamano un servizio
+  context.ts       Quello che serve ai servizi: database, giochi pronti e orologio (nei test si scelgono)
   services/        Regole dell'app: permessi, inviti, partite, classifica
-  games/           Un modulo per minigioco (dati, mossa, controllo, massimo) e registry.ts
+  games/           Un modulo per minigioco (dati, mossa, controllo, precisione) e registry.ts
   dao/             Unico punto che parla con il database
   models/          Oggetti del dominio
   db/              Connessione e migrazioni SQL numerate
@@ -74,7 +75,8 @@ src/
   lib/             Notifiche push sul telefono, formati, condivisione
   styles/          Colori e stile globale
 public/sw.js       Service worker: mostra le notifiche e apre la pagina giusta
-test/              Test di API, classifica e minigiochi
+test/              Test: setup.ts (server in memoria, gioco e data a scelta), testGame.ts (il gioco di prova),
+                   games.test.ts (il contratto, controllato su ogni gioco pronto), un file per area
 ```
 
 ## API
@@ -113,7 +115,7 @@ test/              Test di API, classifica e minigiochi
 1. La prima persona che apre la sfida del giorno la fa generare: resta salvata, con un suo ID e la versione delle regole, ed è uguale per tutto il gruppo.
 2. L'app invia solo la mossa: è il server a ricontrollarla con il modulo del gioco e a calcolare il punteggio.
 3. I punteggi di oggi li vedono tutti; le mosse degli altri (per esempio le rotte) solo chi ha già giocato. Quando hanno giocato tutti la sfida si chiude, e chi entra dopo gioca da domani.
-4. Ogni partita ha una precisione (100 = risultato perfetto) e dà punti in base agli amici battuti: 10 per aver giocato e 10 per ogni battuto.
+4. Ogni partita ha una precisione da 0 a 100 (100 = partita perfetta), con la regola scelta dal gioco: in proporzione al massimo (il Traghetto), al minimo per i giochi in cui meno è meglio, o una sua. Si salva con il risultato e conta per profilo, medaglie e traguardi. I punti invece dipendono dagli amici battuti: 10 per aver giocato e 10 per ogni battuto.
 5. A parità di punteggio decide lo spareggio del gioco (nel Traghetto il carburante avanzato); pari in tutto, nessuno batte l'altro.
 
 ## Stagioni
@@ -128,9 +130,12 @@ test/              Test di API, classifica e minigiochi
 
 ## Aggiungere un minigioco
 
-1. `server/games/<gioco>.ts`: un `GameModule` (vedi `server/games/types.ts`) e una riga in `server/games/registry.ts`.
+1. `server/games/<gioco>.ts`: un `GameModule` (vedi `server/games/types.ts`), con la sua regola di precisione (`accuracyOf`, `accuracyOfLeast` in `shared/games.ts`, o una sua) e il massimo se il gioco ne ha uno; poi aggiungilo a `READY_GAMES` in `server/games/registry.ts`.
 2. `src/features/play/<gioco>/`: un `ClientGame` (vedi `src/features/play/games/types.ts`) e una riga nel suo registry.
 3. Il resto (regole, partita, prova, risultati, punti, classifica) è già comune.
+4. `npm test` controlla da solo il gioco nuovo (`test/games.test.ts`): mosse di esempio valide, sfida che sopravvive al JSON, precisione fra 0 e 100 (100 solo per il massimo), campi inventati rifiutati, una giornata intera dalle API. I test del gioco vero e proprio vanno in un file suo, come `test/ferry.test.ts`.
+
+Nei test, `setup({ games, schedule, at })` sceglie i giochi, quale esce ogni giorno e l'ora di partenza; `clock.set()` e `clock.addDays()` spostano il tempo. Di base si usa il gioco di prova (un numero da 0 a 10), così i test comuni non dipendono da nessun gioco vero.
 
 Le pagine aperte chiedono novità al server ogni 10 secondi.
 

@@ -3,7 +3,6 @@ import type { CSSProperties } from 'react'
 import { DECORATIONS, progressOf, type DecorationId } from '../../../shared/achievements.ts'
 import type { GroupDto } from '../../../shared/api.ts'
 import { useGroupGoals, useSetDecoration } from '../../api/hooks.ts'
-import { ButtonLink } from '../../components/Button.tsx'
 import { Decoration } from '../../components/Decoration.tsx'
 import { FormError } from '../../components/FormError.tsx'
 import { GROUP_TINT } from '../../styles/theme.ts'
@@ -28,7 +27,7 @@ function Sample({ group, id }: { group: GroupDto; id: DecorationId | null }) {
  * I traguardi di squadra e le decorazioni che sbloccano.
  * Nella scheda Amici si guardano e basta; in "Gestisci il bancone" chi lo gestisce sceglie quella da mostrare.
  */
-export function StallGoals({ group, editable, canManage }: { group: GroupDto; editable?: boolean; canManage?: boolean }) {
+export function StallGoals({ group, editable }: { group: GroupDto; editable?: boolean }) {
   const { data: goals } = useGroupGoals(group.id)
   const choose = useSetDecoration(group.id)
   if (!goals) return null
@@ -110,11 +109,6 @@ export function StallGoals({ group, editable, canManage }: { group: GroupDto; ed
         })}
       </ul>
       <FormError message={choose.error?.message} />
-      {canManage && unlocked > 0 && (
-        <ButtonLink to={`/gruppi/${group.id}/bancone`} variant="secondary" viewTransition>
-          Scegli la decorazione
-        </ButtonLink>
-      )}
     </section>
   )
 }

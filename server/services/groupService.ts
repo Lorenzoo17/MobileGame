@@ -10,8 +10,8 @@ import {
 } from '../../shared/api.ts'
 import { DECORATIONS, progressOf, type DecorationId } from '../../shared/achievements.ts'
 import type { GroupColor } from '../../shared/avatar.ts'
-import type { Daos } from '../dao/index.ts'
-import { transaction, type Database } from '../db/database.ts'
+import type { Context } from '../context.ts'
+import { transaction } from '../db/database.ts'
 import { AppError, forbidden, notFound } from '../lib/errors.ts'
 import { dayIn } from '../lib/season.ts'
 import { createCode } from '../lib/tokens.ts'
@@ -23,10 +23,11 @@ export const INVITE_MS = 7 * 86_400_000
 
 type NewGroup = { name: string; color: GroupColor; timeZone: string; memberName: string }
 
-export function createGroupService(db: Database, daos: Daos) {
+export function createGroupService(ctx: Context) {
+  const { db, daos, clock } = ctx
   const { groups, results, challenges } = daos
   const { requireMember, requireOwner } = createMembership(daos)
-  const closeIfComplete = createClosing(daos)
+  const closeIfComplete = createClosing(ctx)
 
   const requireRoomForGroup = (userId: string) => {
     if (groups.listByMember(userId).length >= MAX_GROUPS_PER_USER) {
@@ -42,14 +43,14 @@ export function createGroupService(db: Database, daos: Daos) {
   }
 
   const renewInvite = (groupId: string): InviteDto => {
-    const invite = { code: createCode(), expiresAt: Date.now() + INVITE_MS }
+    const invite = { code: createCode(), expiresAt: clock() + INVITE_MS }
     groups.saveInvite({ groupId, ...invite })
     return invite
   }
 
   /** Un invito valido, e chi è stato bloccato non entra nemmeno con uno ricevuto prima del blocco. */
   const requireInvite = (code: string, userId: string): Group => {
-    const invite = groups.findInviteByCode(code, Date.now())
+    const invite = groups.findInviteByCode(code, clock())
     const group = invite && groups.findById(invite.groupId)
     if (!group) throw notFound('Questo invito non esiste o è scaduto. Chiedine uno nuovo a chi gestisce il bancone.')
     if (groups.findMembership(group.id, userId)?.blocked) {
@@ -62,7 +63,7 @@ export function createGroupService(db: Database, daos: Daos) {
 
   const toDto = (group: Group, viewerId: string): GroupDto => {
     const isOwner = group.ownerId === viewerId
-    const invite = isOwner ? groups.findInviteByGroup(group.id, Date.now()) : null
+    const invite = isOwner ? groups.findInviteByGroup(group.id, clock()) : null
     return {
       id: group.id,
       name: group.name,
@@ -79,7 +80,7 @@ export function createGroupService(db: Database, daos: Daos) {
     list(userId: string): GroupSummaryDto[] {
       return groups.listByMember(userId).map((group) => {
         const members = groups.listMembers(group.id)
-        const today = dayIn(group.timeZone, Date.now())
+        const today = dayIn(group.timeZone, clock())
         const played = new Set(playedOn(group.id, today))
         const closed = challenges.find(group.id, today)?.closedAt != null
         return {
@@ -97,7 +98,7 @@ export function createGroupService(db: Database, daos: Daos) {
     create(userId: string, { memberName, ...input }: NewGroup): GroupDto {
       return transaction(db, () => {
         requireRoomForGroup(userId)
-        const now = Date.now()
+        const now = clock()
         const group: Group = { id: randomUUID(), ...input, ownerId: userId, createdAt: now, decoration: null }
         groups.insert(group)
         groups.addMember(group.id, userId, memberName, now)
@@ -183,9 +184,9 @@ export function createGroupService(db: Database, daos: Daos) {
         if (memberId === group.ownerId) {
           throw forbidden('Chi gestisce il bancone non può uscire: prima passalo a qualcun altro, oppure elimina il gruppo.')
         }
-        if (!groups.removeMember(groupId, memberId, Date.now(), block)) throw notFound('Questa persona non è nel gruppo.')
+        if (!groups.removeMember(groupId, memberId, clock(), block)) throw notFound('Questa persona non è nel gruppo.')
         // Se mancava solo chi è uscito, la sfida di oggi adesso è completa.
-        closeIfComplete(groupId, dayIn(group.timeZone, Date.now()))
+        closeIfComplete(groupId, dayIn(group.timeZone, clock()))
       })
     },
 
@@ -213,7 +214,7 @@ export function createGroupService(db: Database, daos: Daos) {
           }
           requireRoomForGroup(userId)
           requireFreeName(members, userId, name)
-          groups.addMember(group.id, userId, name, Date.now())
+          groups.addMember(group.id, userId, name, clock())
         }
         return toDto(group, userId)
       })

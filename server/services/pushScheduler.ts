@@ -1,7 +1,5 @@
-import { GAMES } from '../../shared/games.ts'
-import type { Daos } from '../dao/index.ts'
+import type { Context } from '../context.ts'
 import type { PushCandidate, PushKind } from '../dao/pushDao.ts'
-import { gameForDay } from '../games/registry.ts'
 import type { PushMessage, PushOptions, PushSender } from '../lib/push.ts'
 import { addDays, dayIn, minuteIn, startOfDay } from '../lib/season.ts'
 
@@ -28,8 +26,7 @@ function reminderText(left: number) {
  * - "reminder" tre ore prima della chiusura, se non ha ancora giocato.
  * Nessuna delle due a chi ha già giocato o se la sfida è chiusa, e ognuna una volta sola.
  */
-export function createPushScheduler(daos: Daos, send: PushSender) {
-  const { push } = daos
+export function createPushScheduler({ daos: { push }, games, clock }: Context, send: PushSender) {
   let running = false
 
   function due(c: PushCandidate, now: number): { day: string; kind: PushKind; closesAt: number } | null {
@@ -48,7 +45,7 @@ export function createPushScheduler(daos: Daos, send: PushSender) {
 
   function messageFor(c: PushCandidate, day: string, kind: PushKind, closesAt: number, now: number): PushMessage {
     const body =
-      kind === 'open' ? `${GAMES[gameForDay(day)].name}: la sfida di oggi è aperta.` : reminderText(closesAt - now)
+      kind === 'open' ? `${games.forDay(day).info.name}: la sfida di oggi è aperta.` : reminderText(closesAt - now)
     return { title: c.groupName, body, url: `/gruppi/${c.groupId}`, tag: c.groupId }
   }
 
@@ -65,7 +62,7 @@ export function createPushScheduler(daos: Daos, send: PushSender) {
 
   return {
     /** Un giro di controllo. Restituisce quante notifiche sono arrivate ai servizi push. */
-    async tick(now = Date.now()): Promise<number> {
+    async tick(now = clock()): Promise<number> {
       if (running) return 0
       running = true
       try {

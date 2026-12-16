@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import type { AvatarDto, MeDto } from '../../shared/api.ts'
 import { AVATAR_COLORS, AVATAR_SHAPES } from '../../shared/avatar.ts'
-import type { Daos } from '../dao/index.ts'
+import type { Context } from '../context.ts'
 import { AppError } from '../lib/errors.ts'
 import type { Mailer } from '../lib/mailer.ts'
 import { createLoginCode, createToken, hashToken } from '../lib/tokens.ts'
@@ -14,7 +14,7 @@ const HOUR_MS = 60 * 60_000
 const MAX_CODES_PER_HOUR = 5
 const MAX_ATTEMPTS = 5
 
-export function createAuthService({ users, sessions, loginCodes, groups }: Daos, mailer: Mailer) {
+export function createAuthService({ daos: { users, sessions, loginCodes, groups }, clock }: Context, mailer: Mailer) {
   const randomAvatar = (): AvatarDto => ({
     shape: AVATAR_SHAPES[randomInt(AVATAR_SHAPES.length)],
     color: AVATAR_COLORS[randomInt(AVATAR_COLORS.length)],
@@ -25,7 +25,7 @@ export function createAuthService({ users, sessions, loginCodes, groups }: Daos,
   return {
     /** La risposta è la stessa che l'account esista o no: così nessuno può scoprire chi è iscritto. */
     async sendCode(email: string) {
-      const now = Date.now()
+      const now = clock()
       loginCodes.deleteOlderThan(now - HOUR_MS)
       const { sent, last } = loginCodes.recentFor(email)
       if (last !== null && now - last < RESEND_MS) {
@@ -48,7 +48,7 @@ export function createAuthService({ users, sessions, loginCodes, groups }: Daos,
 
     /** Chi dimostra di leggere quell'email entra; se è la prima volta, l'account nasce adesso. */
     login(email: string, code: string) {
-      const now = Date.now()
+      const now = clock()
       if (!loginCodes.consume(email, hashCode(email, code), now, MAX_ATTEMPTS)) {
         throw new AppError(401, 'CODE_INVALID', 'Codice sbagliato o scaduto. Ricontrollalo o fattene mandare un altro.')
       }
@@ -68,7 +68,7 @@ export function createAuthService({ users, sessions, loginCodes, groups }: Daos,
     },
 
     authenticate(sessionToken: string): User | null {
-      return sessions.findUser(hashToken(sessionToken), Date.now())
+      return sessions.findUser(hashToken(sessionToken), clock())
     },
 
     updateAvatar(user: User, avatar: AvatarDto): User {
@@ -77,8 +77,8 @@ export function createAuthService({ users, sessions, loginCodes, groups }: Daos,
     },
 
     finishOnboarding(user: User): User {
-      users.markOnboarded(user.id, Date.now())
-      return { ...user, onboardedAt: user.onboardedAt ?? Date.now() }
+      users.markOnboarded(user.id, clock())
+      return { ...user, onboardedAt: user.onboardedAt ?? clock() }
     },
 
     toMeDto: ({ id, email, avatar, onboardedAt }: User): MeDto => ({

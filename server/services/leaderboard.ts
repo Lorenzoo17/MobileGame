@@ -1,6 +1,6 @@
 import { dayPoints } from '../../shared/season.ts'
 import type { Challenge } from '../models/challenge.ts'
-import type { Result, ScoredResult } from '../models/result.ts'
+import type { Result } from '../models/result.ts'
 
 const beats = (a: Result, b: Result) => a.score > b.score || (a.score === b.score && a.tiebreak > b.tiebreak)
 
@@ -13,7 +13,7 @@ export const isClosed = (challenge: Pick<Challenge, 'day' | 'closedAt'>, today: 
  * I pari merito condividono la posizione e non si battono a vicenda.
  * Finché la giornata è aperta i punti possono salire: chi gioca dopo e fa peggio è un amico battuto in più.
  */
-export function rankDay(results: ScoredResult[]) {
+export function rankDay(results: Result[]) {
   return results
     .map((result) => {
       const beaten = results.filter((other) => beats(result, other)).length
@@ -29,7 +29,7 @@ export type Standing = { userId: string; position: number; points: number; daysP
  * Classifica della stagione: la somma dei punti di tutte le giornate.
  * Contano tutti quelli che hanno giocato, più gli eventuali altri passati in playerIds (a zero).
  */
-export function rankSeason(results: ScoredResult[], playerIds: string[] = []) {
+export function rankSeason(results: Result[], playerIds: string[] = []) {
   const pointsByUser = new Map<string, number[]>(playerIds.map((id) => [id, []]))
   for (const played of Map.groupBy(results, (r) => r.day).values()) {
     for (const { result, points } of rankDay(played)) {

@@ -1,14 +1,14 @@
-import type { Daos } from '../dao/index.ts'
-import { transaction, type Database } from '../db/database.ts'
+import type { Context } from '../context.ts'
+import { transaction } from '../db/database.ts'
 import { AppError } from '../lib/errors.ts'
 import { dayIn } from '../lib/season.ts'
 import type { User } from '../models/user.ts'
 import { createClosing } from './closing.ts'
 
 /** Eliminazione dell'account. */
-export function createAccountService(db: Database, daos: Daos) {
-  const { groups, account } = daos
-  const closeIfComplete = createClosing(daos)
+export function createAccountService(ctx: Context) {
+  const { db, daos: { groups, account }, clock } = ctx
+  const closeIfComplete = createClosing(ctx)
 
   return {
     /**
@@ -18,7 +18,7 @@ export function createAccountService(db: Database, daos: Daos) {
     delete(user: User, email: string) {
       if (email !== user.email) throw new AppError(400, 'VALIDATION', 'L’email non corrisponde a quella dell’account.')
       transaction(db, () => {
-        const now = Date.now()
+        const now = clock()
         for (const group of groups.listByMember(user.id)) {
           const others = groups.listMembers(group.id).filter((m) => m.id !== user.id)
           if (others.length === 0) {

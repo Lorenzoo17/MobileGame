@@ -6,9 +6,9 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { AVATAR_COLORS, AVATAR_SHAPES } from '../../shared/avatar.ts'
-import { createDaos } from '../dao/index.ts'
+import { clampAccuracy } from '../../shared/games.ts'
+import { createContext } from '../context.ts'
 import { openDatabase, transaction } from '../db/database.ts'
-import { gameForDay, gameModule } from '../games/registry.ts'
 import { createClosing } from '../services/closing.ts'
 import { addDays, dayIn, seasonOf } from '../lib/season.ts'
 import type { User } from '../models/user.ts'
@@ -20,8 +20,9 @@ const emailOf = (name: string) => `${name.toLowerCase()}@prova.invalid`
 const TIME_ZONE = 'Europe/Rome'
 
 const db = openDatabase(process.env.DATABASE_PATH ?? join(import.meta.dirname, '..', '..', 'data', 'app.db'))
-const { users, groups, results, challenges } = createDaos(db)
-const closeIfComplete = createClosing({ groups, results, challenges })
+const ctx = createContext(db)
+const { users, groups, results, challenges } = ctx.daos
+const closeIfComplete = createClosing(ctx)
 
 const me = users.findByEmail((process.argv[2] ?? '').trim().toLowerCase())
 if (!me) {
@@ -32,15 +33,18 @@ if (!me) {
 /** Gioca una mossa valida a caso, se la persona non ha già giocato. Va bene per qualsiasi gioco. */
 function play(groupId: string, day: string, userId: string) {
   if (results.listBetween(groupId, day, day).some((r) => r.userId === userId)) return
-  const game = gameModule(challenges.find(groupId, day)?.gameId ?? gameForDay(day))
+  const id = challenges.find(groupId, day)?.gameId
+  const game = id ? ctx.games.get(id) : ctx.games.forDay(day)
   const data = game.generate()
   const challenge = challenges.insertOrFind({
     id: randomUUID(), groupId, day, gameId: game.id, rulesVersion: game.rulesVersion,
-    data, bestScore: game.best(data), createdAt: Date.now(), closedAt: null,
+    data, bestScore: game.best?.(data) ?? null, createdAt: Date.now(), closedAt: null,
   })
   const moves = game.sampleMoves(challenge.data)
   const move = moves[randomInt(moves.length)]
-  results.insert({ groupId, userId, day, gameId: game.id, ...game.evaluate(challenge.data, move)!, move, createdAt: Date.now() })
+  const outcome = game.evaluate(challenge.data, move)!
+  const accuracy = clampAccuracy(game.accuracy(challenge.data, outcome, move))
+  results.insert({ groupId, userId, day, gameId: game.id, ...outcome, accuracy, move, createdAt: Date.now() })
 }
 
 function findOrCreateFriend(name: string, index: number): User {

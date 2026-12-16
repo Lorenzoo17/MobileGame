@@ -45,8 +45,7 @@ export function createGroupDao(db: Database) {
        (SELECT count(*) FROM (SELECT 1 FROM results WHERE group_id = :g GROUP BY day HAVING count(*) >= 2)) AS together,
        (SELECT count(*) FROM challenges c WHERE c.group_id = :g AND c.closed_at IS NOT NULL
           AND (SELECT count(*) FROM results r WHERE r.group_id = c.group_id AND r.day = c.day) >= 2) AS full,
-       (SELECT count(*) FROM results r JOIN challenges c ON c.group_id = r.group_id AND c.day = r.day
-          WHERE r.group_id = :g AND c.best_score > 0 AND r.score >= c.best_score) AS perfect,
+       (SELECT count(*) FROM results WHERE group_id = :g AND accuracy = 100) AS perfect,
        (SELECT count(*) FROM season_summaries WHERE group_id = :g) AS seasons,
        (SELECT count(*) FROM results WHERE group_id = :g) AS plays`,
   )

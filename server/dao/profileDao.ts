@@ -1,15 +1,14 @@
-import type { GameId } from '../../shared/games.ts'
 import type { Database } from '../db/database.ts'
 
 /** Un gioco nel profilo: partite, record e quante vinte o perfette. */
-export type GameRecord = { gameId: GameId; plays: number; bestScore: number; bestAccuracy: number; wins: number; perfect: number }
+export type GameRecord = { gameId: string; plays: number; bestScore: number; bestAccuracy: number; wins: number; perfect: number }
 
 /** Una partita recente, con il piazzamento di quel giorno. */
 export type RecentPlay = {
   groupId: string
   groupName: string
   day: string
-  gameId: GameId
+  gameId: string
   score: number
   accuracy: number
   position: number
@@ -35,7 +34,7 @@ const myPlays = (recent: boolean) => `
     ${recent ? 'ORDER BY day DESC, created_at DESC LIMIT :limit' : ''}
   ),
   ranked AS (
-    SELECT r.group_id, r.day, r.user_id, r.game_id, r.score, r.created_at,
+    SELECT r.group_id, r.day, r.user_id, r.game_id, r.score, r.accuracy, r.created_at,
       rank() OVER (PARTITION BY r.group_id, r.day ORDER BY r.score DESC, r.tiebreak DESC) AS position,
       rank() OVER (PARTITION BY r.group_id, r.day ORDER BY r.score, r.tiebreak) - 1 AS beaten,
       count(*) OVER (PARTITION BY r.group_id, r.day) AS players
@@ -43,7 +42,7 @@ const myPlays = (recent: boolean) => `
   ),
   mine AS (
     SELECT k.group_id, g.name AS group_name, k.day, k.game_id, k.score, k.created_at, k.position, k.beaten, k.players,
-      CASE WHEN c.best_score > 0 THEN CAST(round(100.0 * k.score / c.best_score) AS INTEGER) ELSE 0 END AS accuracy,
+      coalesce(k.accuracy, 0) AS accuracy,
       coalesce(c.closed_at IS NOT NULL OR k.day < json_extract(:todays, '$."' || k.group_id || '"'), 0) AS decided
     FROM ranked k
     JOIN groups g ON g.id = k.group_id
@@ -98,7 +97,7 @@ export function createProfileDao(db: Database) {
     listGames(userId: string, todays: Record<string, string>, scoped: boolean): GameRecord[] {
       type Row = { game_id: string; plays: number; best_score: number; best_accuracy: number; wins: number; perfect: number }
       return (games.all({ u: userId, todays: JSON.stringify(todays), scoped: Number(scoped) }) as Row[]).map((r) => ({
-        gameId: r.game_id as GameId,
+        gameId: r.game_id,
         plays: r.plays,
         bestScore: r.best_score,
         bestAccuracy: r.best_accuracy,
@@ -115,7 +114,7 @@ export function createProfileDao(db: Database) {
         groupId: r.group_id,
         groupName: r.group_name,
         day: r.day,
-        gameId: r.game_id as GameId,
+        gameId: r.game_id,
         score: r.score,
         accuracy: r.accuracy,
         position: r.position,

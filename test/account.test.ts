@@ -1,43 +1,28 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { ChallengeDto, ChallengeResultsDto, FriendProfileDto, GroupDto, ProfileDto, TodayDto } from '../shared/api.ts'
-import { allRoutes, checkRoute, type FerryMap } from '../shared/ferry.ts'
+import type { ChallengeResultsDto, FriendProfileDto, GroupDto, ProfileDto } from '../shared/api.ts'
 import { createDaos } from '../server/dao/index.ts'
 import { setup } from './setup.ts'
 
 async function groupOf(...names: string[]) {
   const s = await setup()
-  const people: Awaited<ReturnType<typeof s.user>>[] = []
-  for (const n of names) people.push(await s.user(n))
-  const [owner, ...others] = people
-  const group = await s.newGroup(owner!)
-  for (const p of others) assert.equal((await p.join(group.invite!.code)).status, 200)
-  const base = `/groups/${group.id}`
-  const today = (await owner!.call('GET', `${base}/today`)).body as TodayDto
-  const { data: map } = (await owner!.call('GET', `${base}/challenges/${today.date}`)).body as ChallengeDto<FerryMap>
-  // Dalla rotta migliore alla peggiore: il primo nome della lista vince.
-  const routes = allRoutes(map)
-    .map((route) => ({ route, ...checkRoute(map, route) }))
-    .filter((r) => r.valid)
-    .sort((a, b) => b.passengers - a.passengers)
-  const play = (p: (typeof people)[number], rank: number) =>
-    p.call('POST', `${base}/challenges/${today.date}/results`, { route: routes[Math.min(rank, routes.length - 1)]!.route })
-  return { ...s, people, group, base, day: today.date, play, routes }
+  const g = await s.groupOf(...names)
+  return { ...s, ...g, day: (await g.today()).date }
 }
 
 test('profilo: partite, vittorie a giornata chiusa, record, podi e storico', async () => {
-  const { db, people: [vale, luca, sara], group, play, routes } = await groupOf('vale', 'luca', 'sara')
-  await play(vale!, 0)
-  await play(luca!, routes.length)
+  const { db, people: [vale, luca, sara], group, play } = await groupOf('vale', 'luca', 'sara')
+  await play(vale!, 10)
+  await play(luca!, 4)
   let profile = (await vale!.call('GET', '/me/profile')).body as ProfileDto
   assert.equal(profile.played, 1)
   assert.equal(profile.wins, 0, 'la giornata è ancora aperta')
   assert.equal(profile.history[0]!.decided, false)
 
-  await play(sara!, routes.length) // ora hanno giocato tutti: la sfida si chiude
+  await play(sara!, 4) // ora hanno giocato tutti: la sfida si chiude
   profile = (await vale!.call('GET', '/me/profile')).body as ProfileDto
   assert.deepEqual([profile.played, profile.wins, profile.perfect], [1, 1, 1])
-  assert.deepEqual(profile.games.map((g) => [g.game.id, g.plays, g.bestScore, g.bestAccuracy]), [['traghetto', 1, routes[0]!.passengers, 100]])
+  assert.deepEqual(profile.games.map((g) => [g.game.id, g.plays, g.bestScore, g.bestAccuracy]), [['prova', 1, 10, 100]])
   const [last] = profile.history
   assert.deepEqual([last!.groupName, last!.position, last!.players, last!.decided], ['Calcetto', 1, 3, true])
   assert.equal(last!.points, (await luca!.call('GET', `/groups/${group.id}/challenges/${last!.date}/results`)).body.entries[0].points)
@@ -58,14 +43,11 @@ test('profilo: partite, vittorie a giornata chiusa, record, podi e storico', asy
 test('profilo di un amico: solo i gruppi in comune', async () => {
   const s = await groupOf('vale', 'luca', 'sara')
   const { people: [vale, luca, sara], base, play } = s
-  await play(vale!, 0)
-  await play(luca!, 1)
+  await play(vale!, 10)
+  await play(luca!, 9)
   // luca gioca anche in un gruppo segreto dove vale non c'è.
   const secret = await s.newGroup(luca!, 'Segreto')
-  const today = (await luca!.call('GET', `/groups/${secret.id}/today`)).body as TodayDto
-  const { data: map } = (await luca!.call('GET', `/groups/${secret.id}/challenges/${today.date}`)).body as ChallengeDto<FerryMap>
-  const route = allRoutes(map).find((r) => checkRoute(map, r).valid)!
-  assert.equal((await luca!.call('POST', `/groups/${secret.id}/challenges/${today.date}/results`, { route })).status, 201)
+  assert.equal((await s.submit(luca!, secret.id, { value: 5 })).status, 201)
   assert.equal(((await luca!.call('GET', '/me/profile')).body as ProfileDto).played, 2, 'il proprio profilo li conta tutti')
 
   const res = await vale!.call('GET', `${base}/members/${luca!.me.id}/profile`)
@@ -107,8 +89,8 @@ test('assistenza: l’indirizzo si legge anche senza accesso', async () => {
 test('eliminare l’account: niente più email né accessi, lo storico degli amici resta', async () => {
   const s = await groupOf('vale', 'luca', 'sara')
   const { people: [vale, luca, sara], group, base, day, play } = s
-  await play(vale!, 0)
-  await play(luca!, 1)
+  await play(vale!, 10)
+  await play(luca!, 9)
 
   assert.equal((await vale!.call('DELETE', '/me', { email: 'altra@test.it' })).status, 400)
   assert.equal((await vale!.call('DELETE', '/me', { email: vale!.email }, 'https://altro.it')).status, 403, 'difesa CSRF')

@@ -1,22 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { ChallengeDto, ChallengeResultsDto, GroupDto, TodayDto } from '../shared/api.ts'
-import { allRoutes, checkRoute, type FerryMap } from '../shared/ferry.ts'
+import type { ChallengeResultsDto, GroupDto } from '../shared/api.ts'
 import { setup } from './setup.ts'
 
 async function groupOf(...names: string[]) {
   const s = await setup()
-  const people = []
-  for (const n of names) people.push(await s.user(n))
-  const [owner, ...others] = people
-  const group = await s.newGroup(owner)
-  for (const p of others) assert.equal((await p.join(group.invite!.code)).status, 200)
-  const base = `/groups/${group.id}`
-  const today = (await owner.call('GET', `${base}/today`)).body as TodayDto
-  const { data: map } = (await owner.call('GET', `${base}/challenges/${today.date}`)).body as ChallengeDto<FerryMap>
-  const route = allRoutes(map).find((r) => checkRoute(map, r).valid)!
-  const play = (p: typeof owner) => p.call('POST', `${base}/challenges/${today.date}/results`, { route })
-  return { ...s, owner, others, group, base, day: today.date, play }
+  const g = await s.groupOf(...names)
+  return { ...s, ...g, day: (await g.today()).date }
 }
 
 test('il bancone: nome e colore li cambia solo chi lo gestisce', async () => {
@@ -59,9 +49,9 @@ test('bloccati: li vede solo chi gestisce il bancone, e sbloccati possono rientr
 test('reazioni: ai risultati degli altri, anche prima di giocare, una a testa', async () => {
   const { owner: vale, others: [luca, sara], base, day, play } = await groupOf('vale', 'luca', 'sara')
   const reactions = (to: string) => `${base}/challenges/${day}/reactions/${to}`
-  await play(luca)
+  await play(luca, 6)
   assert.equal((await vale.call('PUT', reactions(luca.me.id), { emoji: '😮' })).status, 204, 'vale non ha ancora giocato')
-  await play(vale)
+  await play(vale, 6)
   assert.equal((await vale.call('PUT', reactions(vale.me.id), { emoji: '👏' })).status, 403, 'non a se stessi')
   assert.equal((await vale.call('PUT', reactions(sara.me.id), { emoji: '👏' })).status, 404, 'sara non ha giocato')
   assert.equal((await vale.call('PUT', reactions(luca.me.id), { emoji: '💩' })).status, 400)

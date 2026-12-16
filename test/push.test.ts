@@ -5,9 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { generateRequestDetails } from 'web-push'
-import type { ChallengeDto, NotificationSettingsDto, TodayDto } from '../shared/api.ts'
-import { allRoutes, checkRoute, type FerryMap } from '../shared/ferry.ts'
-import { createDaos } from '../server/dao/index.ts'
+import type { NotificationSettingsDto } from '../shared/api.ts'
 import { createWebPushSender, loadVapidKeys, type PushDevice, type PushMessage } from '../server/lib/push.ts'
 import { addDays, dayIn, startOfDay } from '../server/lib/season.ts'
 import { createPushScheduler, inQuietHours, REMINDER_MS } from '../server/services/pushScheduler.ts'
@@ -77,7 +75,7 @@ test('preferenze: orari silenziosi e notifiche per gruppo', async () => {
 })
 
 test('le notifiche della giornata: apertura, orari silenziosi, promemoria a chi manca', async () => {
-  const { db, user, newGroup } = await setup()
+  const { ctx, clock, user, newGroup, submit } = await setup({ at: '2026-03-10T12:00:00+01:00' })
   const [vale, luca, sara, ugo] = [await user('vale'), await user('luca'), await user('sara'), await user('ugo')]
   const group = await newGroup(vale)
   for (const p of [luca, sara, ugo]) await p.join(group.invite!.code)
@@ -87,12 +85,12 @@ test('le notifiche della giornata: apertura, orari silenziosi, promemoria a chi 
   await vale.call('PATCH', '/notifications', { quiet: null })
 
   const sent: { to: string; message: PushMessage; urgency: string }[] = []
-  const scheduler = createPushScheduler(createDaos(db), async (d: PushDevice, message, options) => {
+  const scheduler = createPushScheduler(ctx, async (d: PushDevice, message, options) => {
     sent.push({ to: d.endpoint.split('/').at(-1)!, message, urgency: options.urgency })
     return 'sent'
   })
   const tz = 'Europe/Rome'
-  const day = dayIn(tz, Date.now())
+  const day = dayIn(tz, clock.now())
   const opensAt = startOfDay(day, tz)
   const closesAt = startOfDay(addDays(day, 1), tz)
   const round = async (at: number) => {
@@ -104,15 +102,12 @@ test('le notifiche della giornata: apertura, orari silenziosi, promemoria a chi 
   assert.deepEqual(await round(opensAt + 60_000), ['vale'], 'a mezzanotte luca dorme (22–8)')
   assert.equal(sent[0]!.message.title, 'Calcetto')
   assert.equal(sent[0]!.message.url, `/gruppi/${group.id}`)
-  assert.match(sent[0]!.message.body, /la sfida di oggi è aperta/)
+  assert.equal(sent[0]!.message.body, 'Gioco di prova: la sfida di oggi è aperta.', 'con il nome del gioco del giorno')
   assert.deepEqual(await round(opensAt + 120_000), [], 'una volta sola')
   assert.deepEqual(await round(opensAt + 9 * 3_600_000), ['luca'], 'luca appena finiti gli orari silenziosi')
 
   // Luca gioca: il promemoria arriva solo a vale.
-  const today = (await luca.call('GET', `/groups/${group.id}/today`)).body as TodayDto
-  const { data: map } = (await luca.call('GET', `/groups/${group.id}/challenges/${today.date}`)).body as ChallengeDto<FerryMap>
-  const route = allRoutes(map).find((r) => checkRoute(map, r).valid)!
-  assert.equal((await luca.call('POST', `/groups/${group.id}/challenges/${today.date}/results`, { route })).status, 201)
+  assert.equal((await submit(luca, group.id, { value: 5 })).status, 201)
 
   assert.deepEqual(await round(closesAt - REMINDER_MS - 60_000), [], 'troppo presto')
   assert.deepEqual(await round(closesAt - REMINDER_MS + 60_000), ['vale'])
@@ -127,7 +122,7 @@ test('le notifiche della giornata: apertura, orari silenziosi, promemoria a chi 
 })
 
 test('i telefoni non più iscritti si dimenticano; ognuno toglie solo i suoi', async () => {
-  const { db, user, newGroup } = await setup()
+  const { ctx, user, newGroup } = await setup()
   const vale = await user('vale')
   const luca = await user('luca')
   await newGroup(vale)
@@ -135,12 +130,12 @@ test('i telefoni non più iscritti si dimenticano; ognuno toglie solo i suoi', a
   const [vecchio, nuovo] = [device('vecchio'), device('nuovo')]
   await vale.call('PUT', '/notifications/devices', vecchio)
   await vale.call('PUT', '/notifications/devices', nuovo)
-  const daos = createDaos(db)
+  const { daos } = ctx
 
   await luca.call('DELETE', '/notifications/devices', { endpoint: nuovo.endpoint })
   assert.equal(daos.push.listDevices(vale.me.id).length, 2, 'luca non può togliere i telefoni di vale')
 
-  const scheduler = createPushScheduler(daos, async (d) => (d.endpoint === vecchio.endpoint ? 'gone' : 'sent'))
+  const scheduler = createPushScheduler(ctx, async (d) => (d.endpoint === vecchio.endpoint ? 'gone' : 'sent'))
   const day = dayIn('Europe/Rome', Date.now())
   assert.equal(await scheduler.tick(startOfDay(day, 'Europe/Rome') + 10 * 3_600_000), 1)
   assert.deepEqual(daos.push.listDevices(vale.me.id).map((d) => d.endpoint), [nuovo.endpoint])

@@ -61,8 +61,11 @@ const Letter = () => (
 
 const SCENES: Record<GameId, () => ReactNode> = { traghetto: Ferry, asta: Coins, posta: Letter }
 
-export default function GameScene({ game }: { game: GameId }) {
-  const Scene = SCENES[game]
+/** Un gioco senza scena sua (uno nuovo, che l'app non conosce ancora) usa quella del Traghetto. */
+const isKnown = (id: string): id is GameId => Object.hasOwn(SCENES, id)
+
+export default function GameScene({ game }: { game: string }) {
+  const Scene = isKnown(game) ? SCENES[game] : Ferry
   return (
     <Canvas flat dpr={[1, 2]} frameloop={reducedMotion ? 'demand' : 'always'} camera={{ position: [0, 2.8, 6.4], fov: 37 }}>
       <ambientLight intensity={1.5} />

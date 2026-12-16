@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { ferryGame } from '../server/games/ferry.ts'
 import { generateFerryMap, isInteresting } from '../server/games/ferryGenerator.ts'
+import type { ChallengeDto, ChallengeResultsDto } from '../shared/api.ts'
 import { allRoutes, bestScore, checkRoute, PRACTICE_MAP, tapStop, type FerryMap } from '../shared/ferry.ts'
+import { accuracyOf } from '../shared/games.ts'
+import { setup } from './setup.ts'
 
 /** La mappa esatta di pagina 7 del PDF. */
 const PDF_MAP: FerryMap = {
@@ -49,4 +53,32 @@ test('300 mappe generate: tutte giocabili e interessanti', () => {
   }
   const average = (performance.now() - start) / 300
   assert.ok(average < 50, `troppo lento: ${average} ms a mappa`)
+})
+
+test('in gara: il server ricalcola passeggeri, carburante e precisione dalla rotta', async () => {
+  const s = await setup({ games: [ferryGame] })
+  const { people: [vale, luca], base, today } = await s.groupOf('vale', 'luca', 'sara')
+  const { date } = await today()
+  const map = ((await vale!.call('GET', `${base}/challenges/${date}`)).body as ChallengeDto<FerryMap>).data
+  const checked = allRoutes(map).map((route) => ({ route, ...checkRoute(map, route) }))
+  const valid = checked.filter((r) => r.valid).sort((a, b) => b.passengers - a.passengers)
+  const [best, worst, tooFar] = [valid[0]!, valid.at(-1)!, checked.find((r) => !r.valid)!]
+  const results = `${base}/challenges/${date}/results`
+
+  assert.equal((await vale!.call('POST', results, { route: tooFar.route })).body.error.code, 'INVALID_MOVE', 'carburante finito')
+  assert.equal((await vale!.call('POST', results, { route: ['porto', 'boa'] })).status, 422, 'salto')
+  assert.equal((await vale!.call('POST', results, { route: best.route, passengers: 99 })).status, 400, 'passeggeri inventati')
+
+  await vale!.call('POST', results, { route: best.route })
+  await luca!.call('POST', results, { route: worst.route })
+  const seen = (await vale!.call('GET', results)).body as ChallengeResultsDto
+  assert.equal(seen.game.id, 'traghetto')
+  assert.equal(seen.bestScore, bestScore(map))
+  assert.deepEqual(
+    seen.entries.map((e) => [e.player.name, e.score, e.tiebreak, e.accuracy]),
+    [
+      ['vale', best.passengers, map.fuel - best.fuelUsed, 100],
+      ['luca', worst.passengers, map.fuel - worst.fuelUsed, accuracyOf(worst.passengers, best.passengers)],
+    ],
+  )
 })

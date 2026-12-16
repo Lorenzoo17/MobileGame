@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { emailSchema } from '../shared/api.ts'
 import { buildApp } from './app.ts'
 import { openDatabase } from './db/database.ts'
-import { createDaos } from './dao/index.ts'
+import { createContext } from './context.ts'
 import { consoleMailer, createSmtpMailer } from './lib/mailer.ts'
 import { createWebPushSender, loadVapidKeys } from './lib/push.ts'
 import { createPushScheduler, TICK_MS } from './services/pushScheduler.ts'
@@ -43,8 +43,8 @@ const app = await buildApp({
 })
 
 // Le notifiche della sfida del giorno: un controllo al minuto.
-const daos = createDaos(db)
-const scheduler = createPushScheduler(daos, createWebPushSender(vapid))
+const ctx = createContext(db)
+const scheduler = createPushScheduler(ctx, createWebPushSender(vapid))
 const pushTick = () =>
   scheduler.tick().then(
     (sent) => sent > 0 && app.log.info({ sent }, 'notifiche mandate'),
@@ -54,7 +54,7 @@ const pushTimer = setInterval(pushTick, TICK_MS)
 void pushTick()
 
 // Le stagioni finite si salvano anche se nessuno apre il gruppo: un controllo all'avvio e poi ogni ora.
-const archive = createSeasonArchive(db, daos)
+const archive = createSeasonArchive(ctx)
 const archiveTick = () => {
   try {
     const closed = archive.closeAllPending()

@@ -1,10 +1,9 @@
 import type { GroupNotificationsInput, NotificationSettingsDto, PushDeviceInput, QuietHours } from '../../shared/api.ts'
-import type { Daos } from '../dao/index.ts'
+import type { Context } from '../context.ts'
 import { notFound } from '../lib/errors.ts'
 
 /** Telefoni iscritti, orari silenziosi e preferenze per gruppo. */
-export function createNotificationService(daos: Daos, publicKey: string | null) {
-  const { push } = daos
+export function createNotificationService({ daos: { push }, clock }: Context, publicKey: string | null) {
 
   const settings = (userId: string): NotificationSettingsDto => ({
     publicKey,
@@ -24,7 +23,7 @@ export function createNotificationService(daos: Daos, publicKey: string | null) 
     },
     addDevice(userId: string, { endpoint, keys, timeZone }: PushDeviceInput) {
       if (!publicKey) throw notFound('Le notifiche non sono attive su questo server.')
-      push.saveDevice(userId, { endpoint, p256dh: keys.p256dh, auth: keys.auth }, Date.now())
+      push.saveDevice(userId, { endpoint, p256dh: keys.p256dh, auth: keys.auth }, clock())
       push.setTimeZone(userId, timeZone)
     },
     removeDevice(userId: string, endpoint: string) {

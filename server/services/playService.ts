@@ -9,35 +9,35 @@ import type {
   StandingDto,
   TodayDto,
 } from '../../shared/api.ts'
-import { GAMES } from '../../shared/games.ts'
+import { clampAccuracy } from '../../shared/games.ts'
 import { multiplierOf, seasonDates, seasonIdOf, weekOf } from '../../shared/season.ts'
-import type { Daos } from '../dao/index.ts'
-import { transaction, type Database } from '../db/database.ts'
-import { gameForDay, gameModule } from '../games/registry.ts'
+import type { Context } from '../context.ts'
+import { transaction } from '../db/database.ts'
 import { AppError, notFound } from '../lib/errors.ts'
 import { addDays, dayIn, seasonOf, startOfDay } from '../lib/season.ts'
 import type { Challenge } from '../models/challenge.ts'
 import type { Group, Member } from '../models/group.ts'
-import type { ScoredResult } from '../models/result.ts'
+import type { Result } from '../models/result.ts'
 import { createClosing } from './closing.ts'
 import { isClosed, rankDay, rankSeason } from './leaderboard.ts'
 import { createMembership } from './membership.ts'
 import { createSeasonArchive } from './seasonArchive.ts'
 
-export function createPlayService(db: Database, daos: Daos) {
+export function createPlayService(ctx: Context) {
+  const { db, daos, games, clock } = ctx
   const { groups, results, challenges, social } = daos
   const { requireMember } = createMembership(daos)
-  const { scoredBetween, finalSeason, finalSummary, closePending } = createSeasonArchive(db, daos)
-  const closeIfComplete = createClosing(daos)
+  const { finalSeason, finalSummary, closePending } = createSeasonArchive(ctx)
+  const closeIfComplete = createClosing(ctx)
 
-  const todayOf = (group: Group) => dayIn(group.timeZone, Date.now())
+  const todayOf = (group: Group) => dayIn(group.timeZone, clock())
 
   /** La prima persona che apre la giornata fa nascere la sfida; da lì in poi è la stessa per tutti. */
   const challengeOn = (group: Group, day: string): Challenge => {
     const existing = challenges.find(group.id, day)
     if (existing) return existing
     if (day !== todayOf(group)) throw notFound('Non c’è nessuna sfida in questo giorno.')
-    const game = gameModule(gameForDay(day))
+    const game = games.forDay(day)
     const data = game.generate()
     return challenges.insertOrFind({
       id: randomUUID(),
@@ -46,8 +46,8 @@ export function createPlayService(db: Database, daos: Daos) {
       gameId: game.id,
       rulesVersion: game.rulesVersion,
       data,
-      bestScore: game.best(data) as number,
-      createdAt: Date.now(),
+      bestScore: game.best?.(data) ?? null,
+      createdAt: clock(),
       closedAt: null,
     })
   }
@@ -64,7 +64,7 @@ export function createPlayService(db: Database, daos: Daos) {
       return startDate <= day && day <= endDate
     }) ?? null
 
-  const calendarOf = (played: ScoredResult[], userId: string) =>
+  const calendarOf = (played: Result[], userId: string) =>
     [...Map.groupBy(played, (r) => r.day)]
       .map(([date, list]) => ({ date, players: list.length, mine: list.some((r) => r.userId === userId) }))
       .sort((a, b) => a.date.localeCompare(b.date))
@@ -76,12 +76,12 @@ export function createPlayService(db: Database, daos: Daos) {
       // Di solito le ha già salvate il server da solo; qui si ricontrolla il gruppo, per sicurezza.
       closePending(group)
       const challenge = challengeOn(group, date)
-      const ranked = rankDay(scoredBetween(groupId, date, date))
+      const ranked = rankDay(results.listBetween(groupId, date, date))
       const mine = ranked.find((r) => r.result.userId === userId)
       return {
         date,
         challengeId: challenge.id,
-        game: GAMES[challenge.gameId],
+        game: games.get(challenge.gameId).info,
         memberIds: groups.listMembers(groupId).map((m) => m.id),
         playedIds: ranked.map((r) => r.result.userId),
         closed: isClosed(challenge, date),
@@ -94,7 +94,7 @@ export function createPlayService(db: Database, daos: Daos) {
 
     challenge(groupId: string, userId: string, day: string): ChallengeDto {
       const { id, gameId, rulesVersion, data } = challengeOn(requireMember(groupId, userId), day)
-      return { id, date: day, game: GAMES[gameId], rulesVersion, data }
+      return { id, date: day, game: games.get(gameId).info, rulesVersion, data }
     },
 
     /** Un solo invio a testa. Dal telefono arriva la mossa, mai il punteggio: quello lo calcola il server. */
@@ -112,11 +112,12 @@ export function createPlayService(db: Database, daos: Daos) {
         if (challenge.closedAt !== null) {
           throw new AppError(409, 'CHALLENGE_CLOSED', 'Oggi hanno già giocato tutti prima del tuo arrivo: giochi da domani.')
         }
-        const game = gameModule(challenge.gameId)
+        const game = games.get(challenge.gameId)
         const move: unknown = game.moveSchema.parse(body)
         const outcome = game.evaluate(challenge.data, move)
         if (!outcome) throw new AppError(422, 'INVALID_MOVE', game.invalidMoveMessage)
-        results.insert({ groupId, userId, day, gameId: game.id, ...outcome, move, createdAt: Date.now() })
+        const accuracy = clampAccuracy(game.accuracy(challenge.data, outcome, move))
+        results.insert({ groupId, userId, day, gameId: game.id, ...outcome, accuracy, move, createdAt: clock() })
         closeIfComplete(groupId, day)
       })
       return this.results(groupId, userId, day)
@@ -127,7 +128,7 @@ export function createPlayService(db: Database, daos: Daos) {
       const group = requireMember(groupId, userId)
       const today = todayOf(group)
       const challenge = challengeOn(group, day)
-      const played = scoredBetween(groupId, day, day)
+      const played = results.listBetween(groupId, day, day)
       const playedIds = played.map((r) => r.userId)
       const closed = isClosed(challenge, today)
       // I punteggi si vedono sempre; le mosse degli altri solo dopo aver giocato, o sarebbero la soluzione.
@@ -138,13 +139,13 @@ export function createPlayService(db: Database, daos: Daos) {
       return {
         id: challenge.id,
         date: day,
-        game: GAMES[challenge.gameId],
+        game: games.get(challenge.gameId).info,
         rulesVersion: challenge.rulesVersion,
         data: challenge.data,
         closed,
         season: seasonWith(day, today),
         multiplier: multiplierOf(day),
-        bestScore: gameModule(challenge.gameId).best(challenge.data),
+        bestScore: challenge.bestScore,
         entries: rankDay(played).flatMap(({ result, position, beaten, points }) => {
           const player = people.get(result.userId)
           const { score, tiebreak, accuracy, move } = result
@@ -162,7 +163,7 @@ export function createPlayService(db: Database, daos: Daos) {
       const group = requireMember(groupId, userId)
       const today = todayOf(group)
       const season = seasonOf(today, choice)
-      const played = scoredBetween(group.id, season.startDate, season.endDate)
+      const played = results.listBetween(group.id, season.startDate, season.endDate)
       const challengesPlayed = new Set(played.map((r) => r.day)).size
 
       const days = calendarOf(played, userId)

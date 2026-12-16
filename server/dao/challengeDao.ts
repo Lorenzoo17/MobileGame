@@ -1,4 +1,3 @@
-import type { GameId } from '../../shared/games.ts'
 import type { Database } from '../db/database.ts'
 import type { Challenge } from '../models/challenge.ts'
 
@@ -18,7 +17,7 @@ const rowToChallenge = (row: ChallengeRow): Challenge => ({
   id: row.id,
   groupId: row.group_id,
   day: row.day,
-  gameId: row.game_id as GameId,
+  gameId: row.game_id,
   rulesVersion: row.rules_version,
   data: JSON.parse(row.data),
   bestScore: row.best_score,

@@ -5,8 +5,9 @@ import fastifyStatic from '@fastify/static'
 import Fastify, { type FastifyError } from 'fastify'
 import { ZodError } from 'zod'
 import type { ApiErrorCode, ApiErrorDto, SupportDto } from '../shared/api.ts'
-import { createDaos } from './dao/index.ts'
+import { createContext, type Clock } from './context.ts'
 import type { Database } from './db/database.ts'
+import type { GameRegistry } from './games/registry.ts'
 import { AppError, forbidden } from './lib/errors.ts'
 import type { Mailer } from './lib/mailer.ts'
 import { createCookies, createRequireUser } from './lib/session.ts'
@@ -21,11 +22,16 @@ import { createAuthService } from './services/authService.ts'
 import { createGroupService } from './services/groupService.ts'
 import { createNotificationService } from './services/notificationService.ts'
 import { createPlayService } from './services/playService.ts'
-import { createProfileService, fillMissingBestScores } from './services/profileService.ts'
+import { fillMissing } from './services/backfill.ts'
+import { createProfileService } from './services/profileService.ts'
 import { createSocialService } from './services/socialService.ts'
 
 type Options = {
   db: Database
+  /** I giochi che escono: di solito quelli pronti, con la rotazione settimanale. Nei test, a scelta. */
+  games?: GameRegistry
+  /** L'ora attuale: di solito Date.now. Nei test, una data a scelta. */
+  clock?: Clock
   mailer: Mailer
   production?: boolean
   trustProxy?: boolean
@@ -40,17 +46,18 @@ type Options = {
 
 const errorBody = (code: ApiErrorCode, message: string): ApiErrorDto => ({ error: { code, message } })
 
-export async function buildApp({ db, mailer, production = false, trustProxy = false, staticDir, logger = false, vapidPublicKey, supportEmail }: Options) {
+export async function buildApp(options: Options) {
+  const { db, mailer, production = false, trustProxy = false, staticDir, logger = false, vapidPublicKey, supportEmail } = options
   const app = Fastify({ logger, trustProxy, bodyLimit: 10_000 })
-  const daos = createDaos(db)
-  fillMissingBestScores(db, daos)
-  const auth = createAuthService(daos, mailer)
-  const groups = createGroupService(db, daos)
-  const play = createPlayService(db, daos)
-  const social = createSocialService(daos)
-  const profile = createProfileService(daos)
-  const account = createAccountService(db, daos)
-  const notifications = createNotificationService(daos, vapidPublicKey ?? null)
+  const ctx = createContext(db, options)
+  fillMissing(ctx)
+  const auth = createAuthService(ctx, mailer)
+  const groups = createGroupService(ctx)
+  const play = createPlayService(ctx)
+  const social = createSocialService(ctx)
+  const profile = createProfileService(ctx)
+  const account = createAccountService(ctx)
+  const notifications = createNotificationService(ctx, vapidPublicKey ?? null)
   const cookies = createCookies(production)
 
   app.removeContentTypeParser('text/plain') // accettiamo solo JSON

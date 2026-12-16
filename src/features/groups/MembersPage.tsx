@@ -71,7 +71,7 @@ export function MembersPage() {
         {!isOwner && !isFull && <p>Per far entrare altri amici, chiedi a {ownerName}.</p>}
       </section>
 
-      <StallGoals group={group} canManage={isOwner} />
+      <StallGoals group={group} />
 
       <div className={styles.leave}>
         {isOwner && (

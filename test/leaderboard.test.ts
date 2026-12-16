@@ -1,20 +1,25 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { addDays, dayIn, seasonOf, startOfDay, weekdayOf } from '../server/lib/season.ts'
-import type { ScoredResult } from '../server/models/result.ts'
+import type { Result } from '../server/models/result.ts'
 import { rankDay, rankSeason } from '../server/services/leaderboard.ts'
-import { accuracyOf } from '../shared/games.ts'
+import { accuracyOf, accuracyOfLeast, clampAccuracy } from '../shared/games.ts'
 import { dayPoints, seasonDates, weekOf } from '../shared/season.ts'
 
-const result = (day: string, userId: string, score: number, tiebreak = 0): ScoredResult => ({
-  groupId: 'g', userId, day, gameId: 'traghetto', score, tiebreak, move: null, createdAt: 0, accuracy: accuracyOf(score, 10),
+const result = (day: string, userId: string, score: number, tiebreak = 0): Result => ({
+  groupId: 'g', userId, day, gameId: 'prova', score, tiebreak, move: null, createdAt: 0, accuracy: accuracyOf(score, 10),
 })
-const points = (results: ScoredResult[], members: string[] = []) =>
+const points = (results: Result[], members: string[] = []) =>
   Object.fromEntries(rankSeason(results, members).standings.map((s) => [s.userId, [s.position, s.points]]))
 
-test('precisione: 100 solo per il risultato perfetto', () => {
+test('precisione: le regole pronte danno 100 solo per il risultato perfetto', () => {
   assert.deepEqual([18, 17, 9, 0].map((score) => accuracyOf(score, 18)), [100, 94, 50, 0])
   assert.equal(accuracyOf(0, 0), 0)
+  assert.equal(accuracyOf(249, 250), 99, 'quasi perfetto non è perfetto')
+  // Meno è meglio: tempo, mosse, errori.
+  assert.deepEqual([5, 6, 8, 12].map((moves) => accuracyOfLeast(moves, 6)), [100, 100, 75, 50])
+  assert.equal(accuracyOfLeast(601, 600), 99)
+  assert.deepEqual([NaN, Infinity, -3, 49.5, 140].map(clampAccuracy), [0, 0, 0, 50, 100])
 })
 
 test('i punti dipendono dagli amici battuti: 10 per aver giocato, 10 per ogni battuto', () => {

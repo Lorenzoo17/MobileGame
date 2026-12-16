@@ -1,20 +1,24 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { accuracyOf } from '../shared/games.ts'
-import { dayPoints } from '../shared/season.ts'
-import { createDaos } from '../server/dao/index.ts'
+import { createContext } from '../server/context.ts'
 import { openDatabase } from '../server/db/database.ts'
-import { gameModule } from '../server/games/registry.ts'
+import { createGameRegistry } from '../server/games/registry.ts'
 import { addDays } from '../server/lib/season.ts'
+import { fillMissing } from '../server/services/backfill.ts'
 import { rankDay } from '../server/services/leaderboard.ts'
-import { createProfileService, fillMissingBestScores } from '../server/services/profileService.ts'
+import { createProfileService } from '../server/services/profileService.ts'
+import { dayPoints } from '../shared/season.ts'
+import { TEST_MAX, testGame } from './testGame.ts'
 
-/** Un gruppo di 5 con tante giornate a caso, pareggi compresi; "io" gioca quasi sempre. */
+/**
+ * Un gruppo di 5 con tante giornate a caso del gioco di prova, pareggi compresi; "io" gioca quasi sempre.
+ * Come le partite giocate prima delle migrazioni 010 e 013: senza massimo né precisione salvati.
+ */
 function history(days: number) {
   const db = openDatabase(':memory:')
-  const daos = createDaos(db)
-  const game = gameModule('traghetto')
+  const ctx = createContext(db, { games: createGameRegistry([testGame]) })
+  const { daos } = ctx
   const people = Array.from({ length: 5 }, (_, i) => ({ id: randomUUID(), email: `p${i}@test.it` }))
   for (const p of people) {
     daos.users.insert({ id: p.id, email: p.email, avatar: { shape: 'goccia', color: 'rosa' }, createdAt: 0, onboardedAt: null })
@@ -22,33 +26,39 @@ function history(days: number) {
   const groupId = randomUUID()
   daos.groups.insert({ id: groupId, name: 'Prova', color: 'viola', timeZone: 'Europe/Rome', ownerId: people[0]!.id, createdAt: 0, decoration: null })
   people.forEach((p, i) => daos.groups.addMember(groupId, p.id, `p${i}`, 0))
-  const data = game.generate()
-  const best = game.best(data)
   const first = '2016-01-01'
+  let plays = 0
   for (let d = 0; d < days; d++) {
     const day = addDays(first, d)
-    // Il massimo non salvato: lo deve rimettere fillMissingBestScores.
-    daos.challenges.insertOrFind({ id: randomUUID(), groupId, day, gameId: 'traghetto', rulesVersion: 1, data, bestScore: null, createdAt: 0, closedAt: null })
+    daos.challenges.insertOrFind({ id: randomUUID(), groupId, day, gameId: 'prova', rulesVersion: 1, data: testGame.generate(), bestScore: null, createdAt: 0, closedAt: null })
     for (const p of people) {
       if (p !== people[0] && Math.random() < 0.3) continue
-      const score = Math.floor(Math.random() * (best + 1))
-      daos.results.insert({ groupId, userId: p.id, day, gameId: 'traghetto', score, tiebreak: Math.floor(Math.random() * 2), move: null, createdAt: d })
+      const value = Math.floor(Math.random() * (TEST_MAX + 1))
+      daos.results.insert({ groupId, userId: p.id, day, gameId: 'prova', score: value, tiebreak: Math.floor(Math.random() * 2), accuracy: 0, move: { value }, createdAt: d })
+      plays++
     }
   }
-  return { db, daos, me: people[0]!.id, groupId, first, best }
+  db.exec('UPDATE results SET accuracy = NULL')
+  return { ctx, daos, me: people[0]!.id, groupId, first, days, plays }
 }
 
-test('profilo: piazzamenti e precisioni del database uguali a quelli della classifica', () => {
-  const { db, daos, me, groupId, first, best } = history(120)
-  assert.equal(fillMissingBestScores(db, daos), 120)
-  assert.equal(fillMissingBestScores(db, daos), 0, 'una volta sola')
+test('all’avvio le partite vecchie ricevono massimo e precisione dal loro gioco', () => {
+  const { ctx, daos, groupId, first, days, plays } = history(20)
+  assert.equal(fillMissing(ctx), days + plays)
+  assert.equal(fillMissing(ctx), 0, 'una volta sola')
+  assert.ok(daos.challenges.listBetween(groupId, first, addDays(first, days)).every((c) => c.bestScore === TEST_MAX))
+  for (const r of daos.results.listBetween(groupId, first, addDays(first, days))) assert.equal(r.accuracy, r.score * 10)
+})
 
-  const profile = createProfileService(daos).get(me)
+test('profilo: piazzamenti e precisioni del database uguali a quelli della classifica', () => {
+  const { ctx, daos, me, groupId, first } = history(120)
+  fillMissing(ctx)
+  const profile = createProfileService(ctx).get(me)
   const all = daos.results.listBetween(groupId, first, addDays(first, 119))
   let wins = 0
   let perfect = 0
   for (const day of new Set(all.map((r) => r.day))) {
-    const ranked = rankDay(all.filter((r) => r.day === day).map((r) => ({ ...r, accuracy: accuracyOf(r.score, best) })))
+    const ranked = rankDay(all.filter((r) => r.day === day))
     const mine = ranked.find((r) => r.result.userId === me)!
     if (mine.position === 1 && ranked.length > 1) wins++
     if (mine.result.accuracy === 100) perfect++
@@ -67,9 +77,9 @@ test('profilo: piazzamenti e precisioni del database uguali a quelli della class
 })
 
 test('profilo: dieci anni di partite si aprono in fretta', () => {
-  const { db, daos, me } = history(3650)
-  fillMissingBestScores(db, daos)
-  const service = createProfileService(daos)
+  const { ctx, me } = history(3650)
+  fillMissing(ctx)
+  const service = createProfileService(ctx)
   service.get(me)
   const start = performance.now()
   const profile = service.get(me)
