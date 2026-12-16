@@ -179,7 +179,9 @@ export function createRounds(ctx: Context, challengeOn: (group: Group, day: stri
         if (i === null) return stateOf(challenge, userId)
         const { game, rounds, limits } = timed(challenge)
         const move: unknown = rounds.roundSchema.parse(moveBody.parse(body).move)
-        if (move !== null && !rounds.acceptRound(challenge.data, i, move)) {
+        // Quanto è passato dall'inizio del turno, per i giochi di riflessi: un tocco non può venire dal futuro.
+        const elapsedMs = clock() - a.rounds[i]!.startedAt
+        if (move !== null && !rounds.acceptRound(challenge.data, i, move, elapsedMs)) {
           throw new AppError(422, 'INVALID_MOVE', game.invalidMoveMessage)
         }
         a.rounds[i] = { ...a.rounds[i]!, done: true, move }

@@ -40,7 +40,7 @@ for (const game of READY_GAMES) {
           assert.deepEqual(rounds.assemble(parts), sample, 'assemble(split(mossa)) = mossa')
           parts.forEach((part, round) => {
             const parsed = rounds.roundSchema.parse(roundTrip(part))
-            assert.ok(parsed === null || rounds.acceptRound(data, round, parsed), `turno ${round} rifiutato`)
+            assert.ok(parsed === null || rounds.acceptRound(data, round, parsed, limits[round]!), `turno ${round} rifiutato`)
           })
         }
         assert.ok(rounds.roundSchema.safeParse(null).success, 'il tempo finito senza mossa si accetta sempre')

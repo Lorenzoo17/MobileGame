@@ -1,6 +1,10 @@
 import type { GameId } from '../../../../shared/games.ts'
 import { ferryClient } from '../ferry/ferryClient.tsx'
 import { lightsClient } from '../lights/lightsClient.tsx'
+import { towerClient } from '../tower/towerClient.tsx'
+import { cupsClient } from '../cups/cupsClient.tsx'
+import { suitcaseClient } from '../suitcase/suitcaseClient.tsx'
+import { rollerClient } from '../roller/rollerClient.tsx'
 import { sliceClient } from '../slice/sliceClient.tsx'
 import type { ClientGame } from './types.ts'
 
@@ -8,7 +12,15 @@ import type { ClientGame } from './types.ts'
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyClientGame = ClientGame<any, any, any, any>
 
-const CLIENT_GAMES: Partial<Record<GameId, AnyClientGame>> = { traghetto: ferryClient, fetta: sliceClient, luci: lightsClient }
+const CLIENT_GAMES: Partial<Record<GameId, AnyClientGame>> = {
+  traghetto: ferryClient,
+  fetta: sliceClient,
+  luci: lightsClient,
+  torre: towerClient,
+  cilindri: cupsClient,
+  valigia: suitcaseClient,
+  rullo: rollerClient,
+}
 
 /** Il punteggio a parole; chi ha abbandonato una partita a tempo ha perso la sfida. */
 export const scoreText = (gameId: string, score: number, forfeit = false) =>

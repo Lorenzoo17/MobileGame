@@ -1,0 +1,81 @@
+/* La scheda con il risultato di un turno e i riquadri del confronto: uguali per tutti i giochi. */
+.result {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.title {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.big {
+  font-size: 2rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.soft {
+  color: var(--soft);
+  font-weight: 700;
+}
+
+.hint {
+  min-height: 1.4em;
+  font-size: 1.05rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.section {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.section h3 {
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.sections {
+  display: grid;
+  gap: 12px;
+}
+
+.guide {
+  margin: 4px 0 0;
+}
+
+.guideSteps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.guideSteps li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.guideSteps svg {
+  border-radius: 16px;
+}
+
+.guideIcon {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 16px;
+  background: #e2ece9;
+  color: #0a7570;
+}

@@ -1,0 +1,88 @@
+.game {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.steps {
+  display: grid;
+  gap: 6px;
+}
+
+.steps li {
+  display: grid;
+  align-content: center;
+  min-height: 48px;
+  padding: 4px 6px;
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--soft);
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.steps .now {
+  background: var(--accent);
+  color: var(--on-action);
+}
+
+.steps .done {
+  color: var(--text);
+}
+
+.stepDetail {
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.lost {
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  font-size: 1.1rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.score {
+  display: grid;
+  justify-items: end;
+  line-height: 1;
+}
+
+.unit {
+  color: var(--soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.lostScore {
+  color: #e5484d;
+  font-size: 1.2rem;
+  font-weight: 900;
+}
+
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-left: 2px;
+  min-width: 0;
+  font-weight: 800;
+}
+
+.who i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px #1d1445;
+}
+
+.who span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -28,7 +28,10 @@ const Ferry = () => (
     <Floating>
       <Boat />
     </Floating>
-    <mesh position={[0, -0.4, 0]}><cylinderGeometry args={[2.1, 1.9, 0.5, 40]} /><Paint color="#35b8f2" /></mesh>
+    <mesh position={[0, -0.4, 0]}>
+      <cylinderGeometry args={[2.1, 1.9, 0.5, 40]} />
+      <Paint color="#35b8f2" />
+    </mesh>
   </>
 )
 
@@ -36,16 +39,28 @@ const Ferry = () => (
 const Cake = () => (
   <Floating>
     <group rotation={[0.45, 0, 0]}>
-      <mesh position={[0, -0.55, 0]}><cylinderGeometry args={[1.95, 1.95, 0.12, 40]} /><Paint color="#ffffff" /></mesh>
-      <mesh position={[0, -0.15, 0]}><cylinderGeometry args={[1.5, 1.5, 0.7, 40]} /><Paint color="#f2bd6d" /></mesh>
-      <mesh position={[0, 0.24, 0]}><cylinderGeometry args={[1.42, 1.5, 0.14, 40]} /><Paint color="#ffb3d4" /></mesh>
+      <mesh position={[0, -0.55, 0]}>
+        <cylinderGeometry args={[1.95, 1.95, 0.12, 40]} />
+        <Paint color="#ffffff" />
+      </mesh>
+      <mesh position={[0, -0.15, 0]}>
+        <cylinderGeometry args={[1.5, 1.5, 0.7, 40]} />
+        <Paint color="#f2bd6d" />
+      </mesh>
+      <mesh position={[0, 0.24, 0]}>
+        <cylinderGeometry args={[1.42, 1.5, 0.14, 40]} />
+        <Paint color="#ffb3d4" />
+      </mesh>
       {[0, 1, 2, 3, 4].map((i) => (
         <mesh key={i} position={[Math.cos((i * 2 * Math.PI) / 5) * 0.95, 0.42, Math.sin((i * 2 * Math.PI) / 5) * 0.95]}>
           <sphereGeometry args={[0.2, 10, 8]} />
           <Paint color="#e5484d" />
         </mesh>
       ))}
-      <mesh position={[0, 0.48, 0]} rotation={[0, 0.4, 0]}><octahedronGeometry args={[0.32]} /><Paint color="#ffd43b" /></mesh>
+      <mesh position={[0, 0.48, 0]} rotation={[0, 0.4, 0]}>
+        <octahedronGeometry args={[0.32]} />
+        <Paint color="#ffd43b" />
+      </mesh>
     </group>
   </Floating>
 )
@@ -64,8 +79,14 @@ const Lights = () => (
           <Paint color={i % 2 ? '#ffffff' : '#e5484d'} />
         </mesh>
       ))}
-      <mesh position={[0, 1.95, 0]}><sphereGeometry args={[0.12, 10, 8]} /><Paint color="#ffd43b" /></mesh>
-      <mesh><boxGeometry args={[2.7, 1.7, 1.5]} /><Paint color="#2b1f66" /></mesh>
+      <mesh position={[0, 1.95, 0]}>
+        <sphereGeometry args={[0.12, 10, 8]} />
+        <Paint color="#ffd43b" />
+      </mesh>
+      <mesh>
+        <boxGeometry args={[2.7, 1.7, 1.5]} />
+        <Paint color="#2b1f66" />
+      </mesh>
       {FACE_COLORS.map((color, i) => (
         <mesh key={color} position={[(i % 3) * 0.82 - 0.82, i < 3 ? 0.36 : -0.38, 0.76]} rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.3, 0.3, 0.1, 24]} />
@@ -89,7 +110,187 @@ const Lights = () => (
   </Floating>
 )
 
-const SCENES: Record<GameId, () => ReactNode> = { traghetto: Ferry, fetta: Cake, luci: Lights }
+/** I peluche a cuscino impilati sul piedistallo verde, un po' storti, con l'ultimo (un gattino) appeso alla gru. */
+const TOWER = [
+  { x: 0, w: 1.7, color: '#74ccff', shade: '#5fa0d2' },
+  { x: 0.16, w: 1.45, color: '#ffa6d5', shade: '#c983b2' },
+  { x: 0.02, w: 1.25, color: '#7fe0c2', shade: '#67afa4' },
+  { x: 0.2, w: 1.1, color: '#c6ee52', shade: '#9dba4f' },
+]
+/** Un peluche: il cuscino, il fianco più scuro sotto e due occhietti. */
+function Plush({ w, color, shade, h = 0.42 }: { w: number; color: string; shade: string; h?: number }) {
+  return (
+    <>
+      <mesh position={[0, -h * 0.38, 0]}>
+        <boxGeometry args={[w + 0.02, h * 0.24, 0.72]} />
+        <Paint color={shade} />
+      </mesh>
+      <mesh>
+        <boxGeometry args={[w, h, 0.7]} />
+        <Paint color={color} />
+      </mesh>
+      {[-0.12, 0.12].map((e) => (
+        <mesh key={e} position={[e, 0.02, 0.36]}>
+          <sphereGeometry args={[0.045, 8, 6]} />
+          <Paint color="#1d1445" />
+        </mesh>
+      ))}
+    </>
+  )
+}
+const Tower = () => (
+  <Floating>
+    <group position={[0, -1.2, 0]}>
+      <mesh position={[0, 0, 0]}>
+        <boxGeometry args={[2, 0.3, 1]} />
+        <Paint color="#2a7f78" />
+      </mesh>
+      {TOWER.map(({ x, w, color, shade }, i) => (
+        <group key={color} position={[x, 0.37 + i * 0.44, 0]}>
+          <Plush w={w} color={color} shade={shade} />
+        </group>
+      ))}
+      <group position={[-0.35, 2.75, 0]}>
+        <Plush w={1} color="#ffd43b" shade="#c9a63d" />
+        {[-0.34, 0.34].map((x) => (
+          <mesh key={x} position={[x, 0.34, 0]}>
+            <coneGeometry args={[0.17, 0.3, 4]} />
+            <Paint color="#ffd43b" />
+          </mesh>
+        ))}
+        <mesh position={[0, 0.75, 0]}>
+          <cylinderGeometry args={[0.02, 0.02, 1.1, 6]} />
+          <Paint color="#1d1445" />
+        </mesh>
+        <mesh position={[0, -0.24, 0]}>
+          <sphereGeometry args={[0.07, 8, 6]} />
+          <Paint color="#ffd43b" />
+        </mesh>
+      </group>
+    </group>
+  </Floating>
+)
+
+/** Tre cilindri rossi sul tavolo di legno; quello di mezzo è alzato e sotto brilla la stella. */
+const Cups = () => (
+  <Floating>
+    <group position={[0, -0.6, 0]}>
+      <mesh position={[0, -0.25, 0]}>
+        <boxGeometry args={[3.6, 0.2, 1.6]} />
+        <Paint color="#c98a4b" />
+      </mesh>
+      {[-1.15, 0, 1.15].map((x) => (
+        <group key={x} position={[x, x === 0 ? 1.1 : 0.45, 0]}>
+          <mesh>
+            <cylinderGeometry args={[0.38, 0.46, 1.1, 24]} />
+            <Paint color="#e5484d" />
+          </mesh>
+          <mesh position={[0, 0.05, 0]}>
+            <cylinderGeometry args={[0.43, 0.44, 0.18, 24]} />
+            <Paint color="#ffd43b" />
+          </mesh>
+        </group>
+      ))}
+      <mesh position={[0, 0.05, 0]} rotation={[0, 0, 0]}>
+        <octahedronGeometry args={[0.26]} />
+        <Paint color="#ffd43b" />
+      </mesh>
+    </group>
+  </Floating>
+)
+
+/** La valigia aperta con i premi a blocchetti incastrati dentro. */
+const SUITCASE_BLOCKS: [number, number, string][] = [
+  [-0.9, -0.45, '#ff8270'],
+  [-0.45, -0.45, '#ff8270'],
+  [-0.9, 0, '#ff8270'],
+  [0, -0.45, '#74ccff'],
+  [0.45, -0.45, '#74ccff'],
+  [0.9, -0.45, '#74ccff'],
+  [-0.45, 0, '#ffd43b'],
+  [0, 0, '#ffd43b'],
+  [-0.45, 0.45, '#ffd43b'],
+  [0.45, 0, '#7bd389'],
+  [0.9, 0, '#7bd389'],
+  [0.45, 0.45, '#7bd389'],
+  [0.9, 0.45, '#7bd389'],
+]
+const Suitcase = () => (
+  <Floating>
+    <group rotation={[0.9, 0, 0]} position={[0, -0.1, 0]}>
+      <mesh>
+        <boxGeometry args={[2.6, 0.35, 1.8]} />
+        <Paint color="#a86b3c" />
+      </mesh>
+      <mesh position={[0, 0.18, 0]}>
+        <boxGeometry args={[2.3, 0.02, 1.5]} />
+        <Paint color="#3a2a5c" />
+      </mesh>
+      <mesh position={[0, 0.9, -1.05]} rotation={[-0.35, 0, 0]}>
+        <boxGeometry args={[2.6, 1.8, 0.2]} />
+        <Paint color="#8a552e" />
+      </mesh>
+      {SUITCASE_BLOCKS.map(([x, z, color]) => (
+        <mesh key={`${x}${z}`} position={[x, 0.33, z]}>
+          <boxGeometry args={[0.42, 0.28, 0.42]} />
+          <Paint color={color} />
+        </mesh>
+      ))}
+    </group>
+  </Floating>
+)
+
+/** Il blocco che rotola sulla pedana 3 × 3: le caselle già toccate sono colorate. */
+const ROLLER_PAINTED = new Set(['0,0', '1,0', '2,0', '2,1', '1,1'])
+function RollingBlock() {
+  const ref = useRef<Group>(null)
+  useFrame(({ clock }) => {
+    if (!ref.current || reducedMotion) return
+    // Mezzo giro avanti e indietro sullo spigolo: si vede che rotola, senza uscire dalla pedana.
+    ref.current.rotation.z = -Math.max(0, Math.sin(clock.elapsedTime * 1.6)) * 0.5
+  })
+  return (
+    <group position={[0.3, 0, 0.6]}>
+      <group ref={ref}>
+        <mesh position={[-0.3, 0.6, 0]}>
+          <boxGeometry args={[0.58, 1.18, 0.58]} />
+          <Paint color="#ff8270" />
+        </mesh>
+        {[-0.42, -0.18].map((x) => (
+          <mesh key={x} position={[x, 0.85, 0.3]}>
+            <sphereGeometry args={[0.055, 12, 8]} />
+            <Paint color="#1d1445" />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  )
+}
+const Roller = () => (
+  <Floating>
+    <group rotation={[0.45, 0.6, 0]} position={[0, -0.5, 0]}>
+      {[0, 1, 2].flatMap((x) =>
+        [0, 1, 2].map((z) => (
+          <mesh key={`${x}${z}`} position={[(x - 1) * 0.62, -0.1, (z - 1) * 0.62]}>
+            <boxGeometry args={[0.58, 0.2, 0.58]} />
+            <Paint color={ROLLER_PAINTED.has(`${x},${z}`) ? '#ffa6d5' : '#f3efe6'} />
+          </mesh>
+        )),
+      )}
+      <RollingBlock />
+    </group>
+  </Floating>
+)
+
+const SCENES: Record<GameId, () => ReactNode> = {
+  traghetto: Ferry,
+  fetta: Cake,
+  luci: Lights,
+  torre: Tower,
+  cilindri: Cups,
+  valigia: Suitcase,
+  rullo: Roller,
+}
 
 /** Un gioco senza scena sua (uno nuovo, che l'app non conosce ancora) usa quella del Traghetto. */
 const isKnown = (id: string): id is GameId => Object.hasOwn(SCENES, id)

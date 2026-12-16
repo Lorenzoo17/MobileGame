@@ -1,6 +1,6 @@
 /** Catalogo dei giochi: quello che l'app mostra. Le regole che il server applica stanno in server/games. */
 
-export const GAME_IDS = ['traghetto', 'fetta', 'luci'] as const
+export const GAME_IDS = ['traghetto', 'fetta', 'luci', 'torre', 'cilindri', 'valigia', 'rullo'] as const
 export type GameId = (typeof GAME_IDS)[number]
 
 export type GameInfo = {
@@ -68,6 +68,54 @@ export const GAMES: Record<GameId, GameInfo> = {
       'Poi toccale nello stesso ordine. La stessa faccia può accendersi due volte.',
       'Tre sequenze da 4, 5 e 6 lampi, sempre più veloci. Se sbagli, vai avanti.',
       'Vince chi riaccende più luci. Se esci a metà, la sfida è persa.',
+    ],
+  },
+  torre: {
+    id: 'torre',
+    name: 'Torre di peluche',
+    tagline: 'Impila i premi senza farli cadere.',
+    duration: '30–45 secondi',
+    rules: [
+      'Il premio oscilla sopra la pila: tocca per lasciarlo cadere dritto.',
+      'Il punto giallo sotto il premio deve finire sul ripiano di quello di sotto.',
+      'Se finisce nel vuoto, il premio cade e la torre si ferma lì. Otto premi, sempre più veloci.',
+      'Vince chi impila più premi. Se esci a metà, la sfida è persa.',
+    ],
+  },
+  cilindri: {
+    id: 'cilindri',
+    name: 'Sotto il cilindro',
+    tagline: 'Segui la stella mentre i cilindri si scambiano.',
+    duration: '25–35 secondi',
+    rules: [
+      'I cilindri si alzano: guarda dove sono i premi. Poi si scambiano.',
+      'Quando si fermano, tocca il cilindro della stella. Dal secondo giro, poi, quello del cuore.',
+      'Tre giri con 3, 4 e 5 scambi, sempre più veloci.',
+      'Ogni premio trovato vale un punto, al massimo 5. Se esci a metà, la sfida è persa.',
+    ],
+  },
+  valigia: {
+    id: 'valigia',
+    name: 'La valigia dei premi',
+    tagline: 'Porta a casa i premi più preziosi. Lo spazio è poco.',
+    duration: '40–60 secondi',
+    rules: [
+      'Il numero su ogni pezzo è quanto vale. Non entrano tutti.',
+      'Trascina i pezzi nella valigia; un tocco li ruota. Puoi rimetterli sul banco.',
+      'Chiudi la valigia per confermare. Hai 60 secondi: allo zero vale com’è.',
+      'Vince la somma più alta; a parità, chi lascia più caselle libere. Se esci a metà, la sfida è persa.',
+    ],
+  },
+  rullo: {
+    id: 'rullo',
+    name: 'Rullo di colore',
+    tagline: 'Fai rotolare il tuo avatar e colora tutta la pedana.',
+    duration: '60 secondi',
+    rules: [
+      'Il blocco parte in piedi. Scorri o tocca una freccia per farlo rotolare.',
+      'In piedi colora una casella, disteso due. Il colore resta.',
+      'Colorata tutta la pedana, arriva la prossima, con forme a L e buchi. Se cadi nel vuoto ricominci la pedana.',
+      'In 60 secondi vince chi finisce più pedane; a parità, più caselle colorate, poi meno mosse. Se esci a metà, la sfida è persa.',
     ],
   },
 }

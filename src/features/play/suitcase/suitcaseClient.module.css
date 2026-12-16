@@ -1,0 +1,80 @@
+.play {
+  display: grid;
+  gap: 10px;
+}
+
+.piece {
+  cursor: grab;
+}
+
+.lifted {
+  filter: drop-shadow(0 0.15px 0.2px rgb(29 20 69 / 0.6));
+  pointer-events: none;
+}
+
+.bench {
+  fill: var(--panel);
+}
+
+.status {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 800;
+}
+
+.status strong {
+  font-size: 1.3rem;
+}
+
+.legend {
+  color: var(--soft);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tab,
+.tabOn {
+  padding: 6px 10px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+}
+
+.tabOn {
+  border-color: currentColor;
+}
+
+.tapping,
+.rotate {
+  position: relative;
+}
+
+.finger {
+  position: absolute;
+  left: 48%;
+  bottom: 2%;
+  color: #ffffff;
+  filter: drop-shadow(0 1px 0 #1d1445) drop-shadow(0 -1px 0 #1d1445) drop-shadow(1px 0 0 #1d1445) drop-shadow(-1px 0 0 #1d1445);
+}
+
+.turn {
+  position: absolute;
+  right: 4%;
+  top: 4%;
+  color: var(--accent);
+}
+
+/* Valigia e banco devono stare nello schermo insieme al pulsante per chiudere. */
+.table {
+  max-height: max(340px, calc(100dvh - 330px));
+}

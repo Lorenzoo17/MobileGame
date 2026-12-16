@@ -1,0 +1,62 @@
+.board {
+  display: block;
+  width: 100%;
+  touch-action: none;
+  user-select: none;
+}
+
+.handle {
+  fill: none;
+  stroke: #5b3a1e;
+  stroke-width: 0.18;
+}
+
+.side {
+  fill: #6e4626;
+}
+
+.case {
+  fill: #a86b3c;
+}
+
+.lining {
+  fill: #3a2a5c;
+}
+
+.slot {
+  fill: #4a3a70;
+}
+
+.lid {
+  fill: #a86b3c;
+  stroke: #5b3a1e;
+  stroke-width: 0.06;
+  transform-box: fill-box;
+  transform-origin: top;
+  transform: scaleY(0);
+  transition: transform 600ms ease-in;
+}
+
+.lidClosed {
+  transform: scaleY(1);
+}
+
+.block {
+  stroke: #1d1445;
+}
+
+.value {
+  fill: #1d1445;
+  font-weight: 900;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+
+.ghost {
+  opacity: 0.45;
+}
+
+.same {
+  opacity: 0.35;
+}

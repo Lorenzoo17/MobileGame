@@ -59,6 +59,8 @@ export type ClientGame<Data, Move, View = unknown, RoundMove = unknown> = {
   Comparison: ComponentType<{ results: VisibleResults<Data, Move> }>
   /** Il punteggio a parole: "18 passeggeri". */
   describeScore: (score: number) => string
+  /** La frase sul massimo nei risultati, se "Il massimo era …" non suona bene. */
+  bestNote?: (best: number) => string
   /** Come si chiama una mossa: "rotta", "rotte". */
   moveName: { one: string; many: string }
   /** Cosa decide fra due punteggi uguali, per la nota sotto il confronto. */

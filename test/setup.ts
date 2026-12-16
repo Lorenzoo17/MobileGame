@@ -56,7 +56,10 @@ export async function setup({ games = [testGame], schedule, at }: Options = {}) 
     const remoteAddress = `10.0.0.${++lastIp}`
     const call = async (method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, body?: object, origin = ORIGIN) => {
       const response = await app.inject({
-        method, url: `/api${url}`, remoteAddress, cookies: Object.fromEntries(cookies),
+        method,
+        url: `/api${url}`,
+        remoteAddress,
+        cookies: Object.fromEntries(cookies),
         headers: origin ? { origin, host: 'localhost' } : { host: 'localhost' },
         ...(body && { payload: body }),
       })
@@ -99,7 +102,9 @@ export async function setup({ games = [testGame], schedule, at }: Options = {}) 
     const attempt = `/groups/${groupId}/challenges/${(await todayIn(p, groupId)).date}/attempt`
     let last: Awaited<ReturnType<Player['call']>> | null = null
     for (const move of moves) {
-      await p.call('POST', `${attempt}/next`, {})
+      const next = await p.call('POST', `${attempt}/next`, {})
+      // Si gioca tutto il turno: per i giochi di riflessi, ogni tocco del turno è già passato.
+      clock.advance(next.body.current?.limitMs ?? 0)
       last = await p.call('POST', `${attempt}/move`, { move })
     }
     return last!

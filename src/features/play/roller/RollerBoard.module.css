@@ -1,0 +1,29 @@
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  touch-action: none;
+  user-select: none;
+}
+
+.face {
+  pointer-events: none;
+}
+
+/* Una casella appena colorata si abbassa e torna su, come schiacciata dal blocco. */
+.fresh {
+  animation: press 260ms ease-out;
+}
+
+@keyframes press {
+  40% {
+    transform: translateY(1.2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fresh {
+    animation: none;
+  }
+}

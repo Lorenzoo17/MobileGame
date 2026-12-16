@@ -14,7 +14,7 @@ import styles from './ResultsPage.module.css'
 type Game = ClientGame<unknown, unknown, unknown, unknown>
 
 function noteFor({ closed, season, bestScore, waiting }: ChallengeResultsDto, game: Game, myId: string): string {
-  const best = bestScore === null ? '' : `Il massimo era ${game.describeScore(bestScore)}.`
+  const best = bestScore === null ? '' : (game.bestNote?.(bestScore) ?? `Il massimo era ${game.describeScore(bestScore)}.`)
   const notes = [best, !closed && `Oggi ${formatMissing(waiting, myId)}.`, closed && season === 'previous' && 'I punti contano per la classifica del mese scorso.']
   return notes.filter(Boolean).join(' ')
 }

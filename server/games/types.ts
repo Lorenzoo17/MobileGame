@@ -21,8 +21,11 @@ export type Rounds<Data, Move, RoundMove> = {
   view(data: Data, round: number): unknown
   /** La mossa di un turno; null = tempo finito senza una mossa. */
   roundSchema: z.ZodType<RoundMove | null>
-  /** Ricontrolla la mossa del turno sui dati (null è sempre accettato). */
-  acceptRound(data: Data, round: number, move: RoundMove): boolean
+  /**
+   * Ricontrolla la mossa del turno sui dati (null è sempre accettato). elapsedMs è quanto è passato, per il server,
+   * dall'inizio del turno: i giochi di riflessi lo usano per rifiutare un tocco dichiarato più tardi di così.
+   */
+  acceptRound(data: Data, round: number, move: RoundMove, elapsedMs: number): boolean
   /** Mette insieme i turni (null dove il tempo è finito senza mossa) nella mossa completa. */
   assemble(moves: (RoundMove | null)[]): Move
   /** Il contrario di assemble: la mossa completa divisa nei suoi turni (per i test e i dati di prova). */
