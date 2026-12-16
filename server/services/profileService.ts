@@ -40,8 +40,9 @@ export function createProfileService({ daos, games, clock }: Context) {
         accuracy: p.accuracy,
         position: p.position,
         players: p.players,
-        points: dayPoints(p.beaten, p.day),
+        points: p.forfeit ? 0 : dayPoints(p.beaten, p.day),
         decided: p.decided,
+        forfeit: p.forfeit,
       })),
     }
   }

@@ -11,7 +11,7 @@ import type { ClientGame } from './games/types.ts'
 import { UnknownGame } from './GameIntro.tsx'
 import styles from './ResultsPage.module.css'
 
-type Game = ClientGame<unknown, unknown>
+type Game = ClientGame<unknown, unknown, unknown, unknown>
 
 function noteFor({ closed, season, bestScore, waiting }: ChallengeResultsDto, game: Game, myId: string): string {
   const best = bestScore === null ? '' : `Il massimo era ${game.describeScore(bestScore)}.`
@@ -54,7 +54,11 @@ export function ResultsPage() {
             <h1 className={styles.title}>{titleFor(results, game, me.id, day)}</h1>
             <p className={styles.note}>{noteFor(results, game, me.id)}</p>
           </header>
-          <game.Comparison results={results} />
+          {results.data === null ? (
+            <p>Le mosse degli altri si vedono dopo che hai giocato.</p>
+          ) : (
+            <game.Comparison results={{ ...results, data: results.data }} />
+          )}
           {new Set(results.entries.map((e) => e.score)).size < results.entries.length && <p>{game.tiebreakNote}</p>}
           <BottomActions>
             {results.season === 'previous' ? (

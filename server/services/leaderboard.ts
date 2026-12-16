@@ -2,7 +2,9 @@ import { dayPoints } from '../../shared/season.ts'
 import type { Challenge } from '../models/challenge.ts'
 import type { Result } from '../models/result.ts'
 
-const beats = (a: Result, b: Result) => a.score > b.score || (a.score === b.score && a.tiebreak > b.tiebreak)
+/** Chi abbandona perde con tutti quelli che hanno finito la partita; fra chi abbandona nessuno batte l'altro. */
+const beats = (a: Result, b: Result) =>
+  !a.forfeit && (b.forfeit || a.score > b.score || (a.score === b.score && a.tiebreak > b.tiebreak))
 
 /** Una sfida è chiusa quando il giorno è finito o quando hanno giocato tutti (e resta chiusa anche se entra qualcuno). */
 export const isClosed = (challenge: Pick<Challenge, 'day' | 'closedAt'>, today: string) =>
@@ -18,7 +20,7 @@ export function rankDay(results: Result[]) {
     .map((result) => {
       const beaten = results.filter((other) => beats(result, other)).length
       const position = 1 + results.filter((other) => beats(other, result)).length
-      return { result, position, beaten, points: dayPoints(beaten, result.day) }
+      return { result, position, beaten, points: result.forfeit ? 0 : dayPoints(beaten, result.day) }
     })
     .sort((a, b) => a.position - b.position)
 }

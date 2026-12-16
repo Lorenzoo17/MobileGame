@@ -7,7 +7,7 @@ import { accuracyOf, accuracyOfLeast, clampAccuracy } from '../shared/games.ts'
 import { dayPoints, seasonDates, weekOf } from '../shared/season.ts'
 
 const result = (day: string, userId: string, score: number, tiebreak = 0): Result => ({
-  groupId: 'g', userId, day, gameId: 'prova', score, tiebreak, move: null, createdAt: 0, accuracy: accuracyOf(score, 10),
+  groupId: 'g', userId, day, gameId: 'prova', score, tiebreak, move: null, createdAt: 0, accuracy: accuracyOf(score, 10), forfeit: false,
 })
 const points = (results: Result[], members: string[] = []) =>
   Object.fromEntries(rankSeason(results, members).standings.map((s) => [s.userId, [s.position, s.points]]))

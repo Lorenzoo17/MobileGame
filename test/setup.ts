@@ -37,6 +37,8 @@ export async function setup({ games = [testGame], schedule, at }: Options = {}) 
     now: () => time++,
     set: (iso: string) => void (time = parse(iso)),
     addDays: (days: number) => void (time += days * DAY_MS),
+    /** Fa passare qualche secondo: per i giochi a tempo. */
+    advance: (ms: number) => void (time += ms),
   }
   const registry = createGameRegistry(games, schedule ?? (() => games[0]!.id))
   /** Lo stesso contesto del server: per chiamare a mano un servizio (archivio, notifiche…). */
@@ -92,6 +94,17 @@ export async function setup({ games = [testGame], schedule, at }: Options = {}) 
   const submit = async (p: Player, groupId: string, move: unknown) =>
     p.call('POST', `/groups/${groupId}/challenges/${(await todayIn(p, groupId)).date}/results`, move as object)
 
+  /** Nei giochi a tempo: gioca i turni uno dopo l'altro (null = tempo finito senza mossa). Restituisce l'ultima risposta. */
+  const playRounds = async (p: Player, groupId: string, moves: unknown[]) => {
+    const attempt = `/groups/${groupId}/challenges/${(await todayIn(p, groupId)).date}/attempt`
+    let last: Awaited<ReturnType<Player['call']>> | null = null
+    for (const move of moves) {
+      await p.call('POST', `${attempt}/next`, {})
+      last = await p.call('POST', `${attempt}/move`, { move })
+    }
+    return last!
+  }
+
   /**
    * Un gruppo con queste persone: la prima lo crea, le altre entrano con l'invito.
    * play(p, numero, spareggio) gioca la sfida di oggi con il gioco di prova.
@@ -107,7 +120,7 @@ export async function setup({ games = [testGame], schedule, at }: Options = {}) 
     return { people, owner, others, group, base, play, today: (p: Player = owner) => todayIn(p, group.id) }
   }
 
-  return { db, app, ctx, clock, inbox, mailer, phone, user, newGroup, todayIn, submit, groupOf }
+  return { db, app, ctx, clock, inbox, mailer, phone, user, newGroup, todayIn, submit, playRounds, groupOf }
 }
 
 export type Setup = Awaited<ReturnType<typeof setup>>

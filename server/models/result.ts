@@ -12,6 +12,8 @@ export type Result = {
   tiebreak: number
   /** Da 0 a 100, decisa dal gioco: 100 = partita perfetta. */
   accuracy: number
+  /** Partita a turni abbandonata a metà: la sfida è persa e vale zero punti. */
+  forfeit: boolean
   /** La mossa giocata, per rivederla nel confronto. La forma la decide il gioco. */
   move: unknown
   createdAt: number

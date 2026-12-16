@@ -26,7 +26,7 @@ test('una giornata intera: giocano in tre, poi si aggiornano risultati e classif
   assert.equal(first.body.bestScore, TEST_MAX, 'chi ha giocato vede il massimo')
   assert.equal(first.body.entries[0].accuracy, 100, 'perfetta anche da soli')
   assert.equal(first.body.entries[0].points, pts(0), 'da sola prende solo i punti per aver giocato')
-  assert.deepEqual((await vale.call('GET', `${base}/today`)).body.mine, { score: 10, accuracy: 100, points: pts(0) })
+  assert.deepEqual((await vale.call('GET', `${base}/today`)).body.mine, { score: 10, accuracy: 100, points: pts(0), forfeit: false })
   assert.equal(first.body.waiting.length, 2)
 
   await play(luca, 3)

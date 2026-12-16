@@ -32,34 +32,25 @@ const Ferry = () => (
   </>
 )
 
-const Coins = () => (
+/** Una torta alla fragola sul suo piatto, vista un po' dall'alto. */
+const Cake = () => (
   <Floating>
-    {[3, 5, 2].map((height, column) =>
-      Array.from({ length: height }, (_, i) => (
-        <mesh key={`${column}-${i}`} position={[(column - 1) * 1.35, -0.6 + i * 0.3, 0]}>
-          <cylinderGeometry args={[0.6, 0.6, 0.24, 28]} />
-          <Paint color={i % 2 ? '#ffe27a' : '#ffc531'} />
+    <group rotation={[0.45, 0, 0]}>
+      <mesh position={[0, -0.55, 0]}><cylinderGeometry args={[1.95, 1.95, 0.12, 40]} /><Paint color="#ffffff" /></mesh>
+      <mesh position={[0, -0.15, 0]}><cylinderGeometry args={[1.5, 1.5, 0.7, 40]} /><Paint color="#f2bd6d" /></mesh>
+      <mesh position={[0, 0.24, 0]}><cylinderGeometry args={[1.42, 1.5, 0.14, 40]} /><Paint color="#ffb3d4" /></mesh>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <mesh key={i} position={[Math.cos((i * 2 * Math.PI) / 5) * 0.95, 0.42, Math.sin((i * 2 * Math.PI) / 5) * 0.95]}>
+          <sphereGeometry args={[0.2, 10, 8]} />
+          <Paint color="#e5484d" />
         </mesh>
-      )),
-    )}
-  </Floating>
-)
-
-const Letter = () => (
-  <Floating>
-    <group rotation={[-0.5, 0, 0.12]}>
-      <mesh position={[0, 0.4, 0]}><boxGeometry args={[2.6, 1.7, 0.16]} /><Paint color="#fff4e0" /></mesh>
-      <mesh position={[0, 0.78, 0.1]} rotation={[0, 0, Math.PI / 4]} scale={[1, 1, 0.08]}>
-        <boxGeometry args={[1.3, 1.3, 1]} /><Paint color="#ffd9a8" />
-      </mesh>
-      <mesh position={[0, 0.35, 0.18]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.28, 0.28, 0.12, 20]} /><Paint color="#ff5a5f" />
-      </mesh>
+      ))}
+      <mesh position={[0, 0.48, 0]} rotation={[0, 0.4, 0]}><octahedronGeometry args={[0.32]} /><Paint color="#ffd43b" /></mesh>
     </group>
   </Floating>
 )
 
-const SCENES: Record<GameId, () => ReactNode> = { traghetto: Ferry, asta: Coins, posta: Letter }
+const SCENES: Record<GameId, () => ReactNode> = { traghetto: Ferry, fetta: Cake }
 
 /** Un gioco senza scena sua (uno nuovo, che l'app non conosce ancora) usa quella del Traghetto. */
 const isKnown = (id: string): id is GameId => Object.hasOwn(SCENES, id)

@@ -1,0 +1,157 @@
+.game {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.steps li {
+  display: grid;
+  align-content: center;
+  min-height: 48px;
+  padding: 4px 8px;
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--soft);
+  font-size: 0.9rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.steps .now {
+  background: var(--accent);
+  color: var(--on-action);
+}
+
+.steps .done {
+  color: var(--text);
+}
+
+.stepError {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.request {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.1rem;
+}
+
+.target {
+  display: block;
+  color: var(--soft);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.hint {
+  min-height: 1.4em;
+  font-weight: 600;
+  text-align: center;
+}
+
+.result {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.resultTitle {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.share {
+  font-size: 2rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.soft {
+  color: var(--soft);
+  font-weight: 700;
+}
+
+.bar {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+/* La richiesta: una tacca scura sulla barra. */
+.bar b {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.verdict {
+  font-weight: 800;
+}
+
+.clock {
+  display: grid;
+  grid-template-columns: 1fr 2.2em;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.2rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.track {
+  overflow: hidden;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.track i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--accent);
+  transition: width 0.1s linear;
+}
+
+/* Negli ultimi secondi la barra diventa corallo. */
+.hurry {
+  color: #e5484d;
+}
+
+.hurry .track i {
+  background: #ff7a6b;
+}
+
+.lost {
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  font-size: 1.1rem;
+  font-weight: 800;
+  text-align: center;
+}

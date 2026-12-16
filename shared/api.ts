@@ -214,7 +214,7 @@ export type InvitePreviewDto = {
 export type SeasonInfoDto = SeasonDates & { week: SeasonWeek; multiplier: number }
 
 /** Il proprio risultato: punteggio del gioco, precisione (100 = perfetto) e punti per la classifica. */
-export type MyResultDto = { score: number; accuracy: number; points: number }
+export type MyResultDto = { score: number; accuracy: number; points: number; forfeit: boolean }
 
 export type TodayDto = {
   date: string
@@ -240,7 +240,22 @@ export type ChallengeDto<Data = unknown> = {
   date: string
   game: GameInfo
   rulesVersion: number
-  data: Data
+  /** Nei giochi a tempo resta nascosta (null) finché non hai giocato: i turni si scoprono uno alla volta. */
+  data: Data | null
+}
+
+/** Una partita a turni con il tempo, vista da chi la gioca. Il tempo lo conta il server. */
+export type AttemptDto<View = unknown, RoundMove = unknown> = {
+  /** Quanti turni ci sono. */
+  total: number
+  /** I turni finiti: cosa c'era da giocare e la mossa (null = tempo finito senza mossa). */
+  done: { view: View; move: RoundMove | null }[]
+  /** Il turno in corso, con il tempo che resta. */
+  current: { view: View; limitMs: number; remainingMs: number } | null
+  /** C'è il risultato: partita finita, oppure abbandonata. */
+  finished: boolean
+  /** Abbandonata a metà: sfida persa, zero punti. */
+  forfeit: boolean
 }
 
 /** Il risultato comune di una persona, uguale per tutti i giochi. */
@@ -257,6 +272,8 @@ export type ChallengeEntryDto<Move = unknown> = {
   beaten: number
   /** Punti per la classifica della stagione. */
   points: number
+  /** Partita a tempo abbandonata: sfida persa, zero punti. */
+  forfeit: boolean
   move: Move | null
   /** Reazioni degli amici a questo risultato, una per persona. */
   reactions: { emoji: ReactionEmoji; fromId: string }[]
@@ -322,6 +339,8 @@ export type ProfilePlayDto = {
   points: number
   /** La giornata è chiusa: piazzamento e punti non cambiano più. */
   decided: boolean
+  /** Partita a tempo abbandonata: sfida persa, zero punti. */
+  forfeit: boolean
 }
 
 export type ProfilePodiumDto = { groupId: string; groupName: string; season: string; position: number; points: number }
@@ -368,6 +387,9 @@ export type ApiErrorCode =
   | 'ALREADY_PLAYED'
   | 'CHALLENGE_CLOSED'
   | 'INVALID_MOVE'
+  | 'TIMED_GAME'
+  | 'NOT_TIMED'
+  | 'NO_ROUND'
   | 'RATE_LIMITED'
   | 'INTERNAL'
 

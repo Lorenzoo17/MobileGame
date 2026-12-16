@@ -59,7 +59,7 @@ test('in gara: il server ricalcola passeggeri, carburante e precisione dalla rot
   const s = await setup({ games: [ferryGame] })
   const { people: [vale, luca], base, today } = await s.groupOf('vale', 'luca', 'sara')
   const { date } = await today()
-  const map = ((await vale!.call('GET', `${base}/challenges/${date}`)).body as ChallengeDto<FerryMap>).data
+  const map = ((await vale!.call('GET', `${base}/challenges/${date}`)).body as ChallengeDto<FerryMap>).data!
   const checked = allRoutes(map).map((route) => ({ route, ...checkRoute(map, route) }))
   const valid = checked.filter((r) => r.valid).sort((a, b) => b.passengers - a.passengers)
   const [best, worst, tooFar] = [valid[0]!, valid.at(-1)!, checked.find((r) => !r.valid)!]

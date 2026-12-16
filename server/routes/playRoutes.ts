@@ -32,6 +32,22 @@ export function playRoutes(app: FastifyInstance, play: PlayService) {
     return result
   })
 
+  // Giochi a tempo: un turno alla volta. Il tempo lo conta il server.
+  app.get('/groups/:groupId/challenges/:day/attempt', async (request) => {
+    const { groupId, day } = dayParams.parse(request.params)
+    return play.rounds.state(groupId, currentUser(request).id, day)
+  })
+
+  app.post('/groups/:groupId/challenges/:day/attempt/next', async (request) => {
+    const { groupId, day } = dayParams.parse(request.params)
+    return play.rounds.next(groupId, currentUser(request).id, day)
+  })
+
+  app.post('/groups/:groupId/challenges/:day/attempt/move', async (request) => {
+    const { groupId, day } = dayParams.parse(request.params)
+    return play.rounds.move(groupId, currentUser(request).id, day, request.body)
+  })
+
   app.get('/groups/:groupId/leaderboard', async (request) => {
     const { groupId } = groupParams.parse(request.params)
     const { season } = leaderboardQuery.parse(request.query)

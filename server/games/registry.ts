@@ -1,14 +1,9 @@
-import type { GameId } from '../../shared/games.ts'
-import { weekdayOf } from '../lib/season.ts'
 import { ferryGame } from './ferry.ts'
+import { sliceGame } from './slice.ts'
 import type { AnyGame } from './types.ts'
 
-/** I giochi pronti. Un gioco del catalogo che non è qui non esce mai come sfida. */
-export const READY_GAMES: readonly AnyGame[] = [ferryGame]
-
-/** Rotazione settimanale (pagina 12 del primo PDF). Indice 0 = lunedì. */
-const ROTATION: readonly GameId[] = ['traghetto', 'asta', 'posta', 'traghetto', 'asta', 'posta', 'traghetto']
-const weekly = (day: string): string => ROTATION[weekdayOf(day)]!
+/** I giochi pronti, in ordine di arrivo. Un gioco del catalogo che non è qui non esce mai come sfida. */
+export const READY_GAMES: readonly AnyGame[] = [ferryGame, sliceGame]
 
 export type GameRegistry = {
   /** Tutti i giochi che possono uscire. */
@@ -22,12 +17,14 @@ export type GameRegistry = {
 }
 
 /**
- * I giochi che il server usa: di solito quelli pronti, con la rotazione settimanale.
- * Nei test si scelgono i giochi e, con schedule, quale esce in ogni giorno.
+ * I giochi che il server usa e quale esce in ogni giorno (schedule, che dà l'id del gioco).
+ * Durante lo sviluppo esce sempre l'ultimo arrivato, così si prova subito: la rotazione vera
+ * (in ordine o a caso) si decide quando i giochi sono pronti. Nei test si scelgono giochi e giorni.
  */
-export function createGameRegistry(games: readonly AnyGame[] = READY_GAMES, schedule: (day: string) => string = weekly): GameRegistry {
+export function createGameRegistry(games: readonly AnyGame[] = READY_GAMES, schedule?: (day: string) => string): GameRegistry {
   const [first] = games
   if (!first) throw new Error('Serve almeno un gioco pronto.')
+  const pick = schedule ?? (() => games.at(-1)!.id)
   const byId = new Map(games.map((game) => [game.id, game]))
   return {
     all: games,
@@ -38,6 +35,6 @@ export function createGameRegistry(games: readonly AnyGame[] = READY_GAMES, sche
       return game
     },
     // Finché il gioco del giorno non è pronto, al suo posto c'è il primo della lista: così si gioca ogni giorno.
-    forDay: (day) => byId.get(schedule(day)) ?? first,
+    forDay: (day) => byId.get(pick(day)) ?? first,
   }
 }

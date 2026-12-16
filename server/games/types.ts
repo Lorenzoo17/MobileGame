@@ -10,6 +10,26 @@ export type Outcome = {
 }
 
 /**
+ * Per i giochi a turni con il tempo. Il giocatore vede un turno alla volta, solo quando inizia,
+ * e ogni turno si salva appena finisce: ricaricare o uscire non permette di rifarlo.
+ * Alla fine i turni diventano una mossa normale, che si valuta con evaluate.
+ */
+export type Rounds<Data, Move, RoundMove> = {
+  /** Il tempo di ogni turno, in millisecondi: quanti sono i turni lo dice la lunghezza. */
+  limitsMs(data: Data): number[]
+  /** Quello che il giocatore vede del turno: niente dei turni successivi. */
+  view(data: Data, round: number): unknown
+  /** La mossa di un turno; null = tempo finito senza una mossa. */
+  roundSchema: z.ZodType<RoundMove | null>
+  /** Ricontrolla la mossa del turno sui dati (null è sempre accettato). */
+  acceptRound(data: Data, round: number, move: RoundMove): boolean
+  /** Mette insieme i turni (null dove il tempo è finito senza mossa) nella mossa completa. */
+  assemble(moves: (RoundMove | null)[]): Move
+  /** Il contrario di assemble: la mossa completa divisa nei suoi turni (per i test e i dati di prova). */
+  split(move: Move): (RoundMove | null)[]
+}
+
+/**
  * Tutto ciò che il server deve sapere di un minigioco. Per aggiungerne uno basta scrivere un modulo
  * così e registrarlo in registry.ts: partite, punti e classifiche non cambiano.
  */
@@ -36,6 +56,9 @@ export type GameModule<Data, Move> = {
   invalidMoveMessage: string
   /** Alcune mosse valide, per i dati di prova. */
   sampleMoves(data: Data): Move[]
+  /** Solo per i giochi a tempo: si gioca un turno alla volta invece di mandare la mossa intera. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  rounds?: Rounds<Data, Move, any>
 }
 
 // I dati di ogni gioco hanno una forma diversa: fuori dal modulo restano generici.

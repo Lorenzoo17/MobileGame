@@ -44,7 +44,7 @@ function play(groupId: string, day: string, userId: string) {
   const move = moves[randomInt(moves.length)]
   const outcome = game.evaluate(challenge.data, move)!
   const accuracy = clampAccuracy(game.accuracy(challenge.data, outcome, move))
-  results.insert({ groupId, userId, day, gameId: game.id, ...outcome, accuracy, move, createdAt: Date.now() })
+  results.insert({ groupId, userId, day, gameId: game.id, ...outcome, accuracy, forfeit: false, move, createdAt: Date.now() })
 }
 
 function findOrCreateFriend(name: string, index: number): User {

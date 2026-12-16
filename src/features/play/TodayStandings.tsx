@@ -6,7 +6,7 @@ import { useChallengeResults, useReact } from '../../api/hooks.ts'
 import { Avatar } from '../../components/Avatar.tsx'
 import { useCurrentUser } from '../auth/currentUser.ts'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
-import { clientGame } from './games/registry.ts'
+import { scoreText } from './games/registry.ts'
 import { PointsSheet } from './PointsSheet.tsx'
 import styles from './TodayStandings.module.css'
 
@@ -50,7 +50,6 @@ export function TodayStandings({ today }: { today: TodayDto }) {
   const react = useReact(group.id, today.date)
   const [picking, setPicking] = useState<string | null>(null)
   const [open, setOpen] = useState<ChallengeEntryDto | null>(null)
-  const game = clientGame(today.game.id)
   if (today.playedIds.length === 0) return null
 
   return (
@@ -63,7 +62,7 @@ export function TodayStandings({ today }: { today: TodayDto }) {
       </header>
       <ol>
         {results?.entries.map((entry) => {
-          const { player, position, score, points } = entry
+          const { player, position, score, points, forfeit } = entry
           const isMe = player.id === me.id
           const current = entry.reactions.find((r) => r.fromId === me.id)?.emoji
           return (
@@ -80,7 +79,7 @@ export function TodayStandings({ today }: { today: TodayDto }) {
                   <Avatar avatar={player.avatar} size={36} />
                   <span>
                     <span className={styles.name}>{player.name}</span>
-                    <span className={styles.detail}>{game?.describeScore(score) ?? score}</span>
+                    <span className={styles.detail}>{scoreText(results.game.id, score, forfeit)}</span>
                   </span>
                 </button>
                 {isMe ? (

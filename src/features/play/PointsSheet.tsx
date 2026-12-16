@@ -6,7 +6,7 @@ import { Avatar } from '../../components/Avatar.tsx'
 import { formatNames, formatNumber } from '../../lib/format.ts'
 import { useCurrentUser } from '../auth/currentUser.ts'
 import { PlayerLink } from '../profile/PlayerLink.tsx'
-import { clientGame } from './games/registry.ts'
+import { scoreText } from './games/registry.ts'
 import styles from './PointsSheet.module.css'
 
 const WEEK_NAMES = ['della prima settimana', 'della seconda settimana', 'della terza settimana', 'della settimana del boss']
@@ -21,7 +21,6 @@ export function PointsSheet({ entry, results, onClose }: Props) {
   const me = useCurrentUser()
   const ref = useRef<HTMLDialogElement>(null)
   const isMe = entry.player.id === me.id
-  const game = clientGame(results.game.id)
   // Battuti: chi ha fatto peggio (a pari punteggio e spareggio si resta pari, nessuno batte nessuno).
   const beaten = results.entries.filter((e) => e.position > entry.position).map((e) => (e.player.id === me.id ? 'te' : e.player.name))
   const base = PLAY_POINTS + BEAT_POINTS * entry.beaten
@@ -33,26 +32,38 @@ export function PointsSheet({ entry, results, onClose }: Props) {
     return () => dialog?.close()
   }, [])
 
-  const lines = [
-    { label: isMe ? 'Hai giocato' : 'Ha giocato', detail: null, value: PLAY_POINTS },
-    {
-      label:
-        entry.beaten === 0
-          ? 'Nessun amico battuto'
-          : `${isMe ? 'Hai' : 'Ha'} battuto ${entry.beaten === 1 ? '1 amico' : `${entry.beaten} amici`}`,
-      detail: beaten.length > 0 ? formatNames(beaten) : null,
-      value: BEAT_POINTS * entry.beaten,
-    },
-    ...(results.multiplier > 1
-      ? [
-          {
-            label: `Bonus ${WEEK_NAMES[weekOf(results.date) - 1]}`,
-            detail: `×${formatNumber(results.multiplier)} sui punti del giorno`,
-            value: bonus,
-          },
-        ]
-      : []),
-  ]
+  const lines = entry.forfeit
+    ? [
+        {
+          label: isMe ? 'Hai abbandonato a metà' : 'Ha abbandonato a metà',
+          detail: 'La sfida è persa: zero punti.',
+          value: 0,
+        },
+      ]
+    : [
+        {
+          label: isMe ? 'Hai giocato' : 'Ha giocato',
+          detail: null,
+          value: PLAY_POINTS,
+        },
+        {
+          label:
+            entry.beaten === 0
+              ? 'Nessun amico battuto'
+              : `${isMe ? 'Hai' : 'Ha'} battuto ${entry.beaten === 1 ? '1 amico' : `${entry.beaten} amici`}`,
+          detail: beaten.length > 0 ? formatNames(beaten) : null,
+          value: BEAT_POINTS * entry.beaten,
+        },
+        ...(results.multiplier > 1
+          ? [
+              {
+                label: `Bonus ${WEEK_NAMES[weekOf(results.date) - 1]}`,
+                detail: `×${formatNumber(results.multiplier)} sui punti del giorno`,
+                value: bonus,
+              },
+            ]
+          : []),
+      ]
 
   return (
     <dialog
@@ -78,7 +89,7 @@ export function PointsSheet({ entry, results, onClose }: Props) {
           </PlayerLink>
           <h2 id="punti-titolo">{isMe ? 'Il tuo risultato' : entry.player.name}</h2>
           <p className={styles.result}>
-            {entry.position}° su {results.entries.length} · {game?.describeScore(entry.score) ?? entry.score} · precisione{' '}
+            {entry.position}° su {results.entries.length} · {scoreText(results.game.id, entry.score, entry.forfeit)} · precisione{' '}
             {entry.accuracy}%
           </p>
           <PlayerLink
@@ -110,9 +121,7 @@ export function PointsSheet({ entry, results, onClose }: Props) {
             </li>
           </ul>
           {!results.closed && results.waiting.length > 0 && (
-            <p className={styles.note}>
-              La giornata è ancora aperta: se chi manca fa peggio, i punti salgono.
-            </p>
+            <p className={styles.note}>La giornata è ancora aperta: se chi manca fa peggio, i punti salgono.</p>
           )}
         </section>
       </div>

@@ -8,7 +8,7 @@ import { LoadError, Loading } from '../../components/Page.tsx'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
 import { PlayerLink } from '../profile/PlayerLink.tsx'
 import { Countdown } from './Countdown.tsx'
-import { clientGame } from './games/registry.ts'
+import { clientGame, scoreText } from './games/registry.ts'
 import { SceneBoundary } from './scene/SceneBoundary.tsx'
 import styles from './TodayPage.module.css'
 import { TodayStandings } from './TodayStandings.tsx'
@@ -55,11 +55,11 @@ function Players({ members, today }: { members: PlayerDto[]; today: TodayDto }) 
 function Actions({ today }: { today: TodayDto }) {
   const game = clientGame(today.game.id)
   if (today.mine) {
-    const { score, points } = today.mine
+    const { score, points, forfeit } = today.mine
     return (
       <div className={styles.actions}>
         <p className={styles.mine}>
-          {game?.describeScore(score) ?? score}, <strong>{points}</strong> punti
+          {scoreText(today.game.id, score, forfeit)}, <strong>{points}</strong> punti
         </p>
         <ButtonLink to={`sfide/${today.date}`}>Confronta {game ? `le ${game.moveName.many}` : 'i risultati'}</ButtonLink>
       </div>

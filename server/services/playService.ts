@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import type {
   ChallengeDto,
   ChallengeResultsDto,
@@ -13,14 +12,15 @@ import { clampAccuracy } from '../../shared/games.ts'
 import { multiplierOf, seasonDates, seasonIdOf, weekOf } from '../../shared/season.ts'
 import type { Context } from '../context.ts'
 import { transaction } from '../db/database.ts'
-import { AppError, notFound } from '../lib/errors.ts'
-import { addDays, dayIn, seasonOf, startOfDay } from '../lib/season.ts'
-import type { Challenge } from '../models/challenge.ts'
+import { AppError } from '../lib/errors.ts'
+import { addDays, seasonOf, startOfDay } from '../lib/season.ts'
 import type { Group, Member } from '../models/group.ts'
 import type { Result } from '../models/result.ts'
 import { createClosing } from './closing.ts'
+import { createDailyChallenge } from './dailyChallenge.ts'
 import { isClosed, rankDay, rankSeason } from './leaderboard.ts'
 import { createMembership } from './membership.ts'
+import { createRounds } from './rounds.ts'
 import { createSeasonArchive } from './seasonArchive.ts'
 
 export function createPlayService(ctx: Context) {
@@ -30,27 +30,10 @@ export function createPlayService(ctx: Context) {
   const { finalSeason, finalSummary, closePending } = createSeasonArchive(ctx)
   const closeIfComplete = createClosing(ctx)
 
-  const todayOf = (group: Group) => dayIn(group.timeZone, clock())
-
-  /** La prima persona che apre la giornata fa nascere la sfida; da lì in poi è la stessa per tutti. */
-  const challengeOn = (group: Group, day: string): Challenge => {
-    const existing = challenges.find(group.id, day)
-    if (existing) return existing
-    if (day !== todayOf(group)) throw notFound('Non c’è nessuna sfida in questo giorno.')
-    const game = games.forDay(day)
-    const data = game.generate()
-    return challenges.insertOrFind({
-      id: randomUUID(),
-      groupId: group.id,
-      day,
-      gameId: game.id,
-      rulesVersion: game.rulesVersion,
-      data,
-      bestScore: game.best?.(data) ?? null,
-      createdAt: clock(),
-      closedAt: null,
-    })
-  }
+  const { todayOf, challengeOn } = createDailyChallenge(ctx)
+  const rounds = createRounds(ctx, challengeOn)
+  /** Prima di mostrare punteggi e classifiche: le partite a tempo abbandonate diventano sfide perse. */
+  const settle = (group: Group) => transaction(db, () => rounds.settle(group))
 
   const seasonInfo = (day: string): SeasonInfoDto => ({
     ...seasonDates(seasonIdOf(day)),
@@ -64,6 +47,9 @@ export function createPlayService(ctx: Context) {
       return startDate <= day && day <= endDate
     }) ?? null
 
+  const playedBy = (groupId: string, userId: string, day: string) =>
+    results.listBetween(groupId, day, day).some((r) => r.userId === userId)
+
   const calendarOf = (played: Result[], userId: string) =>
     [...Map.groupBy(played, (r) => r.day)]
       .map(([date, list]) => ({ date, players: list.length, mine: list.some((r) => r.userId === userId) }))
@@ -73,6 +59,7 @@ export function createPlayService(ctx: Context) {
     today(groupId: string, userId: string): TodayDto {
       const group = requireMember(groupId, userId)
       const date = todayOf(group)
+      settle(group)
       // Di solito le ha già salvate il server da solo; qui si ricontrolla il gruppo, per sicurezza.
       closePending(group)
       const challenge = challengeOn(group, date)
@@ -87,15 +74,21 @@ export function createPlayService(ctx: Context) {
         closed: isClosed(challenge, date),
         closesAt: startOfDay(addDays(date, 1), group.timeZone),
         season: seasonInfo(date),
-        mine: mine ? { score: mine.result.score, accuracy: mine.result.accuracy, points: mine.points } : null,
+        mine: mine
+          ? { score: mine.result.score, accuracy: mine.result.accuracy, points: mine.points, forfeit: mine.result.forfeit }
+          : null,
         previousDate: challenges.findLastPlayedDay(groupId, date),
       }
     },
 
     challenge(groupId: string, userId: string, day: string): ChallengeDto {
-      const { id, gameId, rulesVersion, data } = challengeOn(requireMember(groupId, userId), day)
-      return { id, date: day, game: games.get(gameId).info, rulesVersion, data }
+      const group = requireMember(groupId, userId)
+      const { id, gameId, rulesVersion, data, closedAt } = challengeOn(group, day)
+      const hidden = !!games.get(gameId).rounds && !isClosed({ day, closedAt }, todayOf(group)) && !playedBy(groupId, userId, day)
+      return { id, date: day, game: games.get(gameId).info, rulesVersion, data: hidden ? null : data }
     },
+
+    rounds,
 
     /** Un solo invio a testa. Dal telefono arriva la mossa, mai il punteggio: quello lo calcola il server. */
     submit(groupId: string, userId: string, day: string, body: unknown): ChallengeResultsDto {
@@ -113,11 +106,12 @@ export function createPlayService(ctx: Context) {
           throw new AppError(409, 'CHALLENGE_CLOSED', 'Oggi hanno già giocato tutti prima del tuo arrivo: giochi da domani.')
         }
         const game = games.get(challenge.gameId)
+        if (game.rounds) throw new AppError(409, 'TIMED_GAME', 'Questo gioco si gioca un turno alla volta.')
         const move: unknown = game.moveSchema.parse(body)
         const outcome = game.evaluate(challenge.data, move)
         if (!outcome) throw new AppError(422, 'INVALID_MOVE', game.invalidMoveMessage)
         const accuracy = clampAccuracy(game.accuracy(challenge.data, outcome, move))
-        results.insert({ groupId, userId, day, gameId: game.id, ...outcome, accuracy, move, createdAt: clock() })
+        results.insert({ groupId, userId, day, gameId: game.id, ...outcome, accuracy, forfeit: false, move, createdAt: clock() })
         closeIfComplete(groupId, day)
       })
       return this.results(groupId, userId, day)
@@ -127,6 +121,7 @@ export function createPlayService(ctx: Context) {
     results(groupId: string, userId: string, day: string): ChallengeResultsDto {
       const group = requireMember(groupId, userId)
       const today = todayOf(group)
+      settle(group)
       const challenge = challengeOn(group, day)
       const played = results.listBetween(groupId, day, day)
       const playedIds = played.map((r) => r.userId)
@@ -141,7 +136,8 @@ export function createPlayService(ctx: Context) {
         date: day,
         game: games.get(challenge.gameId).info,
         rulesVersion: challenge.rulesVersion,
-        data: challenge.data,
+        // Nei giochi a tempo anche i dati restano nascosti: si scoprono un turno alla volta.
+        data: hideMoves && games.get(challenge.gameId).rounds ? null : challenge.data,
         closed,
         season: seasonWith(day, today),
         multiplier: multiplierOf(day),
@@ -153,7 +149,8 @@ export function createPlayService(ctx: Context) {
             .filter((r) => r.toUser === result.userId && people.has(r.fromUser))
             .map((r) => ({ emoji: r.emoji as ReactionEmoji, fromId: r.fromUser }))
           const shown = hideMoves && result.userId !== userId ? null : move
-          return player ? [{ player, position, score, tiebreak, accuracy, beaten, points, move: shown, reactions: mine }] : []
+          const { forfeit } = result
+          return player ? [{ player, position, score, tiebreak, accuracy, beaten, points, forfeit, move: shown, reactions: mine }] : []
         }),
         waiting: closed ? [] : groups.listMembers(groupId).filter((m) => !playedIds.includes(m.id)),
       }
@@ -162,6 +159,7 @@ export function createPlayService(ctx: Context) {
     leaderboard(groupId: string, userId: string, choice: SeasonChoice): LeaderboardDto {
       const group = requireMember(groupId, userId)
       const today = todayOf(group)
+      settle(group)
       const season = seasonOf(today, choice)
       const played = results.listBetween(group.id, season.startDate, season.endDate)
       const challengesPlayed = new Set(played.map((r) => r.day)).size

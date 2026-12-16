@@ -34,7 +34,7 @@ function history(days: number) {
     for (const p of people) {
       if (p !== people[0] && Math.random() < 0.3) continue
       const value = Math.floor(Math.random() * (TEST_MAX + 1))
-      daos.results.insert({ groupId, userId: p.id, day, gameId: 'prova', score: value, tiebreak: Math.floor(Math.random() * 2), accuracy: 0, move: { value }, createdAt: d })
+      daos.results.insert({ groupId, userId: p.id, day, gameId: 'prova', score: value, tiebreak: Math.floor(Math.random() * 2), accuracy: 0, forfeit: false, move: { value }, createdAt: d })
       plays++
     }
   }

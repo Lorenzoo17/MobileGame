@@ -15,6 +15,8 @@ export type RecentPlay = {
   beaten: number
   players: number
   decided: boolean
+  /** Partita a tempo abbandonata: sfida persa, zero punti. */
+  forfeit: boolean
 }
 
 export type Podium = { groupId: string; groupName: string; season: string; position: number; points: number }
@@ -34,14 +36,15 @@ const myPlays = (recent: boolean) => `
     ${recent ? 'ORDER BY day DESC, created_at DESC LIMIT :limit' : ''}
   ),
   ranked AS (
-    SELECT r.group_id, r.day, r.user_id, r.game_id, r.score, r.accuracy, r.created_at,
-      rank() OVER (PARTITION BY r.group_id, r.day ORDER BY r.score DESC, r.tiebreak DESC) AS position,
-      rank() OVER (PARTITION BY r.group_id, r.day ORDER BY r.score, r.tiebreak) - 1 AS beaten,
+    SELECT r.group_id, r.day, r.user_id, r.game_id, r.score, r.accuracy, r.forfeit, r.created_at,
+      -- Come in services/leaderboard.ts: chi abbandona sta dietro a tutti e non batte nessuno.
+      rank() OVER (PARTITION BY r.group_id, r.day ORDER BY r.forfeit, r.score DESC, r.tiebreak DESC) AS position,
+      rank() OVER (PARTITION BY r.group_id, r.day ORDER BY r.forfeit DESC, r.score, r.tiebreak) - 1 AS beaten,
       count(*) OVER (PARTITION BY r.group_id, r.day) AS players
     FROM results r JOIN my_days d ON d.group_id = r.group_id AND d.day = r.day
   ),
   mine AS (
-    SELECT k.group_id, g.name AS group_name, k.day, k.game_id, k.score, k.created_at, k.position, k.beaten, k.players,
+    SELECT k.group_id, g.name AS group_name, k.day, k.game_id, k.score, k.forfeit, k.created_at, k.position, k.beaten, k.players,
       coalesce(k.accuracy, 0) AS accuracy,
       coalesce(c.closed_at IS NOT NULL OR k.day < json_extract(:todays, '$."' || k.group_id || '"'), 0) AS decided
     FROM ranked k
@@ -64,7 +67,7 @@ export function createProfileDao(db: Database) {
   // Una giornata vinta: primo posto, a giornata decisa, con almeno un amico in gara.
   const games = db.prepare(`${myPlays(false)}
     SELECT game_id, count(*) AS plays, max(score) AS best_score, max(accuracy) AS best_accuracy,
-      sum(position = 1 AND players > 1 AND decided) AS wins, sum(accuracy = 100) AS perfect
+      sum(position = 1 AND players > 1 AND decided AND NOT forfeit) AS wins, sum(accuracy = 100) AS perfect
     FROM mine GROUP BY game_id ORDER BY plays DESC, game_id`)
   const recent = db.prepare(`${myPlays(true)}
     SELECT * FROM mine ORDER BY day DESC, created_at DESC LIMIT :limit`)
@@ -108,7 +111,7 @@ export function createProfileDao(db: Database) {
     listRecent(userId: string, todays: Record<string, string>, scoped: boolean, limit: number): RecentPlay[] {
       type Row = {
         group_id: string; group_name: string; day: string; game_id: string; score: number; accuracy: number
-        position: number; beaten: number; players: number; decided: number
+        position: number; beaten: number; players: number; decided: number; forfeit: number
       }
       return (recent.all({ u: userId, todays: JSON.stringify(todays), scoped: Number(scoped), limit }) as Row[]).map((r) => ({
         groupId: r.group_id,
@@ -121,6 +124,7 @@ export function createProfileDao(db: Database) {
         beaten: r.beaten,
         players: r.players,
         decided: r.decided === 1,
+        forfeit: r.forfeit === 1,
       }))
     },
     /** Quanti giorni di fila al massimo, contando un giorno se ha giocato in almeno un gruppo. */

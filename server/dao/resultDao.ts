@@ -11,6 +11,7 @@ type ResultRow = {
   /** NULL solo per le partite giocate prima della migrazione 013, finché il server non riparte. */
   accuracy: number | null
   move: string | null
+  forfeit: number
   created_at: number
 }
 
@@ -22,13 +23,14 @@ const rowToResult = (row: ResultRow): Result => ({
   score: row.score,
   tiebreak: row.tiebreak,
   accuracy: row.accuracy ?? 0,
+  forfeit: row.forfeit === 1,
   move: row.move === null ? null : (JSON.parse(row.move) as unknown),
   createdAt: row.created_at,
 })
 
 export function createResultDao(db: Database) {
   const insert = db.prepare(
-    'INSERT INTO results (group_id, user_id, day, game_id, score, tiebreak, accuracy, move, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO results (group_id, user_id, day, game_id, score, tiebreak, accuracy, forfeit, move, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   )
   const missingAccuracy = db.prepare('SELECT * FROM results WHERE accuracy IS NULL')
   const setAccuracy = db.prepare('UPDATE results SET accuracy = ? WHERE group_id = ? AND user_id = ? AND day = ?')
@@ -36,8 +38,8 @@ export function createResultDao(db: Database) {
 
   return {
     insert(result: Result) {
-      const { groupId, userId, day, gameId, score, tiebreak, accuracy, move, createdAt } = result
-      insert.run(groupId, userId, day, gameId, score, tiebreak, accuracy, move == null ? null : JSON.stringify(move), createdAt)
+      const { groupId, userId, day, gameId, score, tiebreak, accuracy, forfeit, move, createdAt } = result
+      insert.run(groupId, userId, day, gameId, score, tiebreak, accuracy, forfeit ? 1 : 0, move == null ? null : JSON.stringify(move), createdAt)
     },
     /** Le partite giocate prima che la precisione si salvasse. */
     listMissingAccuracy(): Result[] {

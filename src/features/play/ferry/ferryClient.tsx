@@ -1,13 +1,13 @@
 import { Fuel } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import type { ChallengeEntryDto, ChallengeResultsDto } from '../../../../shared/api.ts'
+import type { ChallengeEntryDto } from '../../../../shared/api.ts'
 import { bestScore, checkRoute, PRACTICE_MAP, type FerryMap, type FerryMove } from '../../../../shared/ferry.ts'
 import { accuracyOf } from '../../../../shared/games.ts'
 import { Avatar } from '../../../components/Avatar.tsx'
 import { Button, ButtonLink } from '../../../components/Button.tsx'
 import { AVATAR_FILL } from '../../../styles/theme.ts'
 import { useCurrentUser } from '../../auth/currentUser.ts'
-import type { ClientGame, PlayProps } from '../games/types.ts'
+import type { ClientGame, PlayProps, VisibleResults } from '../games/types.ts'
 import practice from '../PracticePage.module.css'
 import styles from '../ResultsPage.module.css'
 import { FerryBoard } from './FerryBoard.tsx'
@@ -85,7 +85,7 @@ function firstRival(entries: Entry[], mine?: Entry) {
   return others.find((e) => !sameRoute(e, mine)) ?? others[0]
 }
 
-function Comparison({ results }: { results: ChallengeResultsDto<FerryMap, FerryMove> }) {
+function Comparison({ results }: { results: VisibleResults<FerryMap, FerryMove> }) {
   const me = useCurrentUser()
   const { entries, data: map } = results
   const mine = entries.find((e) => e.player.id === me.id)

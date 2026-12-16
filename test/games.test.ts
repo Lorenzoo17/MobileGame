@@ -26,6 +26,28 @@ for (const game of READY_GAMES) {
     assert.ok(game.invalidMoveMessage.length > 0)
   })
 
+  if (game.rounds) {
+    const rounds = game.rounds
+    test(`${name}: i turni a tempo si scompongono e si ricompongono senza perdere niente`, () => {
+      for (let i = 0; i < 10; i++) {
+        const data = roundTrip(game.generate())
+        const limits = rounds.limitsMs(data)
+        assert.ok(limits.length > 0 && limits.every((ms) => Number.isInteger(ms) && ms >= 1000), 'tempi in millisecondi')
+        limits.forEach((_, round) => assert.deepEqual(roundTrip(rounds.view(data, round)), rounds.view(data, round)))
+        for (const sample of game.sampleMoves(data)) {
+          const parts = rounds.split(sample)
+          assert.equal(parts.length, limits.length, 'una mossa per turno')
+          assert.deepEqual(rounds.assemble(parts), sample, 'assemble(split(mossa)) = mossa')
+          parts.forEach((part, round) => {
+            const parsed = rounds.roundSchema.parse(roundTrip(part))
+            assert.ok(parsed === null || rounds.acceptRound(data, round, parsed), `turno ${round} rifiutato`)
+          })
+        }
+        assert.ok(rounds.roundSchema.safeParse(null).success, 'il tempo finito senza mossa si accetta sempre')
+      }
+    })
+  }
+
   test(`${name}: sfide, mosse, punteggi e precisione rispettano il contratto`, () => {
     for (let i = 0; i < 25; i++) {
       // La sfida si salva in JSON e arriva ai telefoni così: deve sopravvivere al viaggio.
@@ -63,26 +85,35 @@ for (const game of READY_GAMES) {
     const results = `${base}/challenges/${date}/results`
     const challenge = (await vale.call('GET', `${base}/challenges/${date}`)).body as ChallengeDto
     assert.equal(challenge.game.id, game.id)
+    // Nei giochi a tempo i dati restano nascosti finché non si gioca: qui si prendono dal server.
+    const data: unknown = s.ctx.daos.challenges.find(group.id, date)!.data
+    assert.deepEqual(challenge.data, game.rounds ? null : data)
+    const play = async (p: typeof vale, move: unknown) => {
+      if (!game.rounds) return (await s.submit(p, group.id, move)).status
+      assert.equal((await s.submit(p, group.id, move)).status, 409, 'nei giochi a tempo niente mossa intera')
+      return (await s.playRounds(p, group.id, game.rounds.split(move))).body.finished ? 201 : 0
+    }
 
     // Dalla mossa migliore alla peggiore, fra quelle di esempio.
     const moves = game
-      .sampleMoves(challenge.data)
-      .map((move: unknown) => ({ move, outcome: game.evaluate(challenge.data, move)! }))
+      .sampleMoves(data)
+      .map((move: unknown) => ({ move, outcome: game.evaluate(data, move)! }))
       .sort((a: { outcome: { score: number } }, b: { outcome: { score: number } }) => b.outcome.score - a.outcome.score)
     const picks = [moves[0], moves[Math.floor(moves.length / 2)], moves.at(-1)]
-    assert.equal((await s.submit(vale, group.id, picks[0]!.move)).status, 201)
+    assert.equal(await play(vale, picks[0]!.move), 201)
     assert.equal((await luca.call('GET', results)).body.entries[0].move, null, 'la mossa resta nascosta a chi deve giocare')
-    assert.equal((await s.submit(luca, group.id, picks[1]!.move)).status, 201)
-    assert.equal((await s.submit(sara, group.id, picks[2]!.move)).status, 201)
+    assert.equal(await play(luca, picks[1]!.move), 201)
+    assert.equal(await play(sara, picks[2]!.move), 201)
 
     const seen = (await vale.call('GET', results)).body as ChallengeResultsDto
     assert.equal(seen.closed, true)
-    assert.equal(seen.bestScore, game.best?.(challenge.data) ?? null)
+    assert.equal(seen.bestScore, game.best?.(data) ?? null)
+    assert.deepEqual(seen.data, data, 'a sfida chiusa i dati si vedono')
     const expected = rankDay(
       [vale, luca, sara].map((p, i) => {
         const { move, outcome } = picks[i]!
-        const accuracy = clampAccuracy(game.accuracy(challenge.data, outcome, move))
-        return { groupId: '', userId: p.me.id, day: date, gameId: game.id, ...outcome, accuracy, move, createdAt: 0 }
+        const accuracy = clampAccuracy(game.accuracy(data, outcome, move))
+        return { groupId: '', userId: p.me.id, day: date, gameId: game.id, ...outcome, accuracy, forfeit: false, move, createdAt: 0 }
       }),
     )
     const byId = new Map(seen.entries.map((e) => [e.player.id, e]))
@@ -121,6 +152,31 @@ test('ogni giorno il suo gioco: si scelgono gioco e data, e le sfide passate res
   await play(vale, 4)
   const past = (await vale.call('GET', `${base}/challenges/2026-03-10/results`)).body as ChallengeResultsDto
   assert.deepEqual([past.game.id, past.entries[0]!.accuracy], ['prova', 100], 'ieri resta del gioco di ieri')
+})
+
+test('se il gioco del giorno cambia, la sfida si rifà finché nessuno l’ha consegnata', async () => {
+  let newest = 'prova'
+  const s = await setup({ games: [testGame, fewestGame], schedule: () => newest })
+  const first = await s.groupOf('vale', 'luca')
+  const second = await s.groupOf('sara', 'gino')
+  assert.equal((await first.today()).game.id, 'prova')
+  assert.equal((await second.today()).game.id, 'prova')
+  await first.play(first.owner, 10)
+
+  newest = 'pochi'
+  assert.equal((await first.today()).game.id, 'prova', 'qualcuno ha già consegnato: resta com’era')
+  assert.equal((await first.today(first.others[0])).game.id, 'prova', 'uguale per tutti nel gruppo')
+  const replaced = await second.today()
+  assert.equal(replaced.game.id, 'pochi', 'nessuno ha consegnato: arriva il gioco nuovo')
+  const challengeOf = async (p: typeof second.owner) =>
+    ((await p.call('GET', `${second.base}/challenges/${replaced.date}`)).body as ChallengeDto).id
+  assert.equal(await challengeOf(second.others[0]!), await challengeOf(second.owner), 'e poi resta quella per tutti')
+  await second.play(second.owner, 3)
+  newest = 'prova'
+  assert.equal((await second.today()).game.id, 'pochi', 'dopo una consegna non cambia più')
+  const day = (await second.today()).date
+  const seen = (await second.owner.call('GET', `${second.base}/challenges/${day}/results`)).body as ChallengeResultsDto
+  assert.deepEqual([seen.game.id, seen.entries.find((e) => e.move)?.score], ['pochi', 7])
 })
 
 test('la precisione la decide il gioco, anche senza un massimo, e vale per profilo e traguardi', async () => {

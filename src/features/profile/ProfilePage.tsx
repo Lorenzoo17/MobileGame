@@ -5,7 +5,7 @@ import { useLocation } from 'react-router'
 import { BackBar, LoadError, Loading, Page } from '../../components/Page.tsx'
 import { formatMonth } from '../../lib/format.ts'
 import { useCurrentUser } from '../auth/currentUser.ts'
-import { clientGame } from '../play/games/registry.ts'
+import { scoreText } from '../play/games/registry.ts'
 import { Medals } from './Medals.tsx'
 import { backFrom } from './PlayerLink.tsx'
 import styles from './ProfilePage.module.css'
@@ -13,7 +13,7 @@ import styles from './ProfilePage.module.css'
 const MEDALS = ['🥇', '🥈', '🥉']
 const shortDay = new Intl.DateTimeFormat('it', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
-const scoreOf = (game: ProfilePlayDto['game'], score: number) => clientGame(game.id)?.describeScore(score) ?? String(score)
+const scoreOf = (play: ProfilePlayDto) => scoreText(play.game.id, play.score, play.forfeit)
 
 function Stats({ profile }: { profile: ProfileDto }) {
   const tiles = [
@@ -43,7 +43,7 @@ function Records({ profile }: { profile: ProfileDto }) {
         {profile.games.map(({ game, plays, bestScore, bestAccuracy }) => (
           <li key={game.id} className={styles.card}>
             <p className={styles.cardTitle}>{game.name}</p>
-            <p className={styles.big}>{scoreOf(game, bestScore)}</p>
+            <p className={styles.big}>{scoreText(game.id, bestScore)}</p>
             <p className={styles.detail}>
               Precisione migliore {bestAccuracy}% · {plays === 1 ? '1 partita' : `${plays} partite`}
             </p>
@@ -91,7 +91,7 @@ function History({ profile, empty }: { profile: ProfileDto; empty: string }) {
               <span>
                 <span className={styles.name}>{play.groupName}</span>
                 <span className={styles.detail}>
-                  {scoreOf(play.game, play.score)} · {play.decided ? `${play.position}° su ${play.players}` : 'in corso'}
+                  {scoreOf(play)} · {play.decided ? `${play.position}° su ${play.players}` : 'in corso'}
                 </span>
               </span>
               <span className={styles.points}>+{play.points}</span>

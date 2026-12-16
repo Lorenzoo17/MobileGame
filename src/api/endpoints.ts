@@ -1,6 +1,7 @@
 import type { DecorationId } from '../../shared/achievements.ts'
 /** Una funzione per ogni rotta del server: i componenti non conoscono gli indirizzi. */
 import type {
+  AttemptDto,
   ChallengeDto,
   ChallengeResultsDto,
   CreateGroupInput,
@@ -68,6 +69,10 @@ export const playApi = {
   results: (id: string, day: string) => http.get<ChallengeResultsDto>(`/groups/${id}/challenges/${day}/results`),
   submit: (id: string, day: string, move: unknown) =>
     http.post<ChallengeResultsDto>(`/groups/${id}/challenges/${day}/results`, move),
+  attempt: (id: string, day: string) => http.get<AttemptDto>(`/groups/${id}/challenges/${day}/attempt`),
+  attemptNext: (id: string, day: string) => http.post<AttemptDto>(`/groups/${id}/challenges/${day}/attempt/next`, {}),
+  attemptMove: (id: string, day: string, move: unknown) =>
+    http.post<AttemptDto>(`/groups/${id}/challenges/${day}/attempt/move`, { move }),
   leaderboard: (id: string, season: SeasonChoice) =>
     http.get<LeaderboardDto>(`/groups/${id}/leaderboard?season=${season}`),
 }

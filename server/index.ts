@@ -6,7 +6,9 @@ import { openDatabase } from './db/database.ts'
 import { createContext } from './context.ts'
 import { consoleMailer, createSmtpMailer } from './lib/mailer.ts'
 import { createWebPushSender, loadVapidKeys } from './lib/push.ts'
+import { createDailyChallenge } from './services/dailyChallenge.ts'
 import { createPushScheduler, TICK_MS } from './services/pushScheduler.ts'
+import { createRounds } from './services/rounds.ts'
 import { ARCHIVE_MS, createSeasonArchive } from './services/seasonArchive.ts'
 
 const root = join(import.meta.dirname, '..')
@@ -42,20 +44,33 @@ const app = await buildApp({
   supportEmail: emailSchema.safeParse(process.env.SUPPORT_EMAIL).data,
 })
 
-// Le notifiche della sfida del giorno: un controllo al minuto.
+// Le notifiche della sfida del giorno: un controllo al minuto. Prima si chiudono le partite a tempo
+// abbandonate, così chi ha perso la sfida non riceve il promemoria di giocarla.
 const ctx = createContext(db)
+const rounds = createRounds(ctx, createDailyChallenge(ctx).challengeOn)
+const settleRounds = () => {
+  try {
+    rounds.settleAll()
+  } catch (error) {
+    app.log.error(error)
+  }
+}
 const scheduler = createPushScheduler(ctx, createWebPushSender(vapid))
-const pushTick = () =>
-  scheduler.tick().then(
+const pushTick = () => {
+  settleRounds()
+  return scheduler.tick().then(
     (sent) => sent > 0 && app.log.info({ sent }, 'notifiche mandate'),
     (error: unknown) => app.log.error(error),
   )
+}
 const pushTimer = setInterval(pushTick, TICK_MS)
 void pushTick()
 
 // Le stagioni finite si salvano anche se nessuno apre il gruppo: un controllo all'avvio e poi ogni ora.
 const archive = createSeasonArchive(ctx)
 const archiveTick = () => {
+  // Prima le partite a tempo abbandonate: contano anche loro, a zero punti.
+  settleRounds()
   try {
     const closed = archive.closeAllPending()
     if (closed > 0) app.log.info({ closed }, 'stagioni salvate')

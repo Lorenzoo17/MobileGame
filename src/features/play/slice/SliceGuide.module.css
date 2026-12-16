@@ -1,0 +1,31 @@
+.guide {
+  margin: 4px 0 0;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.steps li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.picture svg {
+  border-radius: 16px;
+}
+
+.clock {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 16px;
+  background: #e2ece9;
+  color: #0a7570;
+}

@@ -132,8 +132,10 @@ test/              Test: setup.ts (server in memoria, gioco e data a scelta), te
 
 1. `server/games/<gioco>.ts`: un `GameModule` (vedi `server/games/types.ts`), con la sua regola di precisione (`accuracyOf`, `accuracyOfLeast` in `shared/games.ts`, o una sua) e il massimo se il gioco ne ha uno; poi aggiungilo a `READY_GAMES` in `server/games/registry.ts`.
 2. `src/features/play/<gioco>/`: un `ClientGame` (vedi `src/features/play/games/types.ts`) e una riga nel suo registry.
-3. Il resto (regole, partita, prova, risultati, punti, classifica) è già comune.
-4. `npm test` controlla da solo il gioco nuovo (`test/games.test.ts`): mosse di esempio valide, sfida che sopravvive al JSON, precisione fra 0 e 100 (100 solo per il massimo), campi inventati rifiutati, una giornata intera dalle API. I test del gioco vero e proprio vanno in un file suo, come `test/ferry.test.ts`.
+3. Il resto (regole, partita, prova, risultati, punti, classifica) è già comune. Punteggio e spareggio non possono essere negativi e più alto è meglio: se il gioco premia chi sbaglia meno, si parte da un massimo e si toglie l'errore (come fa La fetta perfetta).
+4. Durante lo sviluppo la sfida del giorno è sempre l'ultimo gioco di `READY_GAMES`, così si prova subito. La rotazione vera (in ordine o a caso) si decide quando i giochi sono pronti.
+5. **Giochi a tempo**: aggiungi `rounds` al modulo (tempi dei turni, cosa si vede di ogni turno, la mossa di un turno) e `Timed` al posto di `Play` nell'app. Il server mostra un turno alla volta, conta il tempo e salva ogni turno appena finisce: ricaricare riprende la partita, non la rifà. Allo zero il telefono manda la mossa che ha (anche vuota); se non arriva niente entro 5 secondi, o la partita non finisce entro la giornata, la sfida è persa: il risultato resta ma vale zero punti, e chi ha finito lo batte. I dati della sfida restano nascosti finché non si gioca.
+6. `npm test` controlla da solo il gioco nuovo (`test/games.test.ts`): mosse di esempio valide, sfida che sopravvive al JSON, precisione fra 0 e 100 (100 solo per il massimo), campi inventati rifiutati, una giornata intera dalle API. I test del gioco vero e proprio vanno in un file suo, come `test/ferry.test.ts` e `test/slice.test.ts`.
 
 Nei test, `setup({ games, schedule, at })` sceglie i giochi, quale esce ogni giorno e l'ora di partenza; `clock.set()` e `clock.addDays()` spostano il tempo. Di base si usa il gioco di prova (un numero da 0 a 10), così i test comuni non dipendono da nessun gioco vero.
 

@@ -1,5 +1,6 @@
 import type { Database } from '../db/database.ts'
 import { createAccountDao } from './accountDao.ts'
+import { createAttemptDao } from './attemptDao.ts'
 import { createChallengeDao } from './challengeDao.ts'
 import { createGroupDao } from './groupDao.ts'
 import { createLoginCodeDao } from './loginCodeDao.ts'
@@ -18,6 +19,7 @@ export const createDaos = (db: Database) => ({
   groups: createGroupDao(db),
   challenges: createChallengeDao(db),
   results: createResultDao(db),
+  attempts: createAttemptDao(db),
   seasons: createSeasonDao(db),
   social: createSocialDao(db),
   push: createPushDao(db),

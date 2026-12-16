@@ -270,6 +270,26 @@ export function useSubmitMove(id: string, day: string) {
   })
 }
 
+/** La partita a turni in corso: il tempo che resta lo dice il server, quindi niente copie vecchie. */
+export const useAttempt = (id: string, day: string, enabled: boolean) =>
+  useQuery({ queryKey: keys.attempt(id, day), queryFn: () => playApi.attempt(id, day), enabled, staleTime: 0, gcTime: 0 })
+
+/** Un turno che comincia, o la mossa del turno in corso. Il server risponde con la partita aggiornata. */
+export function useAttemptStep(id: string, day: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (step: { kind: 'next' } | { kind: 'move'; move: unknown }) =>
+      step.kind === 'next' ? playApi.attemptNext(id, day) : playApi.attemptMove(id, day, step.move),
+    // Se la rete cade si riprova da soli: il server tiene il tempo, e una mossa ripetuta non cambia niente.
+    retry: retryWhenOffline,
+    retryDelay,
+    onSuccess: (attempt) => {
+      client.setQueryData(keys.attempt(id, day), attempt)
+      if (attempt.finished) void refreshGroup(client, id)
+    },
+  })
+}
+
 /** Si aggiorna con useGroupSync quando qualcuno gioca. */
 export const useLeaderboard = (id: string, season: SeasonChoice) =>
   useQuery({ queryKey: keys.leaderboard(id, season), queryFn: () => playApi.leaderboard(id, season) })
