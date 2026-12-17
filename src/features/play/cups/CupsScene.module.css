@@ -5,6 +5,12 @@
   user-select: none;
 }
 
+/* Solo il tavolo, in partita: i cilindri alzati escono sopra, nel cielo della fiera. */
+.bare {
+  border-radius: 0;
+  overflow: visible;
+}
+
 /* Il cielo e il banco */
 
 .spark {
@@ -360,4 +366,19 @@
   stroke: #1d1445;
   stroke-width: 0.4;
   stroke-linecap: round;
+}
+
+/* Il banco a strisce sotto il tavolo, in partita. */
+.skirtDark {
+  fill: #c8324a;
+}
+
+.skirtLight {
+  fill: #f3dcc0;
+}
+
+.skirtEdge {
+  fill: none;
+  stroke: #1d1445;
+  stroke-width: 0.6;
 }

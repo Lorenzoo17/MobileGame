@@ -3,15 +3,25 @@ import { answerStart, cupsAfter, LEAD_MS, LIFT_MS, SHOW_MS, swapsStart, type Cup
 import styles from './CupsScene.module.css'
 
 /** I tre posti sul tavolo e la riga dove poggiano i cilindri. */
-export const SLOT_X = [20, 50, 80]
+export const SLOT_X = [17, 50, 83]
 const BASE_Y = 50
-const LIFT = 19
+/** I cilindri e i premi sono il 18% più grandi del disegno di base: si vedono e si toccano meglio. */
+const SIZE = 1.18
+const LIFT = 19 * SIZE
+
+/** Il solo tavolo (per la partita a tutto schermo): da qui in giù, il resto è la fiera disegnata dietro. */
+const BARE_TOP = 24
+/** Sotto il tavolo, il banco a strisce: continua fino in fondo allo schermo (anche sotto l'area dei gesti). */
+const BARE_BOTTOM = 76
 
 /** Dove iniziano e finiscono i cilindri toccabili, in percentuale dell'altezza della scena. */
-export const slotBand = (tall: boolean) => {
-  const top = tall ? -44 : 0
-  const height = 66 - top
-  return { top: `${((8 - top) / height) * 100}%`, bottom: `${(8 / height) * 100}%` }
+export const slotBand = (mode: 'tall' | 'short' | 'bare') => {
+  const top = mode === 'tall' ? TALL_TOP : mode === 'bare' ? BARE_TOP : 0
+  const bottom = mode === 'bare' ? BARE_BOTTOM : 66
+  const height = bottom - top
+  const cupTop = BASE_Y - 26 * SIZE
+  const cupBottom = BASE_Y + 4 * SIZE
+  return { top: `${((cupTop - top) / height) * 100}%`, bottom: `${((bottom - cupBottom) / height) * 100}%` }
 }
 
 export type Pose = { cup: Slot; x: number; y: number; scale: number }
@@ -40,7 +50,7 @@ export function posesAt(view: CupsView, ms: number): { poses: Pose[]; lift: numb
     const to = slot === a ? b : a
     const front = slot === a ? 1 : -1
     const lift = Math.sin(Math.PI * p)
-    return { ...pose, x: SLOT_X[slot]! + (SLOT_X[to]! - SLOT_X[slot]!) * p, y: BASE_Y + front * 5 * lift, scale: 1 + front * 0.08 * lift }
+    return { ...pose, x: SLOT_X[slot]! + (SLOT_X[to]! - SLOT_X[slot]!) * p, y: BASE_Y + front * 7 * lift, scale: 1 + front * 0.1 * lift }
   })
   return { poses, lift: 0 }
 }
@@ -81,7 +91,7 @@ const CROWN = 'M -7.4 -0.6 L -8.2 -20 A 8.2 2.4 0 0 1 8.2 -20 L 7.4 -0.6 A 7.4 2
 /** Un cappello a cilindro rosso: tesa larga, fascia gialla col rombo, il lucido a sinistra e l'ombra a destra. */
 function Cup({ pose, lift }: { pose: Pose; lift: number }) {
   return (
-    <g transform={`translate(${pose.x} ${pose.y - lift * LIFT}) scale(${pose.scale})`}>
+    <g transform={`translate(${pose.x} ${pose.y - lift * LIFT}) scale(${pose.scale * SIZE})`}>
       <ellipse cx={0} cy={0} rx={11.5} ry={3.3} className={styles.brim} />
       <ellipse cx={0} cy={-0.5} rx={9.6} ry={2.3} className={styles.brimTop} />
       <path d={CROWN} className={styles.crown} />
@@ -114,9 +124,9 @@ const SPARKS = [
   [80, 28, 0.5],
 ] as const
 const TENTS = [
-  { x: 14, w: 22, peak: 24.5, flag: '#ffd43b' },
-  { x: 86, w: 22, peak: 24, flag: '#ff8270' },
-  { x: 50, w: 26, peak: 27.5, flag: '#74ccff' },
+  { x: 14, w: 22, peak: 19, flag: '#ffd43b' },
+  { x: 86, w: 22, peak: 18.5, flag: '#ff8270' },
+  { x: 50, w: 26, peak: 21.5, flag: '#74ccff' },
 ]
 const sparkle = (cx: number, cy: number, r: number) =>
   `M ${cx} ${cy - r * 2} Q ${cx} ${cy} ${cx + r * 2} ${cy} Q ${cx} ${cy} ${cx} ${cy + r * 2} Q ${cx} ${cy} ${cx - r * 2} ${cy} Q ${cx} ${cy} ${cx} ${cy - r * 2} Z`
@@ -247,22 +257,37 @@ function Stall({ sky, glow, tall }: { sky: string; glow: string; tall: boolean }
   )
 }
 
+/** Il banco sotto il tavolo, a strisce come il tendone: scende oltre il disegno fino in fondo allo schermo. */
+function Counter({ shade }: { shade: string }) {
+  const stripes = Array.from({ length: 12 }, (_, i) => 3 + i * 7.83)
+  return (
+    <g>
+      {stripes.map((x, i) => (
+        <rect key={x} x={x} y={64} width={7.83} height={120} className={i % 2 ? styles.skirtLight : styles.skirtDark} />
+      ))}
+      {/* Il piano del tavolo sporge: sotto, sul banco, fa ombra. */}
+      <rect x={3} y={64} width={94} height={9} fill={`url(#${shade})`} />
+      <path d="M 3 64 L 3 184 M 97 64 L 97 184" className={styles.skirtEdge} />
+    </g>
+  )
+}
+
 /** Il tavolo: cornice di legno dorato, il panno verde con la cucitura e i tre posti; davanti il bordo con le borchie. */
 function Table({ felt }: { felt: string }) {
   return (
     <>
-      <path d="M 4.2 34.6 L 95.8 34.6 Q 98 34.6 98.3 36.8 L 100 58.4 L 0 58.4 L 1.7 36.8 Q 2 34.6 4.2 34.6 Z" className={styles.frame} />
-      <path d="M 4.6 35.5 L 95.4 35.5" className={styles.frameLip} />
+      <path d="M 6.2 28.6 L 93.8 28.6 Q 96 28.6 96.4 30.8 L 100 58.4 L 0 58.4 L 3.6 30.8 Q 4 28.6 6.2 28.6 Z" className={styles.frame} />
+      <path d="M 6.6 29.5 L 93.4 29.5" className={styles.frameLip} />
       <path
-        d="M 8 37 L 92 37 Q 93 37 93.2 38 L 95.4 54.8 Q 95.5 55.8 94.4 55.8 L 5.6 55.8 Q 4.5 55.8 4.6 54.8 L 6.8 38 Q 7 37 8 37 Z"
+        d="M 10 31 L 90 31 Q 91 31 91.3 32 L 95.4 54.8 Q 95.5 55.8 94.4 55.8 L 5.6 55.8 Q 4.5 55.8 4.6 54.8 L 8.7 32 Q 9 31 10 31 Z"
         fill={`url(#${felt})`}
         className={styles.felt}
       />
-      <path d="M 9.2 38.7 L 90.8 38.7 L 92.9 54.2 L 7.1 54.2 Z" className={styles.stitch} />
+      <path d="M 11.2 32.7 L 88.8 32.7 L 92.9 54.2 L 7.1 54.2 Z" className={styles.stitch} />
       {SLOT_X.map((x) => (
         <g key={x}>
-          <ellipse cx={x} cy={BASE_Y} rx={11.8} ry={3.7} className={styles.spot} />
-          <ellipse cx={x} cy={BASE_Y} rx={12.6} ry={4.2} className={styles.spotRing} />
+          <ellipse cx={x} cy={BASE_Y} rx={11.8 * SIZE} ry={3.7 * SIZE} className={styles.spot} />
+          <ellipse cx={x} cy={BASE_Y} rx={12.6 * SIZE} ry={4.2 * SIZE} className={styles.spotRing} />
         </g>
       ))}
       <rect x={0} y={58.4} width={100} height={7.6} className={styles.front} />
@@ -285,20 +310,22 @@ type Props = {
   /** Segni sotto i posti (le scelte), disegnati sul tavolo. */
   marks?: ReactNode
   className?: string
-  /** La scena alta, per la partita: più cielo sopra il banco (ruota panoramica, luna, palloncini). */
+  /** La scena alta: più cielo sopra il banco (ruota panoramica, luna, palloncini). */
   tall?: boolean
+  /** Solo il tavolo e i cilindri, senza cielo né angoli tondi: per la partita, davanti alla fiera disegnata a parte. */
+  bare?: boolean
 }
 
 /** Il banco della fiera di sera, il tavolo col panno verde, i premi e i tre cappelli a cilindro. */
-export function CupsScene({ view, poses, lift, label, marks, className, tall = false }: Props) {
+export function CupsScene({ view, poses, lift, label, marks, className, tall = false, bare = false }: Props) {
   const liftOf = (cup: Slot) => (typeof lift === 'number' ? lift : lift(cup))
   const ordered = [...poses].sort((a, b) => a.y - b.y)
   // Ogni disegno ha i suoi sfumati: nella stessa pagina ce ne possono essere tanti (schemino, confronto).
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   return (
     <svg
-      viewBox={tall ? `0 ${TALL_TOP} 100 ${66 - TALL_TOP}` : '0 0 100 66'}
-      className={`${styles.scene} ${className ?? ''}`}
+      viewBox={bare ? `0 ${BARE_TOP} 100 ${BARE_BOTTOM - BARE_TOP}` : tall ? `0 ${TALL_TOP} 100 ${66 - TALL_TOP}` : '0 0 100 66'}
+      className={`${styles.scene} ${bare ? styles.bare : ''} ${className ?? ''}`}
       role="img"
       aria-label={label}
     >
@@ -315,8 +342,13 @@ export function CupsScene({ view, poses, lift, label, marks, className, tall = f
           <stop offset="0%" stopColor="#0f8a7b" />
           <stop offset="100%" stopColor="#0a6c61" />
         </linearGradient>
+        <linearGradient id={`shade${id}`} x1={0} y1={0} x2={0} y2={1}>
+          <stop offset="0%" stopColor="#120a33" stopOpacity={0.6} />
+          <stop offset="100%" stopColor="#120a33" stopOpacity={0} />
+        </linearGradient>
       </defs>
-      <Stall sky={`sky${id}`} glow={`glow${id}`} tall={tall} />
+      {!bare && <Stall sky={`sky${id}`} glow={`glow${id}`} tall={tall} />}
+      {bare && <Counter shade={`shade${id}`} />}
       <Table felt={`felt${id}`} />
       {marks}
       {poses.map((pose) => {
@@ -327,8 +359,8 @@ export function CupsScene({ view, poses, lift, label, marks, className, tall = f
             key={`s${pose.cup}`}
             cx={pose.x}
             cy={pose.y + 1}
-            rx={(11.5 - 3.5 * up) * pose.scale}
-            ry={3.2 - 0.9 * up}
+            rx={(11.5 - 3.5 * up) * pose.scale * SIZE}
+            ry={(3.2 - 0.9 * up) * SIZE}
             opacity={1 - 0.5 * up}
             className={styles.shadow}
           />
@@ -339,9 +371,9 @@ export function CupsScene({ view, poses, lift, label, marks, className, tall = f
         const i = view.prizes.indexOf(pose.cup)
         if (i < 0) return null
         return i === 0 ? (
-          <Star key={`p${pose.cup}`} x={pose.x} y={BASE_Y - 4.6} size={1.15} />
+          <Star key={`p${pose.cup}`} x={pose.x} y={BASE_Y - 4.6 * SIZE} size={1.15 * SIZE} />
         ) : (
-          <Heart key={`p${pose.cup}`} x={pose.x} y={BASE_Y - 4.6} size={1.15} />
+          <Heart key={`p${pose.cup}`} x={pose.x} y={BASE_Y - 4.6 * SIZE} size={1.15 * SIZE} />
         )
       })}
       {ordered.map((pose) => (

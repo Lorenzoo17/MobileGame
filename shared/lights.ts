@@ -1,9 +1,10 @@
 import { z } from 'zod'
-import { accuracyOf } from './games.ts'
+import { curveAccuracy, ENDLESS_LEVELS, shrink, type AccuracyCurve } from './endless.ts'
 
 /*
  * Luci nella notte: sulle insegne del tendone ci sono sei facce, sempre negli stessi posti.
- * Si accendono una alla volta e bisogna toccarle nello stesso ordine. Tre sequenze, sempre più lunghe e veloci.
+ * Si accendono una alla volta e bisogna toccarle nello stesso ordine. Senza fine: ogni sequenza è più lunga e più
+ * veloce della prima, e al primo tocco sbagliato (o allo scadere del tempo) la partita finisce.
  * Qui c'è tutto quello che serve sia al telefono (mostrare i lampi) sia al server (ricontare le luci).
  */
 
@@ -24,15 +25,34 @@ export type Level = {
 /** La pausa prima del primo lampo, per prepararsi. */
 export const LEAD_MS = 1_000
 
-/** Dal più facile al più difficile: più lampi, più veloci, meno tempo per rispondere. */
-export const LEVELS: readonly Level[] = [
-  { flashes: 4, flashMs: 700, gapMs: 400, answerMs: 10_000 },
-  { flashes: 5, flashMs: 550, gapMs: 320, answerMs: 9_000 },
-  { flashes: 6, flashMs: 420, gapMs: 260, answerMs: 8_000 },
-]
+/**
+ * Il livello n (da 0): due lampi in più ogni volta (5, 7, 9, 11…), più brevi, e meno tempo per ogni tocco.
+ * Il buio fra due lampi non scende sotto un quarto di secondo, se no due lampi della stessa faccia si confondono.
+ */
+export function lightsLevel(n: number): Level {
+  const flashes = 5 + 2 * n
+  return {
+    flashes,
+    flashMs: Math.round(shrink(600, 0.78, n, 200) / 10) * 10,
+    gapMs: Math.max(250, 340 - 45 * n),
+    answerMs: Math.round((flashes * shrink(2_000, 0.71, n, 600)) / 100) * 100,
+  }
+}
 
-/** Le luci di una partita perfetta: 4 + 5 + 6. */
-export const MAX_LIGHTS = LEVELS.reduce((sum, l) => sum + l.flashes, 0)
+/** I livelli preparati per la sfida, dal più facile. */
+export const LEVELS: readonly Level[] = Array.from({ length: ENDLESS_LEVELS }, (_, n) => lightsLevel(n))
+
+/**
+ * La precisione secondo le luci riaccese di fila. Le soglie cadono alla fine dei livelli:
+ * 5 luci = livello 1 (25), 21 = livello 3 (60), 45 = livello 5 (85), 77 = livello 7 (100).
+ */
+export const LIGHTS_ACCURACY: AccuracyCurve = [
+  [0, 0],
+  [5, 25],
+  [21, 60],
+  [45, 85],
+  [77, 100],
+]
 
 /** Le sequenze del giorno: una per livello, con i posti delle facce che si accendono. */
 export type LightsData = { sequences: number[][] }
@@ -60,6 +80,16 @@ export const lightsMoveSchema = z.strictObject({ taps: z.array(tapsSchema).lengt
 /** I tocchi vanno bene se non sono più dei lampi della sequenza. */
 export const acceptableTaps = (sequence: number[] | undefined, taps: number[]) => !!sequence && taps.length <= sequence.length
 
+/** Quanti tocchi giusti di fila dall'inizio della sequenza: al primo sbagliato ci si ferma. */
+export function rightInARow(sequence: number[], taps: number[] | null) {
+  let n = 0
+  while (n < sequence.length && taps?.[n] === sequence[n]) n++
+  return n
+}
+
+/** La sequenza è superata: tutti i lampi ripetuti giusti. */
+export const cleared = (sequence: number[], taps: number[] | null) => rightInARow(sequence, taps) === sequence.length
+
 /** Per ogni lampo: true se il tocco nello stesso punto è sulla faccia giusta. */
 export const hitsOf = (sequence: number[], taps: number[]) => sequence.map((faceIndex, i) => taps[i] === faceIndex)
 
@@ -74,19 +104,24 @@ export function longestRun(hits: boolean[]) {
   return best
 }
 
-/** Luci accese (il punteggio) e serie più lunga (lo spareggio). null = mossa che non va con queste sequenze. */
+/**
+ * Le luci riaccese di fila, dalla prima sequenza fino al primo errore (il punteggio); niente spareggio.
+ * null = mossa che non va con queste sequenze.
+ */
 export function countLights(data: LightsData, move: LightsMove) {
   if (move.taps.length !== data.sequences.length) return null
   if (!data.sequences.every((sequence, i) => acceptableTaps(sequence, move.taps[i]!))) return null
-  const hits = data.sequences.map((sequence, i) => hitsOf(sequence, move.taps[i]!))
-  return {
-    score: hits.reduce((sum, h) => sum + h.filter(Boolean).length, 0),
-    tiebreak: Math.max(...hits.map(longestRun)),
+  let score = 0
+  for (const [i, sequence] of data.sequences.entries()) {
+    const right = rightInARow(sequence, move.taps[i]!)
+    score += right
+    if (right < sequence.length) break
   }
+  return { score, tiebreak: 0 }
 }
 
-/** 100 solo con tutte le luci, poi in proporzione: 12 luci su 15 = 80. */
-export const lightsAccuracy = (lights: number, max: number = MAX_LIGHTS) => accuracyOf(lights, max)
+/** La precisione lungo la curva delle luci. */
+export const lightsAccuracy = (lights: number) => curveAccuracy(LIGHTS_ACCURACY, lights)
 
 /**
  * Una sequenza: almeno una faccia si accende due volte (è il bello del gioco) e mai tre volte di fila.
@@ -113,16 +148,20 @@ export const roundOf = (data: LightsData, round: number): LightsRound | null => 
   return sequence && level ? { ...level, sequence } : null
 }
 
-/** Alcune mosse valide, dalla perfetta alla vuota: per i dati di prova e i test. */
-export function sampleLightsMoves(data: LightsData): LightsMove[] {
-  const { sequences } = data
+/** Una partita che supera `levels` sequenze e sbaglia al lampo `at` della successiva (e lì finisce). */
+export function playLights(data: LightsData, levels: number, at = 0): LightsMove {
   const wrong = (f: number) => (f + 1) % FACES
-  return [
-    { taps: sequences.map((s) => [...s]) },
-    { taps: sequences.map((s, i) => s.map((f, j) => (j === i + 1 ? wrong(f) : f))) },
-    { taps: sequences.map((s) => s.map((f, j) => (j % 2 === 0 ? f : wrong(f)))) },
-    { taps: sequences.map((s, i) => (i === 2 ? s.slice(0, 3) : [...s])) },
-    { taps: sequences.map((s) => s.map(wrong)) },
-    { taps: sequences.map(() => []) },
-  ]
+  return {
+    taps: data.sequences.map((s, i) => (i < levels ? [...s] : i === levels ? [...s.slice(0, at), wrong(s[at]!)] : [])),
+  }
 }
+
+/** Alcune mosse valide, dalla più lunga alla vuota: per i dati di prova e i test. */
+export const sampleLightsMoves = (data: LightsData): LightsMove[] => [
+  playLights(data, 6, 4),
+  playLights(data, 4, 2),
+  playLights(data, 3, 0),
+  playLights(data, 2, 5),
+  playLights(data, 1, 1),
+  { taps: data.sequences.map(() => []) },
+]

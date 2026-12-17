@@ -43,6 +43,13 @@ export type RoundGame<View, Move> = {
   Reveal: ComponentType<RoundRevealProps<View, Move>>
   /** "Prossimo passaggio". */
   nextLabel: string
+  /**
+   * Solo nei giochi senza fine: true se il turno finito ha chiuso la partita (il primo errore).
+   * In alto, al posto della fila dei turni, c'è "Livello N".
+   */
+  over?: (done: DoneRound<View, Move>) => boolean
+  /** Nei giochi senza fine, il punteggio fatto fin qui accanto al livello: "12 premi". */
+  sofar?: (done: DoneRound<View, Move>[]) => string
 }
 
 type FlowProps<View, Move> = {
@@ -56,6 +63,8 @@ type FlowProps<View, Move> = {
   pending?: boolean
   error?: string
   forfeit?: boolean
+  /** La partita è chiusa (lo dice il server): nei giochi senza fine anche prima dell'ultimo turno. */
+  ended?: boolean
   end: ReactNode
 }
 
@@ -71,28 +80,37 @@ export function RoundFlow<View, Move>({
   pending = false,
   error,
   forfeit = false,
+  ended = false,
   end,
 }: FlowProps<View, Move>) {
   const index = current ? done.length : Math.max(0, done.length - 1)
-  const finished = forfeit || (!current && done.length === total)
+  const last = done.at(-1)
+  const finished = forfeit || ended || (!current && (done.length === total || (!!last && !!game.over?.(last))))
   const { Play, Reveal } = game
   return (
     <div className={styles.game}>
-      <ol className={styles.steps} style={{ gridTemplateColumns: `repeat(${total}, 1fr)` }} aria-label="I turni della partita">
-        {Array.from({ length: total }, (_, i) => {
-          const past = done[i]
-          return (
-            <li
-              key={i}
-              className={i === index && !finished ? styles.now : past ? styles.done : undefined}
-              aria-current={i === index ? 'step' : undefined}
-            >
-              <span>{game.stepLabel(i)}</span>
-              {past && <span className={styles.stepDetail}>{game.stepDetail(past, i)}</span>}
-            </li>
-          )
-        })}
-      </ol>
+      {game.over ? (
+        <p className={styles.level}>
+          <span>Livello {index + 1}</span>
+          {game.sofar && <span className={styles.levelScore}>{game.sofar(done)}</span>}
+        </p>
+      ) : (
+        <ol className={styles.steps} style={{ gridTemplateColumns: `repeat(${total}, 1fr)` }} aria-label="I turni della partita">
+          {Array.from({ length: total }, (_, i) => {
+            const past = done[i]
+            return (
+              <li
+                key={i}
+                className={i === index && !finished ? styles.now : past ? styles.done : undefined}
+                aria-current={i === index ? 'step' : undefined}
+              >
+                <span>{game.stepLabel(i)}</span>
+                {past && <span className={styles.stepDetail}>{game.stepDetail(past, i)}</span>}
+              </li>
+            )
+          })}
+        </ol>
+      )}
 
       {forfeit ? (
         <p className={styles.lost} role="alert">
@@ -170,6 +188,7 @@ export function makeTimed<View, Move>(game: RoundGame<View, Move>) {
         pending={pending}
         error={error}
         forfeit={attempt.forfeit}
+        ended={attempt.finished}
         onNext={onNext}
         onMove={onMove}
         end={end}

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { lightsGame } from '../server/games/lights.ts'
 import type { AttemptDto, ChallengeDto, ChallengeResultsDto } from '../shared/api.ts'
+import { curveAccuracy, ENDLESS_LEVELS } from '../shared/endless.ts'
 import {
   countLights,
   FACES,
@@ -9,8 +10,6 @@ import {
   LEVELS,
   LIGHTS_LIMITS_MS,
   lightsAccuracy,
-  longestRun,
-  MAX_LIGHTS,
   watchMs,
   type LightsData,
   type LightsRound,
@@ -25,43 +24,52 @@ const data: LightsData = {
   ],
 }
 
-test('luci e serie: un tocco giusto nel posto giusto vale una luce', () => {
-  assert.deepEqual(countLights(data, { taps: data.sequences }), { score: MAX_LIGHTS, tiebreak: 6 })
-  assert.equal(MAX_LIGHTS, 15)
-  // Un errore a metà spezza la serie, ma dopo si continua a contare.
-  assert.deepEqual(
-    countLights(data, {
-      taps: [
-        [0, 1, 0, 2],
-        [3, 4, 4, 5, 1],
-        [5, 2, 0, 0, 1, 4],
-      ],
-    }),
-    { score: 13, tiebreak: 4 },
-  )
-  // Tocchi in meno (tempo finito) e tocchi spostati di un posto non valgono.
-  assert.deepEqual(countLights(data, { taps: [[0, 1], [], [2, 2, 0, 1, 4]] }), { score: 3, tiebreak: 2 })
+test('senza fine: contano le luci di fila fino al primo errore, e lì la partita finisce', () => {
+  assert.deepEqual(countLights(data, { taps: data.sequences }), { score: 15, tiebreak: 0 })
+  // Un errore nella seconda sequenza: valgono le 4 della prima e la luce prima dell'errore; il resto no.
+  const wrongSecond = [[0, 1, 0, 2], [3, 4, 4, 5, 1], [...data.sequences[2]!]]
+  assert.deepEqual(countLights(data, { taps: wrongSecond }), { score: 5, tiebreak: 0 })
+  // Tempo finito a metà: valgono i tocchi giusti fatti.
+  assert.deepEqual(countLights(data, { taps: [[0, 1], [], []] }), { score: 2, tiebreak: 0 })
   assert.equal(countLights(data, { taps: [[0, 1, 0, 2, 3], [], []] }), null, 'più tocchi che lampi')
   assert.equal(countLights(data, { taps: [[], []] }), null, 'manca una sequenza')
-  assert.equal(longestRun([true, true, false, true, true, true, false]), 3)
+  const over = lightsGame.rounds!.over!
+  assert.equal(over(data, 0, [0, 1, 0, 2]), false, 'sequenza giusta: si va avanti')
+  assert.equal(over(data, 0, [0, 1]), true, 'tempo finito prima dell’ultimo lampo')
+  assert.equal(over(data, 0, [0, 2]), true, 'tocco sbagliato')
+  assert.equal(over(data, 0, null), true, 'nessuna mossa')
 })
 
-test('precisione: 100 solo con tutte e 15 le luci', () => {
+test('precisione: una curva a soglie, in linea retta fra una soglia e l’altra', () => {
   assert.deepEqual(
-    [15, 14, 12, 0].map((l) => lightsAccuracy(l)),
-    [100, 93, 80, 0],
+    [0, 5, 13, 21, 45, 76, 77, 200].map((l) => lightsAccuracy(l)),
+    [0, 25, 42, 60, 85, 99, 100, 100],
   )
-  const perfect = countLights(data, { taps: data.sequences })!
-  assert.equal(lightsGame.accuracy(data, perfect, { taps: data.sequences }), 100)
+  const curve = [
+    [0, 0],
+    [10, 50],
+    [20, 100],
+  ] as const
+  assert.deepEqual(
+    [-3, 0, 5, 10, 19.9, 20, 25].map((s) => curveAccuracy(curve, s)),
+    [0, 0, 25, 50, 99, 100, 100],
+    '100 solo dall’ultima soglia',
+  )
+  assert.equal(curveAccuracy([], 5), 0)
 })
 
-test('sequenze generate: 4, 5 e 6 lampi, sempre una faccia due volte, mai tre di fila', () => {
-  for (let n = 0; n < 300; n++) {
+test('sequenze generate: 5, 7, 9… lampi, sempre una faccia due volte, mai tre di fila', () => {
+  for (let n = 0; n < 40; n++) {
     const { sequences } = generateLightsData()
     assert.deepEqual(
       sequences.map((s) => s.length),
-      [4, 5, 6],
+      LEVELS.map((l) => l.flashes),
     )
+    assert.deepEqual(
+      sequences.slice(0, 4).map((s) => s.length),
+      [5, 7, 9, 11],
+    )
+    assert.equal(sequences.length, ENDLESS_LEVELS)
     for (const [level, s] of sequences.entries()) {
       assert.ok(s.every((f) => Number.isInteger(f) && f >= 0 && f < FACES))
       assert.ok(new Set(s).size < s.length, 'una faccia si accende due volte')
@@ -72,12 +80,18 @@ test('sequenze generate: 4, 5 e 6 lampi, sempre una faccia due volte, mai tre di
   }
 })
 
-test('sempre più difficile: lampi più veloci e meno tempo, ma la stessa faccia resta distinguibile', () => {
+test('sempre più difficile: più lampi, più veloci e meno tempo per lampo, ma la stessa faccia resta distinguibile', () => {
+  const perTap = (i: number) => LEVELS[i]!.answerMs / LEVELS[i]!.flashes
   for (let i = 1; i < LEVELS.length; i++) {
-    assert.ok(LEVELS[i]!.flashMs < LEVELS[i - 1]!.flashMs)
-    assert.ok(LEVELS[i]!.answerMs < LEVELS[i - 1]!.answerMs)
-    assert.ok(LIGHTS_LIMITS_MS[i]! < LIGHTS_LIMITS_MS[i - 1]!)
+    assert.ok(LEVELS[i]!.flashes > LEVELS[i - 1]!.flashes)
+    assert.ok(LEVELS[i]!.flashMs <= LEVELS[i - 1]!.flashMs)
+    assert.ok(perTap(i) <= perTap(i - 1), 'meno tempo per ogni tocco')
+    if (i < 5) assert.ok(LEVELS[i]!.flashMs < LEVELS[i - 1]!.flashMs && perTap(i) < perTap(i - 1), 'all’inizio cambia a ogni livello')
   }
+  assert.ok(
+    LEVELS.every((l) => l.flashMs >= 200 && perTap(LEVELS.indexOf(l)) >= 500),
+    'un lampo si vede sempre e un tocco si fa sempre in tempo',
+  )
   assert.ok(
     LEVELS.every((l) => l.gapMs >= 250),
     'il buio fra due lampi si vede',
@@ -105,26 +119,31 @@ test('in gara: una sequenza alla volta, mandata solo quando comincia', async () 
   const first = (await vale!.call('POST', `${attempt}/next`, {})).body as AttemptDto<LightsRound>
   assert.deepEqual(
     [first.total, first.current?.view, first.current?.limitMs],
-    [3, { ...LEVELS[0], sequence: sequences[0] }, LIGHTS_LIMITS_MS[0]],
+    [ENDLESS_LEVELS, { ...LEVELS[0], sequence: sequences[0] }, LIGHTS_LIMITS_MS[0]],
   )
   assert.ok(!JSON.stringify(first).includes(JSON.stringify(sequences[1])), 'della sequenza dopo non si sa niente')
   assert.equal(
-    (await vale!.call('POST', `${attempt}/move`, { move: [0, 1, 2, 3, 4] })).body.error.code,
+    (await vale!.call('POST', `${attempt}/move`, { move: [0, 1, 2, 3, 4, 5] })).body.error.code,
     'INVALID_MOVE',
     'più tocchi che lampi',
   )
   assert.equal((await vale!.call('POST', `${attempt}/move`, { move: [6] })).status, 400, 'una faccia che non c’è')
 
-  const sloppy = [sequences[0]!.slice(0, 2), sequences[1]!.map((f, i) => (i === 0 ? (f + 1) % FACES : f)), null]
-  await s.playRounds(vale!, group.id, sequences)
-  await s.playRounds(luca!, group.id, sloppy)
+  // Vale supera tre sequenze e sbaglia il secondo lampo della quarta; Luca lascia finire il tempo nella prima.
+  const wrong = (f: number) => (f + 1) % FACES
+  const valeTaps = [...sequences.slice(0, 3), [sequences[3]![0]!, wrong(sequences[3]![1]!)]]
+  const end = (await s.playRounds(vale!, group.id, valeTaps)).body as AttemptDto<LightsRound>
+  assert.deepEqual([end.finished, end.current, end.done.length], [true, null, 4], 'al primo errore la partita è finita')
+  assert.equal((await vale!.call('POST', `${attempt}/next`, {})).body.current, null, 'e non si va avanti')
+  await s.playRounds(luca!, group.id, [sequences[0]!.slice(0, 2), null])
   const seen = (await vale!.call('GET', `${base}/challenges/${date}/results`)).body as ChallengeResultsDto<LightsData>
-  assert.equal(seen.bestScore, MAX_LIGHTS)
+  assert.equal(seen.bestScore, null, 'senza fine non c’è un massimo')
+  const padded = (taps: number[][]) => ({ taps: sequences.map((_, i) => taps[i] ?? []) })
   assert.deepEqual(
     seen.entries.map((e) => [e.player.name, e.position, e.score, e.tiebreak, e.accuracy, e.move]),
     [
-      ['vale', 1, 15, 6, 100, { taps: sequences }],
-      ['luca', 2, 6, 4, 40, { taps: [sequences[0]!.slice(0, 2), sloppy[1], []] }],
+      ['vale', 1, 5 + 7 + 9 + 1, 0, 61, padded(valeTaps)],
+      ['luca', 2, 2, 0, 10, padded([sequences[0]!.slice(0, 2)])],
     ],
   )
 })

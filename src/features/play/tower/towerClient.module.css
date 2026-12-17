@@ -1,12 +1,94 @@
+/* Il tempo e i rombi restano in alto; la torre e il suggerimento stanno in mezzo allo spazio che avanza. */
 .play {
-  display: grid;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: 10px;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  font-weight: 800;
+}
+
+/* I rombi dei premi, come le pedane del Rullo. */
+.prizes {
+  display: flex;
+  gap: 5px;
+}
+
+.prizes i {
+  width: 14px;
+  height: 14px;
+  border: 3px solid;
+  border-radius: 4px;
+  opacity: 0.35;
+  transform: rotate(45deg) scaleX(0.9);
+  transition:
+    background 200ms,
+    opacity 200ms;
+}
+
+.prizes i.nowPrize {
+  opacity: 1;
+}
+
+.prizes i.upPrize {
+  opacity: 1;
+  background: currentColor;
+}
+
+.stage {
+  position: relative;
+  margin-top: auto;
+}
+
+/* Ogni torre entra dal basso, come una pedana nuova del Rullo. */
+.enter {
+  animation: enter 380ms ease-out;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.92);
+  }
+}
+
+.banner {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--ink, #1d1445);
+  color: #ffffff;
+  font-weight: 800;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: pop 300ms ease-out;
+  pointer-events: none;
+}
+
+@keyframes pop {
+  from {
+    transform: translateX(-50%) scale(0.6);
+    opacity: 0;
+  }
+}
+
+.below {
+  margin-bottom: auto;
 }
 
 .drop {
   display: block;
   width: min(100%, 420px);
-  justify-self: center;
+  margin: 0 auto;
   padding: 0;
   border: 0;
   border-radius: var(--radius);
@@ -23,6 +105,11 @@
 .drop:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
+}
+
+/* Il giro finito sta in mezzo, fra le torri e il pulsante per andare avanti. */
+.reveal {
+  margin-block: auto;
 }
 
 .small {
@@ -44,8 +131,7 @@
 
 .towers {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 12px;
 }
 
 .tower {
@@ -55,13 +141,27 @@
   min-width: 0;
 }
 
-.tower figcaption {
+.trio {
   display: grid;
-  gap: 2px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.tower figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
   font-size: 0.85rem;
 }
 
 .tower figcaption > span:last-child {
   color: var(--soft);
   font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter,
+  .banner {
+    animation: none;
+  }
 }

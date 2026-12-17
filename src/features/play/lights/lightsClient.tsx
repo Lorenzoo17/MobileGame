@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import type { ChallengeEntryDto } from '../../../../shared/api.ts'
 import {
   generateLightsData,
+  cleared,
   hitsOf,
   LIGHTS_LIMITS_MS,
   roundOf,
@@ -38,6 +39,7 @@ function Timed({ attempt, pending, error, onNext, onMove, end }: TimedPlayProps<
       pending={pending}
       error={error}
       forfeit={attempt.forfeit}
+      ended={attempt.finished}
       onNext={onNext}
       onMove={onMove}
       end={end}
@@ -47,7 +49,7 @@ function Timed({ attempt, pending, error, onNext, onMove, end }: TimedPlayProps<
 
 /**
  * La prova libera ha solo la prima sequenza, sempre nuova: le altre si scoprono nella sfida vera
- * (tutte solo nei giochi di prova).
+ * (nella sala prove si va avanti senza fine, come nella sfida).
  */
 const startOf = (data: LightsData, i: number): CurrentRound => ({
   round: roundOf(data, i)!,
@@ -62,7 +64,8 @@ function Practice({ home, homeLabel = 'Vai alla sfida di oggi', full = false }: 
   const [done, setDone] = useState<DoneRound[]>([])
   const [attempt, setAttempt] = useState(1)
   const lights = done.reduce((sum, d) => sum + lightsOf(d), 0)
-  const flashes = done.reduce((sum, d) => sum + d.round.flashes, 0)
+  const first = done[0]
+  const allLit = !!first && lightsOf(first) === first.round.flashes
 
   const restart = () => {
     const fresh = generateLightsData()
@@ -74,7 +77,13 @@ function Practice({ home, homeLabel = 'Vai alla sfida di oggi', full = false }: 
 
   const end = (
     <div className={practice.outcome} role="status">
-      <h2>{lights === flashes ? 'Tutte accese!' : `${lightsText(lights, flashes)}: riprova`}</h2>
+      <h2>
+        {full
+          ? `Livello ${done.length}: ${lightsText(lights)}`
+          : allLit
+            ? 'Tutte accese!'
+            : `${lightsText(lights, data.sequences[0]!.length)}: riprova`}
+      </h2>
       <ButtonLink to={home} replace>
         {homeLabel}
       </ButtonLink>
@@ -122,7 +131,7 @@ const Guide = () => (
         <div className={css.clock} aria-hidden="true">
           <Timer size={44} strokeWidth={2.4} />
         </div>
-        <span>4, 5 e 6 lampi, sempre più veloci</span>
+        <span>Un livello dopo l’altro, sempre più veloci: al primo errore è finita</span>
       </li>
     </ol>
   </figure>
@@ -130,6 +139,12 @@ const Guide = () => (
 
 type Entry = ChallengeEntryDto<LightsMove>
 const SAME_COLOR = '#ffffff'
+
+/** Fino a quale sequenza è arrivato un giocatore: quella del primo errore (o l'ultima, se le ha fatte tutte). */
+const reached = (data: LightsData, move: LightsMove) => {
+  const i = data.sequences.findIndex((sequence, s) => !cleared(sequence, move.taps[s] ?? []))
+  return i < 0 ? data.sequences.length : i + 1
+}
 
 /** Il primo lampo sbagliato da tutti quelli che hanno giocato (almeno in due): lì l'insegna fa l'occhiolino. */
 function firstCommonError(data: LightsData, entries: Entry[]) {
@@ -161,20 +176,22 @@ function Comparison({ results }: { results: VisibleResults<LightsData, LightsMov
   return (
     <>
       <div className={css.sequences}>
-        {data.sequences.map((sequence, s) => (
-          <section key={s} className={css.sequence} aria-label={`Sequenza ${s + 1}`}>
+        {data.sequences.slice(0, Math.max(1, ...shown.map((e) => reached(data, e.move!)))).map((sequence, s) => (
+          <section key={s} className={css.sequence} aria-label={`Livello ${s + 1}`}>
             <h3>
-              Sequenza {s + 1} · {sequence.length} lampi
+              Livello {s + 1} · {sequence.length} lampi
             </h3>
             <Strip
               sequence={sequence}
               wink={wink?.sequence === s ? wink.flash : undefined}
-              rows={shown.map((e) => ({
-                id: e.player.id,
-                label: e === mine ? 'Tu' : e.player.name,
-                taps: e.move!.taps[s] ?? [],
-                color: colorOf(e),
-              }))}
+              rows={shown
+                .filter((e) => s < reached(data, e.move!))
+                .map((e) => ({
+                  id: e.player.id,
+                  label: e === mine ? 'Tu' : e.player.name,
+                  taps: e.move!.taps[s] ?? [],
+                  color: colorOf(e),
+                }))}
             />
             {wink?.sequence === s && <p className={css.wink}>Qui avete sbagliato tutti: l’insegna vi fa l’occhiolino.</p>}
           </section>
@@ -200,7 +217,7 @@ function Comparison({ results }: { results: VisibleResults<LightsData, LightsMov
                   <span className={styles.name}>{isMine ? 'Tu' : entry.player.name}</span>
                   <span className={styles.detail}>
                     <span>+{entry.points} punti</span>
-                    {entry.forfeit ? <span>ha abbandonato</span> : <span>serie più lunga {entry.tiebreak}</span>}
+                    {entry.forfeit ? <span>ha abbandonato</span> : <span>fino al livello {reached(data, entry.move!)}</span>}
                   </span>
                 </span>
                 <span className={css.score}>
@@ -229,5 +246,5 @@ export const lightsClient: ClientGame<LightsData, LightsMove, LightsRound, numbe
   Comparison,
   describeScore: (score) => lightsText(score),
   moveName: { one: 'sequenza', many: 'sequenze' },
-  tiebreakNote: 'A parità di luci sta davanti chi ha la serie più lunga di tocchi giusti di fila.',
+  tiebreakNote: 'A parità di luci si è pari merito.',
 }

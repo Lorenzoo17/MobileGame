@@ -15,7 +15,8 @@
   opacity: 0.85;
 }
 
-.rail {
+.rail,
+.track {
   fill: #e7b9cf;
 }
 
@@ -36,8 +37,19 @@
   fill: #2a7f78;
 }
 
-.pedestalSide {
+.pedestalSide,
+.wheel {
   fill: #1c5f5a;
+}
+
+.hub {
+  fill: #fde4ef;
+}
+
+/* Il tratto del disegno, nel tono scuro del colore del peluche (il colore lo dà lo stile in linea). */
+.line {
+  stroke-width: 0.6;
+  stroke-linejoin: round;
 }
 
 .stitch {
@@ -45,11 +57,37 @@
   stroke-width: 0.5;
   stroke-dasharray: 1.3 1;
   stroke-linecap: round;
-  opacity: 0.85;
+  opacity: 0.9;
 }
 
-.eye {
+.gloss {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 0.8;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+
+.eye,
+.nose {
   fill: #1d1445;
+}
+
+.glint,
+.white,
+.fang {
+  fill: #ffffff;
+}
+
+.teeth {
+  fill: #ffffff;
+  stroke: #1d1445;
+  stroke-width: 0.3;
+}
+
+.cheek {
+  fill: #ff5c8a;
+  opacity: 0.35;
 }
 
 .mouth {
@@ -57,6 +95,55 @@
   stroke: #1d1445;
   stroke-width: 0.5;
   stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pinkNose,
+.pinkInner {
+  fill: #ff8fb4;
+}
+
+.whisker {
+  stroke: #1d1445;
+  stroke-width: 0.3;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+.stripe {
+  stroke-width: 0.7;
+  stroke-linecap: round;
+}
+
+.tuft {
+  stroke-width: 0.8;
+  stroke-linecap: round;
+}
+
+.beak {
+  fill: #ff8a3d;
+  stroke: #a64b12;
+  stroke-width: 0.35;
+  stroke-linejoin: round;
+}
+
+.beakLine {
+  stroke: #a64b12;
+  stroke-width: 0.35;
+}
+
+.horn {
+  fill: #fff1b8;
+  stroke: #b08a2c;
+  stroke-width: 0.5;
+  stroke-linejoin: round;
+}
+
+.grin {
+  fill: #6b1f3a;
+  stroke: #1d1445;
+  stroke-width: 0.45;
+  stroke-linejoin: round;
 }
 
 .dot {

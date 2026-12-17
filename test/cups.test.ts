@@ -13,7 +13,6 @@ import {
   finalSlots,
   foundIn,
   generateCupsData,
-  MAX_FOUND,
   viewOf,
   type CupsData,
   type CupsView,
@@ -65,24 +64,30 @@ test('i cilindri si scambiano a coppie e i premi vanno con loro', () => {
   assert.equal(foundIn(data.rounds[1]!, [star!, heart!]), 2)
   assert.equal(foundIn(data.rounds[1]!, [heart!, star!]), 0, 'prima la stella, poi il cuore')
   assert.equal(foundIn(data.rounds[1]!, [star!]), 1, 'il tempo è finito prima del cuore')
+  const other = ([0, 1, 2] as Slot[]).find((s) => s !== star && s !== heart)!
+  assert.equal(foundIn(data.rounds[1]!, [other, heart!]), 0, 'stella sbagliata: il cuore non conta più')
 })
 
-test('punti: un premio trovato vale uno, massimo 5; a parità contano quelli dell’ultimo giro', () => {
+test('senza fine: un premio trovato vale uno, fino al primo sbagliato; lì la partita finisce', () => {
   const right = data.rounds.map(finalSlots)
-  assert.deepEqual(countCups(data, { picks: right }), { score: 5, tiebreak: 2 })
-  assert.equal(MAX_FOUND, 5)
+  assert.deepEqual(countCups(data, { picks: right }), { score: 5, tiebreak: 0 })
   const lastWrong = right.map((p, i) => (i === 2 ? [] : p))
-  const firstWrong = right.map((p, i) => (i === 0 ? [((p[0]! + 1) % 3) as Slot] : i === 1 ? p.slice(0, 1) : p))
+  const firstWrong = right.map((p, i) => (i === 0 ? [((p[0]! + 1) % 3) as Slot] : p))
+  const heartMissed = right.map((p, i) => (i === 1 ? p.slice(0, 1) : p))
   assert.deepEqual(countCups(data, { picks: lastWrong }), { score: 3, tiebreak: 0 })
-  assert.deepEqual(countCups(data, { picks: firstWrong }), { score: 3, tiebreak: 2 }, 'stessi premi, ma più nell’ultimo giro')
-  assert.equal(cupsAccuracy(5), 100)
-  assert.equal(cupsAccuracy(3), 60)
-  assert.ok(!cupsMoveSchema.safeParse({ picks: [[0], [1, 1], []] }).success, 'due volte lo stesso cilindro')
-  assert.ok(!cupsMoveSchema.safeParse({ picks: [[0], [1, 2, 0], []] }).success)
+  assert.deepEqual(countCups(data, { picks: firstWrong }), { score: 0, tiebreak: 0 }, 'dopo l’errore non conta più niente')
+  assert.deepEqual(countCups(data, { picks: heartMissed }), { score: 2, tiebreak: 0 })
+  const over = cupsGame.rounds!.over!
+  assert.deepEqual([over(data, 1, right[1]!), over(data, 1, right[1]!.slice(0, 1)), over(data, 0, null)], [false, true, true])
+  assert.deepEqual([0, 1, 3, 5, 9, 14, 15, 40].map(cupsAccuracy), [0, 20, 40, 60, 85, 97, 100, 100])
+  const picks = (round: Slot[]) => CUPS_LEVELS.map((_, i) => (i === 1 ? round : []))
+  assert.ok(cupsMoveSchema.safeParse({ picks: picks([0, 1]) }).success)
+  assert.ok(!cupsMoveSchema.safeParse({ picks: picks([1, 1]) }).success, 'due volte lo stesso cilindro')
+  assert.ok(!cupsMoveSchema.safeParse({ picks: picks([1, 2, 0]) }).success)
 })
 
-test('giri generati: 3, 4 e 5 scambi più veloci, la stella si muove davvero, mai due scambi uguali di fila', () => {
-  for (let i = 0; i < 300; i++) {
+test('giri generati: 5, 7, 9… scambi sempre più veloci, la stella si muove davvero, mai due scambi uguali di fila', () => {
+  for (let i = 0; i < 40; i++) {
     const d = generateCupsData()
     d.rounds.forEach((round, r) => {
       const level = CUPS_LEVELS[r]!
@@ -93,12 +98,20 @@ test('giri generati: 3, 4 e 5 scambi più veloci, la stella si muove davvero, ma
       assert.ok(round.swaps.every(([a, b]) => a !== b))
     })
   }
-  assert.ok(CUPS_LEVELS[0]!.swapMs > CUPS_LEVELS[2]!.swapMs)
+  assert.deepEqual(
+    CUPS_LEVELS.slice(0, 4).map((l) => l.swapCount),
+    [5, 7, 9, 11],
+  )
+  CUPS_LEVELS.forEach((l, i) => {
+    if (i === 0) return
+    const before = CUPS_LEVELS[i - 1]!
+    assert.ok(l.swapCount > before.swapCount && l.swapMs <= before.swapMs && l.gapMs <= before.gapMs, `giro ${i + 1} più difficile`)
+    assert.ok(l.swapMs >= 200, 'uno scambio si vede sempre')
+  })
   assert.deepEqual(
     CUPS_LIMITS_MS.map((ms, i) => ms - answerStart(CUPS_LEVELS[i]!)),
     CUPS_LEVELS.map((l) => l.answerMs),
   )
-  assert.ok(CUPS_LIMITS_MS.reduce((a, b) => a + b) < 45_000)
 })
 
 test('in gara: un giro alla volta, mandato solo quando comincia', async () => {
@@ -115,7 +128,7 @@ test('in gara: un giro alla volta, mandato solo quando comincia', async () => {
   const stored = s.ctx.daos.challenges.find(group.id, date)!.data as CupsData
   const attempt = `${base}/challenges/${date}/attempt`
   const first = (await vale!.call('POST', `${attempt}/next`, {})).body as AttemptDto<CupsView>
-  assert.deepEqual([first.total, first.current?.view, first.current?.limitMs], [3, viewOf(stored, 0), CUPS_LIMITS_MS[0]])
+  assert.deepEqual([first.total, first.current?.view, first.current?.limitMs], [CUPS_LEVELS.length, viewOf(stored, 0), CUPS_LIMITS_MS[0]])
   assert.ok(!JSON.stringify(first).includes(JSON.stringify(stored.rounds[1]!.swaps)), 'del giro dopo non si sa niente')
   assert.equal(
     (await vale!.call('POST', `${attempt}/move`, { move: [0, 1] })).body.error.code,
@@ -123,15 +136,19 @@ test('in gara: un giro alla volta, mandato solo quando comincia', async () => {
     'nel primo giro c’è solo la stella',
   )
 
+  // Vale supera tre giri e nel quarto trova la stella ma non il cuore; Luca non tocca niente nel secondo.
   const right = stored.rounds.map(finalSlots)
-  await s.playRounds(vale!, group.id, right)
-  await s.playRounds(luca!, group.id, [right[0], [], null])
+  const heart = right[3]![1]!
+  const miss = ([0, 1, 2] as Slot[]).find((s) => s !== heart && s !== right[3]![0])!
+  const end = (await s.playRounds(vale!, group.id, [...right.slice(0, 3), [right[3]![0]!, miss]])).body as AttemptDto<CupsView>
+  assert.deepEqual([end.finished, end.done.length], [true, 4], 'al primo errore la partita è finita')
+  await s.playRounds(luca!, group.id, [right[0], [], right[2]])
   const seen = (await vale!.call('GET', `${base}/challenges/${date}/results`)).body as ChallengeResultsDto<CupsData>
-  assert.equal(seen.bestScore, 5)
+  assert.equal(seen.bestScore, null)
   assert.deepEqual(
     seen.entries.map((e) => [e.player.name, e.position, e.score, e.tiebreak, e.accuracy]),
     [
-      ['vale', 1, 5, 2, 100],
+      ['vale', 1, 6, 0, 66],
       ['luca', 2, 1, 0, 20],
     ],
   )

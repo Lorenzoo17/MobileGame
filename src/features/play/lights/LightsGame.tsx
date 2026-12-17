@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { flashAt, hitsOf, longestRun, watchMs, type LightsRound } from '../../../../shared/lights.ts'
+import { cleared, flashAt, rightInARow, watchMs, type LightsRound } from '../../../../shared/lights.ts'
 import { Button } from '../../../components/Button.tsx'
 import { FormError } from '../../../components/FormError.tsx'
 import { RoundClock } from '../RoundClock.tsx'
+import { NightFair } from '../fair/NightFair.tsx'
 import { LightsBoard } from './LightsBoard.tsx'
 import styles from './LightsGame.module.css'
 import { Strip } from './Strip.tsx'
@@ -12,8 +13,10 @@ export type DoneRound = { round: LightsRound; taps: number[] | null }
 /** La sequenza in gioco e quando finisce il suo tempo (in ora del telefono). */
 export type CurrentRound = { round: LightsRound; limitMs: number; endsAt: number }
 
-/** Quante luci ha riacceso una sequenza. */
-export const lightsOf = ({ round, taps }: DoneRound) => hitsOf(round.sequence, taps ?? []).filter(Boolean).length
+/** Quante luci ha riacceso una sequenza: i tocchi giusti di fila, fino al primo sbagliato. */
+export const lightsOf = ({ round, taps }: DoneRound) => rightInARow(round.sequence, taps)
+/** La sequenza ha chiuso la partita: un tocco sbagliato, o il tempo finito prima dell'ultimo. */
+export const failed = ({ round, taps }: DoneRound) => !cleared(round.sequence, taps)
 export const lightsText = (n: number, of?: number) => `${n} ${n === 1 ? 'luce' : 'luci'}${of === undefined ? '' : ` su ${of}`}`
 
 type Props = {
@@ -26,35 +29,28 @@ type Props = {
   error?: string
   /** Partita persa per abbandono: il tempo era finito senza che arrivasse niente. */
   forfeit?: boolean
+  /** La partita è chiusa (lo dice il server). */
+  ended?: boolean
   /** Cosa mostrare quando la partita è finita. */
   end: ReactNode
 }
 
 /**
- * Una sequenza alla volta: prima i lampi, poi si toccano le facce nello stesso ordine, con il tempo.
- * Allo zero valgono i tocchi fatti fino a lì. Le sequenze dopo arrivano solo quando tocca a loro.
+ * Una sequenza alla volta, senza fine: prima i lampi, poi si toccano le facce nello stesso ordine, con il tempo.
+ * Al primo tocco sbagliato, o allo zero, la partita finisce. Le sequenze dopo arrivano solo quando tocca a loro.
  */
-export function LightsGame({ total, done, current, onNext, onMove, pending = false, error, forfeit = false, end }: Props) {
+export function LightsGame({ total, done, current, onNext, onMove, pending = false, error, forfeit = false, ended = false, end }: Props) {
   const index = current ? done.length : Math.max(0, done.length - 1)
-  const finished = forfeit || (!current && done.length === total)
+  const last = done.at(-1)
+  const finished = forfeit || ended || (!current && (done.length === total || (!!last && failed(last))))
+  const lights = done.reduce((sum, d) => sum + lightsOf(d), 0)
 
   return (
     <div className={styles.game}>
-      <ol className={styles.steps} style={{ gridTemplateColumns: `repeat(${total}, 1fr)` }} aria-label="Le sequenze, dalla più corta">
-        {Array.from({ length: total }, (_, i) => {
-          const past = done[i]
-          return (
-            <li
-              key={i}
-              className={i === index && !finished ? styles.now : past ? styles.done : undefined}
-              aria-current={i === index ? 'step' : undefined}
-            >
-              <span>Sequenza {i + 1}</span>
-              {past && <span className={styles.stepScore}>{lightsText(lightsOf(past), past.round.flashes)}</span>}
-            </li>
-          )
-        })}
-      </ol>
+      <p className={styles.level}>
+        <span>Livello {index + 1}</span>
+        <span className={styles.levelScore}>{lightsText(lights)}</span>
+      </p>
 
       {forfeit ? (
         <p className={styles.lost} role="alert">
@@ -70,7 +66,7 @@ export function LightsGame({ total, done, current, onNext, onMove, pending = fal
         ? end
         : !current && (
             <Button onClick={onNext} disabled={pending}>
-              Prossima sequenza
+              Prossimo livello
             </Button>
           )}
       {!current && <FormError message={error} />}
@@ -82,6 +78,8 @@ type Phase = 'watch' | 'answer'
 
 /** Dopo l'ultimo tocco si resta un attimo sull'insegna, per vedere la faccia che si accende. */
 const LAST_TAP_PAUSE_MS = 700
+/** Quanto è alta la base del banco in fondo, in unità della fiera (100 = larghezza dello schermo): come .base. */
+const COUNTER_BASE = 10
 
 /** I lampi e poi i tocchi. Se si ricarica a metà, i lampi già passati non si rivedono. */
 function Playing({
@@ -132,7 +130,9 @@ function Playing({
     return () => timers.forEach(clearTimeout)
   }, [round, startedAt, endsAt])
 
-  const complete = taps.length === round.sequence.length
+  // Finita con l'ultimo lampo ripetuto, o al primo tocco sbagliato.
+  const wrong = rightInARow(round.sequence, taps) < taps.length
+  const complete = taps.length === round.sequence.length || wrong
 
   // Il tocco accende la faccia per un attimo, così si vede cosa si è toccato (l'ultimo resta acceso fino all'invio).
   useEffect(() => {
@@ -148,26 +148,18 @@ function Playing({
     setTaps(next)
     setPressed(face)
     // Il timer non si annulla: la mossa deve partire comunque, se no il turno scade.
-    if (next.length === round.sequence.length) setTimeout(() => sendRef.current(next), LAST_TAP_PAUSE_MS)
+    if (next.length === round.sequence.length || rightInARow(round.sequence, next) < next.length) {
+      setTimeout(() => sendRef.current(next), LAST_TAP_PAUSE_MS)
+    }
   }
 
-  return (
+  // Il cartello appeso al tendone dice cosa fare, con un pallino per ogni lampo da ripetere.
+  const sign = (
     <>
-      <RoundClock endsAt={endsAt} limitMs={round.answerMs} />
-      <LightsBoard
-        lit={phase === 'watch' ? (flash?.face ?? null) : pressed}
-        onTap={phase === 'answer' ? tap : undefined}
-        label={phase === 'watch' ? 'Le facce del tendone: guarda i lampi' : 'Le facce del tendone: toccale nello stesso ordine'}
-      />
-      <p className={styles.hint} role="status">
-        {phase === 'watch'
-          ? flash
-            ? `Lampo ${flash.n} di ${round.flashes}`
-            : 'Guarda bene…'
-          : complete
-            ? 'Fatto!'
-            : `Tocca a te: ${taps.length} di ${round.flashes}`}
-      </p>
+      <span className={styles.call}>{phase === 'watch' ? 'Guarda bene!' : wrong ? 'Sbagliato!' : complete ? 'Fatto!' : 'Tocca a te!'}</span>
+      <span className="sr-only">
+        {phase === 'watch' ? (flash ? `Lampo ${flash.n} di ${round.flashes}` : '') : `${taps.length} di ${round.flashes}`}
+      </span>
       <ol className={styles.dots} aria-hidden="true">
         {round.sequence.map((_, i) => (
           <li key={i} className={i < taps.length ? styles.tapped : undefined} />
@@ -176,21 +168,39 @@ function Playing({
       <FormError message={error} />
     </>
   )
+
+  return (
+    <>
+      <RoundClock endsAt={endsAt} limitMs={round.answerMs} />
+      <NightFair sign={sign} groundInset={4} floor={COUNTER_BASE}>
+        <div className={styles.counter}>
+          <LightsBoard
+            lit={phase === 'watch' ? (flash?.face ?? null) : pressed}
+            onTap={phase === 'answer' ? tap : undefined}
+            label={phase === 'watch' ? 'Le facce del tendone: guarda i lampi' : 'Le facce del tendone: toccale nello stesso ordine'}
+            stage
+          />
+          {/* La base del banco, fino in fondo allo schermo; fra lei e la pulsantiera si vedono le tende lontane. */}
+          <div className={styles.base} aria-hidden="true" />
+        </div>
+      </NightFair>
+    </>
+  )
 }
 
 function Revealed({ done }: { done: DoneRound }) {
   const { round, taps } = done
-  const hits = hitsOf(round.sequence, taps ?? [])
-  const lights = hits.filter(Boolean).length
-  const late = (taps?.length ?? 0) < round.sequence.length
+  const lights = lightsOf(done)
+  const late = (taps?.length ?? 0) <= lights && lights < round.flashes
   return (
     <div className={styles.result} role="status">
-      <p className={styles.resultTitle}>{lights === round.flashes ? 'Tutte accese!' : late ? 'Tempo scaduto' : 'Ecco com’era'}</p>
+      <p className={styles.resultTitle}>
+        {lights === round.flashes ? 'Tutte accese!' : late ? 'Tempo scaduto' : `Sbagliato al lampo ${lights + 1}`}
+      </p>
       <p>
         <span className={styles.big}>{lightsText(lights)}</span> <span className={styles.soft}>su {round.flashes}</span>
       </p>
       <Strip sequence={round.sequence} rows={[{ id: 'me', label: 'Tu', taps: taps ?? [] }]} />
-      {lights > 0 && lights < round.flashes && <p className={styles.soft}>Serie più lunga: {longestRun(hits)} di fila</p>}
     </div>
   )
 }

@@ -1,0 +1,363 @@
+/*
+ * Lo spazio della partita sotto il tempo, fino ai bordi e in fondo allo schermo: niente angoli tondi.
+ * Il cielo è disegnato dietro; il gioco sta in basso; il cartello pende dal tendone.
+ */
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
+  margin: 0 calc(-1 * var(--gutter)) calc(-14px - var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  overflow: hidden;
+  background: #5140b0;
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ground {
+  position: relative;
+  z-index: 1;
+}
+
+/* Il cartello delle istruzioni, appeso al tendone con due cordini. */
+.sign {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--u) * 17);
+  right: 0;
+  left: 0;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: fit-content;
+  min-width: 56%;
+  max-width: 88%;
+  margin-inline: auto;
+  padding: 8px 18px 9px;
+  border: 3px solid #ffd43b;
+  border-radius: 14px;
+  background: #1d1445;
+  box-shadow: 0 4px 0 rgb(18 10 51 / 45%);
+  color: #ffffff;
+  font-size: 1.08rem;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.sign::before,
+.sign::after {
+  content: '';
+  position: absolute;
+  bottom: calc(100% - 6px);
+  width: 10px;
+  height: calc(var(--u) * 8 + 6px);
+  /* Il cordino, con un bottone dorato dove si aggancia al cartello. */
+  background:
+    radial-gradient(circle at 50% calc(100% - 5px), #ffd43b 4px, #1d1445 4.5px 5.5px, transparent 6px),
+    linear-gradient(#ffd43b, #ffd43b) center top / 3px calc(100% - 8px) no-repeat;
+}
+
+.sign::before {
+  left: calc(14% - 5px);
+}
+
+.sign::after {
+  right: calc(14% - 5px);
+}
+
+.sign:empty {
+  display: none;
+}
+
+/* Il disegno */
+
+.soil {
+  fill: #2a1f6e;
+}
+
+.spark {
+  fill: #ffffff;
+  opacity: 0.75;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twinkle 2.6s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+  from {
+    opacity: 0.25;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0.95;
+    transform: scale(1.1);
+  }
+}
+
+/* La stella cadente: passa ogni tanto. */
+.shooting {
+  stroke: #fff4b0;
+  stroke-width: 0.6;
+  stroke-linecap: round;
+  stroke-dasharray: 5 30;
+  stroke-dashoffset: 35;
+  opacity: 0;
+  animation: shoot 7s ease-in 2s infinite;
+}
+
+@keyframes shoot {
+  0%,
+  86% {
+    stroke-dashoffset: 35;
+    opacity: 0;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+.blink,
+.blinkLate {
+  animation: blink 1.8s ease-in-out infinite;
+}
+
+.blinkLate {
+  animation-delay: -0.9s;
+}
+
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.wave {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: wave 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes wave {
+  from {
+    transform: scaleX(0.75) skewY(-8deg);
+  }
+  to {
+    transform: scaleX(1) skewY(6deg);
+  }
+}
+
+.moon {
+  fill: #fff4b0;
+  stroke: #1d1445;
+  stroke-width: 0.35;
+}
+
+.crater {
+  fill: #f2dc8a;
+}
+
+.wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin 40s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.wheelLeg {
+  fill: none;
+  stroke: #2c1f73;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.wheelRim {
+  fill: none;
+  stroke: #7a69dd;
+  stroke-width: 0.7;
+}
+
+.wheelSpoke {
+  stroke: #6252c4;
+  stroke-width: 0.45;
+}
+
+.wheelBulb {
+  fill: #fff4b0;
+}
+
+.gondola {
+  stroke: #1d1445;
+  stroke-width: 0.3;
+}
+
+.wheelHub {
+  fill: #ffd43b;
+  stroke: #1d1445;
+  stroke-width: 0.3;
+}
+
+.carouselBase {
+  fill: #2c1f73;
+  stroke: #1d1445;
+  stroke-width: 0.4;
+}
+
+.pole {
+  stroke: #ffd43b;
+  stroke-width: 0.6;
+}
+
+.horse {
+  fill: #fff1d6;
+  stroke: #1d1445;
+  stroke-width: 0.3;
+}
+
+.roof {
+  fill: #e5484d;
+  stroke: #1d1445;
+  stroke-width: 0.35;
+  stroke-linejoin: round;
+}
+
+.roofLight {
+  fill: #fff1d6;
+  stroke: #1d1445;
+  stroke-width: 0.35;
+  stroke-linejoin: round;
+}
+
+.roofEdge {
+  stroke: #1d1445;
+  stroke-width: 0.8;
+  stroke-linecap: round;
+}
+
+.balloon {
+  animation: bob 3.4s ease-in-out infinite alternate;
+}
+
+@keyframes bob {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(0.8px, -2.4px);
+  }
+}
+
+.balloonBody {
+  stroke: #1d1445;
+  stroke-width: 0.35;
+  stroke-linejoin: round;
+}
+
+.balloonGloss {
+  fill: #ffffff;
+  opacity: 0.55;
+}
+
+.string {
+  fill: none;
+  stroke: #d8d0ff;
+  stroke-width: 0.25;
+}
+
+.tent {
+  fill: #3a2b8f;
+  stroke: #1d1445;
+  stroke-width: 0.4;
+  stroke-linejoin: round;
+}
+
+.tentSeam {
+  stroke: #2c1f73;
+  stroke-width: 0.5;
+}
+
+.flagPole {
+  stroke: #1d1445;
+  stroke-width: 0.35;
+}
+
+.flag {
+  stroke: #1d1445;
+  stroke-width: 0.25;
+  stroke-linejoin: round;
+}
+
+.wire {
+  fill: none;
+  stroke: #1d1445;
+  stroke-width: 0.35;
+}
+
+.bulb {
+  fill: #fff4b0;
+  stroke: #1d1445;
+  stroke-width: 0.25;
+}
+
+.awningBack {
+  fill: #8a2630;
+}
+
+.awning {
+  fill: #e5484d;
+  stroke: #1d1445;
+  stroke-width: 0.45;
+  stroke-linejoin: round;
+}
+
+.awningLight {
+  fill: #fff1d6;
+  stroke: #1d1445;
+  stroke-width: 0.45;
+  stroke-linejoin: round;
+}
+
+.awningTop {
+  fill: #e5484d;
+  stroke: #1d1445;
+  stroke-width: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spark,
+  .shooting,
+  .blink,
+  .blinkLate,
+  .wave,
+  .wheel,
+  .balloon {
+    animation: none;
+  }
+}
+
+/* Lo sfondo lontano, sfocato e un filo più scuro: il gioco resta in primo piano. */
+.far {
+  opacity: 0.88;
+}

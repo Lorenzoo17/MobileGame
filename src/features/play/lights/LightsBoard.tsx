@@ -10,14 +10,21 @@ type Props = {
   /** Se c'è, le facce si possono toccare. */
   onTap?: (face: number) => void
   small?: boolean
+  /** La pulsantiera della partita a tutto schermo: cornice dorata, lampadine sopra e sotto, tasti in rilievo. */
+  stage?: boolean
   label: string
 }
 
 /** L'insegna del tendone di notte: le facce spente, una che si accende; quando tocca a te, si toccano. */
-export function LightsBoard({ lit, onTap, small = false, label }: Props) {
+export function LightsBoard({ lit, onTap, small = false, stage = false, label }: Props) {
   return (
-    <div className={[styles.board, small && styles.small, onTap && styles.ready].filter(Boolean).join(' ')} role="group" aria-label={label}>
+    <div
+      className={[styles.board, small && styles.small, stage && styles.stage, onTap && styles.ready].filter(Boolean).join(' ')}
+      role="group"
+      aria-label={label}
+    >
       <div className={styles.bulbs} aria-hidden="true" />
+      {stage && <div className={`${styles.bulbs} ${styles.bulbsLow}`} aria-hidden="true" />}
       <div className={styles.grid}>
         {FACES.map((face, i) => (
           <button

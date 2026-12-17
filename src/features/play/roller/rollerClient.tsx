@@ -217,7 +217,7 @@ function Play({ current, pending, error, color, onMove }: RoundPlayProps<RollerD
         </div>
         {cleared && <p className={css.banner}>{cleared.last ? 'Tutte fatte!' : `Pedana ${cleared.board + 1} finita!`}</p>}
       </div>
-      <p className={card.hint} aria-live="polite">
+      <p className={`${card.hint} ${css.hint}`} aria-live="polite">
         {hint}
       </p>
       <div className={css.pad}>
@@ -230,7 +230,7 @@ function Play({ current, pending, error, color, onMove }: RoundPlayProps<RollerD
           ] as const
         ).map(([dir, Icon, where]) => (
           <button key={dir} type="button" aria-label={`Rotola ${where}`} onClick={() => start(dir)} disabled={!canMove}>
-            <Icon size={26} strokeWidth={2.6} />
+            <Icon size={30} strokeWidth={2.6} />
           </button>
         ))}
         <span className={css.moves}>{movesText(moves.current.length)}</span>

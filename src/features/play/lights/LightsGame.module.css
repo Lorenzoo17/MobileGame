@@ -5,62 +5,81 @@
   gap: 14px;
 }
 
-.steps {
-  display: grid;
-  gap: 6px;
-}
-
-.steps li {
-  display: grid;
-  align-content: center;
+/* Il livello in corso e, a destra, le luci riaccese fin qui (come negli altri giochi senza fine). */
+.level {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   min-height: 48px;
-  padding: 4px 8px;
+  margin: 0;
+  padding: 4px 18px;
   border-radius: 14px;
-  background: var(--panel);
-  color: var(--soft);
-  font-size: 0.9rem;
-  font-weight: 800;
-  text-align: center;
-}
-
-.steps .now {
   background: var(--accent);
   color: var(--on-action);
-}
-
-.steps .done {
-  color: var(--text);
-}
-
-.stepScore {
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.hint {
-  min-height: 1.4em;
   font-size: 1.1rem;
   font-weight: 800;
-  text-align: center;
+}
+
+.levelScore {
+  font-size: 0.9rem;
 }
 
 .dots {
   display: flex;
   justify-content: center;
-  gap: 8px;
+  gap: 9px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
+/* Il cartello: la parola grande, sotto un pallino per ogni lampo. */
+.call {
+  font-size: 1.5rem;
+  line-height: 1.15;
+}
+
+/* La pulsantiera e, sotto, la base del banco. */
+.counter {
+  display: grid;
+}
+
+.base {
+  position: relative;
+  height: calc(var(--u) * 10 + var(--safe-bottom));
+  margin-top: calc(var(--u) * 13);
+  margin-bottom: calc(-1 * var(--safe-bottom));
+  border-top: 4px solid #ffd43b;
+  background: repeating-linear-gradient(90deg, #3a2a86 0 calc(var(--u) * 6), #2c1f6b calc(var(--u) * 6) calc(var(--u) * 12));
+  box-shadow: inset 0 4px 0 #1d1445;
+}
+
+/* Il rombo dorato al centro della base. */
+.base::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--u) * 2.2);
+  left: 50%;
+  width: calc(var(--u) * 4.4);
+  aspect-ratio: 1;
+  border: 2px solid #1d1445;
+  border-radius: 3px;
+  background: #e8a93a;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+/* I pallini dei tocchi, sul cartello scuro appeso al tendone. */
 .dots li {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
   border-radius: 50%;
-  background: var(--panel);
-  box-shadow: inset 0 0 0 2px var(--soft);
+  background: rgb(255 255 255 / 12%);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 55%);
 }
 
 .dots .tapped {
   background: #ffd43b;
-  box-shadow: inset 0 0 0 2px #1d1445;
+  box-shadow: 0 0 6px #ffd43b;
 }
 
 .result {

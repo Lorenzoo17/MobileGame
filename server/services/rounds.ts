@@ -166,7 +166,7 @@ export function createRounds(ctx: Context, challengeOn: (group: Group, day: stri
       })
     },
 
-    /** La mossa del turno in corso. Dopo l'ultimo turno la partita si chiude da sola. */
+    /** La mossa del turno in corso. Dopo l'ultimo turno (o al primo errore, nei giochi senza fine) la partita si chiude da sola. */
     move(groupId: string, userId: string, day: string, body: unknown): AttemptDto {
       return transaction(db, () => {
         const { group, challenge } = playable(groupId, userId, day)
@@ -186,7 +186,8 @@ export function createRounds(ctx: Context, challengeOn: (group: Group, day: stri
         }
         a.rounds[i] = { ...a.rounds[i]!, done: true, move }
         attempts.saveRounds(a)
-        if (i === limits.length - 1) finish(challenge, a, false)
+        // Dopo l'ultimo turno, o nei giochi senza fine al primo errore, la partita si chiude.
+        if (i === limits.length - 1 || rounds.over?.(challenge.data, i, move)) finish(challenge, a, false)
         return stateOf(challenge, userId)
       })
     },

@@ -32,6 +32,25 @@
   color: var(--text);
 }
 
+/* Nei giochi senza fine: il livello in corso e, a destra, il punteggio fatto fin qui. */
+.level {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  margin: 0;
+  padding: 4px 18px;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--on-action);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.levelScore {
+  font-size: 0.9rem;
+}
+
 .stepDetail {
   font-size: 0.78rem;
   font-weight: 700;

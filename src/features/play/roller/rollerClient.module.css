@@ -1,6 +1,13 @@
+/*
+ * In partita: tempo e pedane in alto, la pedana grande al centro dello spazio che resta,
+ * e in fondo, sotto i pollici, il suggerimento e le frecce.
+ */
 .play {
-  display: grid;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: 10px;
+  min-height: 0;
 }
 
 .status {
@@ -35,7 +42,10 @@
 
 .stage {
   position: relative;
-  height: min(300px, 62vw);
+  flex: 1;
+  min-height: min(260px, 62vw);
+  max-height: 520px;
+  margin: 4px -8px 0;
   touch-action: none;
   user-select: none;
   cursor: pointer;
@@ -75,19 +85,28 @@
   }
 }
 
+/* Sempre lo spazio di due righe: quando il messaggio si allunga la pedana non salta. */
+.hint {
+  display: grid;
+  align-content: end;
+  min-height: 2.6em;
+  margin: 0;
+}
+
 /* Le frecce stanno a rombo, come le direzioni della pedana. */
 .pad {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(2, 64px);
-  gap: 8px;
+  grid-template-columns: repeat(2, 76px);
+  gap: 12px;
   justify-content: center;
+  padding-bottom: 6px;
 }
 
 .pad button {
   display: grid;
   place-items: center;
-  height: 52px;
+  height: 60px;
   border: 3px solid var(--ink, #1d1445);
   border-radius: 16px;
   background: #fff;

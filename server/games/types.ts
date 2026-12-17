@@ -30,6 +30,11 @@ export type Rounds<Data, Move, RoundMove> = {
   assemble(moves: (RoundMove | null)[]): Move
   /** Il contrario di assemble: la mossa completa divisa nei suoi turni (per i test e i dati di prova). */
   split(move: Move): (RoundMove | null)[]
+  /**
+   * Solo per i giochi senza fine (shared/endless.ts): true se questo turno chiude la partita, cioè al primo errore
+   * (anche il tempo finito senza mossa). I turni che restano non si giocano e contano come vuoti.
+   */
+  over?(data: Data, round: number, move: RoundMove | null): boolean
 }
 
 /**

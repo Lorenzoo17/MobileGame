@@ -32,6 +32,7 @@ import {
   type RoundPlayProps,
   type RoundRevealProps,
 } from '../rounds/RoundFlow.tsx'
+import { NightFair } from '../fair/NightFair.tsx'
 import css from './cupsClient.module.css'
 import { CupsScene, Heart, posesAt, SLOT_X, slotBand, Star, type Pose } from './CupsScene.tsx'
 
@@ -64,14 +65,16 @@ type BoardProps = {
   checked?: boolean
   onPick?: (slot: Slot) => void
   label: string
+  /** Solo il tavolo, per la partita a tutto schermo (la fiera è disegnata dietro). */
+  bare?: boolean
 }
 
 /** Il tavolo con sopra i tre posti toccabili e il segno delle scelte (stella, poi cuore). */
-function Board({ view, poses, lift, picks, checked = false, onPick, label }: BoardProps) {
+function Board({ view, poses, lift, picks, checked = false, onPick, label, bare = false }: BoardProps) {
   const right = finalSlots(view)
   return (
     <div className={css.board}>
-      <CupsScene view={view} poses={poses} lift={lift} label={label} tall />
+      <CupsScene view={view} poses={poses} lift={lift} label={label} tall={!bare} bare={bare} />
       {([0, 1, 2] as Slot[]).map((slot) => {
         const which = picks.indexOf(slot)
         const ok = which >= 0 && right[which] === slot
@@ -80,7 +83,7 @@ function Board({ view, poses, lift, picks, checked = false, onPick, label }: Boa
             key={slot}
             type="button"
             className={css.slot}
-            style={{ left: `${SLOT_X[slot]}%`, ...slotBand(true) }}
+            style={{ left: `${SLOT_X[slot]}%`, ...slotBand(bare ? 'bare' : 'tall') }}
             disabled={!onPick || which >= 0}
             aria-label={`Cilindro ${['a sinistra', 'al centro', 'a destra'][slot]}`}
             onPointerDown={(event) => {
@@ -119,7 +122,8 @@ function Play({ current, pending, error, onMove }: RoundPlayProps<CupsView, Slot
   const sender = useRoundSender<Slot[]>(onMove, current.endsAt, error)
   const ms = now - startedAt
   const answering = ms >= answerStart(view)
-  const complete = picks.length === view.prizes.length
+  // Il giro finisce con tutti i premi scelti, o al primo sbagliato: senza fine, lì la partita è finita.
+  const complete = picks.length === view.prizes.length || foundIn(view, picks) < picks.length
   const { poses, lift } = posesAt(view, ms)
   const shownLift = doneAt === null ? lift : Math.min(1, (now - doneAt) / LIFT_MS)
 
@@ -128,7 +132,7 @@ function Play({ current, pending, error, onMove }: RoundPlayProps<CupsView, Slot
     const next = [...picks, slot]
     setPicks(next)
     sender.latest.current = next
-    if (next.length === view.prizes.length) {
+    if (next.length === view.prizes.length || foundIn(view, next) < next.length) {
       setDoneAt(Date.now())
       sender.sendAfter(next, REVEAL_PAUSE_MS)
     }
@@ -159,19 +163,27 @@ function Play({ current, pending, error, onMove }: RoundPlayProps<CupsView, Slot
   return (
     <div className={css.play}>
       <RoundClock endsAt={current.endsAt} limitMs={current.limitMs} />
-      <Board
-        view={view}
-        poses={poses}
-        lift={shownLift}
-        picks={picks}
-        checked={complete}
-        onPick={answering && !complete && !pending ? choose : undefined}
-        label="Tre cilindri sul tavolo"
-      />
-      <p className={`${card.hint} ${css.below}`} aria-live="polite">
-        {hint}
-      </p>
-      <FormError message={error} />
+      <NightFair
+        groundInset={7}
+        reach={22}
+        sign={
+          <>
+            {hint}
+            <FormError message={error} />
+          </>
+        }
+      >
+        <Board
+          view={view}
+          poses={poses}
+          lift={shownLift}
+          picks={picks}
+          checked={complete}
+          onPick={answering && !complete && !pending ? choose : undefined}
+          label="Tre cilindri sul tavolo"
+          bare
+        />
+      </NightFair>
     </div>
   )
 }
@@ -204,6 +216,9 @@ const cupsRounds: RoundGame<CupsView, Slot[]> = {
   Play,
   Reveal,
   nextLabel: 'Prossimo giro',
+  // Senza fine: la partita finisce al primo premio sbagliato.
+  over: ({ view, move }) => foundIn(view, move) < view.prizes.length,
+  sofar: (done) => foundText(done.reduce((sum, d) => sum + foundIn(d.view, d.move), 0)),
 }
 
 const Timed = makeTimed(cupsRounds)
@@ -214,8 +229,7 @@ const Practice = makePractice<CupsData, CupsView, Slot[]>(cupsRounds, {
   limitsMs: () => CUPS_LIMITS_MS,
   outcome: (done: DoneRound<CupsView, Slot[]>[]) => {
     const found = done.reduce((sum, d) => sum + foundIn(d.view, d.move), 0)
-    const total = done.reduce((sum, d) => sum + d.view.prizes.length, 0)
-    return found === total ? 'Tutto giusto!' : `${foundText(found, total)}: riprova`
+    return `Giro ${done.length}: ${foundText(found)}`
   },
   retryLabel: 'Riprova con altri scambi',
 })
@@ -285,6 +299,12 @@ function Replay({ view }: { view: CupsView }) {
 
 type Entry = ChallengeEntryDto<CupsMove>
 
+/** Fino a quale giro è arrivato un giocatore: quello del primo premio sbagliato (o l'ultimo, se li ha fatti tutti). */
+const reached = (data: CupsData, move: CupsMove) => {
+  const i = data.rounds.findIndex((round, r) => foundIn(round, move.picks[r]) < round.prizes.length)
+  return i < 0 ? data.rounds.length : i + 1
+}
+
 /** Ogni giro rivisto al rallentatore, con le scelte di ognuno. */
 function Comparison({ results }: { results: VisibleResults<CupsData, CupsMove> }) {
   const { entries, data } = results
@@ -293,7 +313,7 @@ function Comparison({ results }: { results: VisibleResults<CupsData, CupsMove> }
   return (
     <>
       <div className={card.sections}>
-        {data.rounds.map((_, r) => {
+        {data.rounds.slice(0, Math.max(1, ...shown.map((e) => reached(data, e.move!)))).map((_, r) => {
           const view = viewOf(data, r)
           const right = finalSlots(view)
           return (
@@ -304,6 +324,7 @@ function Comparison({ results }: { results: VisibleResults<CupsData, CupsMove> }
               <Replay view={view} />
               <ul className={css.picks}>
                 {shown.map((entry) => {
+                  if (r >= reached(data, entry.move!)) return null
                   const picks = entry.move!.picks[r] ?? []
                   return (
                     <li key={entry.player.id}>
@@ -327,7 +348,7 @@ function Comparison({ results }: { results: VisibleResults<CupsData, CupsMove> }
         entries={entries}
         rivals={rivals}
         score={(entry: Entry) => ({ value: String(entry.score), unit: entry.score === 1 ? 'premio' : 'premi' })}
-        detail={(entry: Entry) => `${entry.tiebreak} nell’ultimo giro`}
+        detail={(entry: Entry) => `fino al giro ${reached(data, entry.move!)}`}
       />
     </>
   )
@@ -339,7 +360,6 @@ export const cupsClient: ClientGame<CupsData, CupsMove, CupsView, Slot[]> = {
   Guide,
   Comparison,
   describeScore: (score) => foundText(score),
-  bestNote: (best) => `Si potevano trovare ${foundText(best)}.`,
   moveName: { one: 'giro', many: 'giri' },
-  tiebreakNote: 'A parità di premi sta davanti chi ne ha trovati di più nell’ultimo giro, quello con più scambi.',
+  tiebreakNote: 'A parità di premi si è pari merito.',
 }

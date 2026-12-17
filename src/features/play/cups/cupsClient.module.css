@@ -1,17 +1,9 @@
-/* Il tempo resta in alto; il tavolo e il suggerimento stanno in mezzo allo spazio che avanza. */
+/* Il tempo resta in alto; sotto, fino in fondo allo schermo, la fiera con il tavolo in basso. */
 .play {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: 10px;
-}
-
-.play .board {
-  margin-top: auto;
-}
-
-.below {
-  margin-bottom: auto;
 }
 
 /* Il giro finito sta in mezzo, fra i turni e il pulsante per andare avanti. */

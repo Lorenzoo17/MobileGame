@@ -64,6 +64,61 @@
   transform: scale(1.08);
 }
 
+/*
+ * La pulsantiera della partita a tutto schermo: un oggetto della fiera, con la cornice dorata e gli angoli tondi,
+ * una fila di lampadine sopra e una sotto, e i tasti viola in rilievo con le facce. La fiera continua dietro.
+ */
+.stage {
+  margin: 0 12px;
+  padding: 36px 14px 38px;
+  border: 3px solid #ffd43b;
+  border-radius: 24px;
+  background: linear-gradient(#33237a, #24185c);
+  box-shadow:
+    0 0 0 3px #1d1445,
+    0 8px 18px rgb(18 10 51 / 55%);
+}
+
+.stage .bulbs {
+  top: 13px;
+  right: 20px;
+  left: 20px;
+  background: radial-gradient(circle, #ffe680 0 3.5px, transparent 4.5px) center / 28px 10px repeat-x;
+}
+
+.stage .bulbsLow {
+  top: auto;
+  bottom: 14px;
+}
+
+.stage .grid {
+  gap: 12px;
+}
+
+.stage .face {
+  padding: 13%;
+  border-radius: 18px;
+  background: #4a3596;
+  box-shadow: 0 5px 0 #2a1d66;
+  filter: brightness(0.5) saturate(0.7);
+}
+
+/* Quando tocca a te le facce si accendono tutte; quella toccata si illumina col suo colore. */
+.stage.ready .face {
+  filter: none;
+}
+
+.stage .face.lit,
+.stage.ready .face.lit {
+  background: #5a43ad;
+  box-shadow:
+    0 5px 0 #2a1d66,
+    0 0 0 3px var(--glow),
+    0 0 18px var(--glow);
+  filter: brightness(1.1);
+  transform: scale(1.04);
+}
+
 .small {
   padding: 18px 8px 8px;
   border-radius: 16px;

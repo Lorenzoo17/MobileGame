@@ -130,6 +130,8 @@ test/              Test: setup.ts (server in memoria, gioco e data a scelta), te
 
 ## Aggiungere un minigioco
 
+Prima di disegnare la schermata di gioco, consulta le [linee guida per gli spazi, i comandi e le animazioni](docs/Linee_guida_minigiochi.md).
+
 1. `server/games/<gioco>.ts`: un `GameModule` (vedi `server/games/types.ts`), con la sua regola di precisione (`accuracyOf`, `accuracyOfLeast` in `shared/games.ts`, o una sua) e il massimo se il gioco ne ha uno; poi aggiungilo a `READY_GAMES` in `server/games/registry.ts`.
 2. `src/features/play/<gioco>/`: un `ClientGame` (vedi `src/features/play/games/types.ts`) e una riga nel suo registry.
 3. Il resto (regole, partita, prova, risultati, punti, classifica) è già comune. La prova libera usa solo il primo livello: gli altri si scoprono nella sfida vera. Punteggio e spareggio non possono essere negativi e più alto è meglio: se il gioco premia chi sbaglia meno, si parte da un massimo e si toglie l'errore (come fa La fetta perfetta).
