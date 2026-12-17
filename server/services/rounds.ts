@@ -184,10 +184,12 @@ export function createRounds(ctx: Context, challengeOn: (group: Group, day: stri
         if (move !== null && !rounds.acceptRound(challenge.data, i, move, elapsedMs)) {
           throw new AppError(422, 'INVALID_MOVE', game.invalidMoveMessage)
         }
-        a.rounds[i] = { ...a.rounds[i]!, done: true, move }
+        // Nei giochi dove conta il tempo, vale quello del server: il telefono non può dire di aver fatto prima.
+        const stored = move !== null && rounds.stamp ? rounds.stamp(challenge.data, i, move, elapsedMs) : move
+        a.rounds[i] = { ...a.rounds[i]!, done: true, move: stored }
         attempts.saveRounds(a)
         // Dopo l'ultimo turno, o nei giochi senza fine al primo errore, la partita si chiude.
-        if (i === limits.length - 1 || rounds.over?.(challenge.data, i, move)) finish(challenge, a, false)
+        if (i === limits.length - 1 || rounds.over?.(challenge.data, i, stored)) finish(challenge, a, false)
         return stateOf(challenge, userId)
       })
     },

@@ -35,6 +35,11 @@ export type Rounds<Data, Move, RoundMove> = {
    * (anche il tempo finito senza mossa). I turni che restano non si giocano e contano come vuoti.
    */
   over?(data: Data, round: number, move: RoundMove | null): boolean
+  /**
+   * Solo per i giochi dove conta quanto ci hai messo: la mossa da salvare, con il tempo che ha misurato il server
+   * (elapsedMs) al posto di quello dichiarato dal telefono.
+   */
+  stamp?(data: Data, round: number, move: RoundMove, elapsedMs: number): RoundMove
 }
 
 /**

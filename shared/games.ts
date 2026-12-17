@@ -98,12 +98,12 @@ export const GAMES: Record<GameId, GameInfo> = {
     id: 'valigia',
     name: 'La valigia dei premi',
     tagline: 'Porta a casa i premi più preziosi. Lo spazio è poco.',
-    duration: '40–60 secondi',
+    duration: '2–3 minuti',
     rules: [
-      'Il numero su ogni pezzo è quanto vale. Non entrano tutti.',
-      'Trascina i pezzi nella valigia; un tocco li ruota. Puoi rimetterli sul banco.',
-      'Chiudi la valigia per confermare. Hai 60 secondi: allo zero vale com’è.',
-      'Vince la somma più alta; a parità, chi lascia più caselle libere. Se esci a metà, la sfida è persa.',
+      'Tre valigie, una dopo l’altra: ognuna più grande, con più pezzi e più tempo (40, 55 e 70 secondi).',
+      'Il numero su ogni pezzo è quanto vale. Non entrano tutti. Trascina i pezzi nella valigia; un tocco li ruota.',
+      'Chiudi la valigia appena sei soddisfatto: ogni punto di valore vale 10, ogni secondo rimasto 1 (se dentro c’è almeno un pezzo). Allo zero vale com’è.',
+      'Vince chi fa più punti nelle tre valigie; a parità, chi ha chiuso prima. Se esci a metà, la sfida è persa.',
     ],
   },
   rullo: {

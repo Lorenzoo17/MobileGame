@@ -60,3 +60,35 @@
 .same {
   opacity: 0.35;
 }
+
+.shadow rect {
+  fill: rgb(6 40 38 / 0.45);
+}
+
+/* Nel risultato la valigia si vede chiusa, scatta la chiusura e si riapre. */
+.lidReveal {
+  animation: lidReveal 1100ms cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+
+@keyframes lidReveal {
+  0% {
+    transform: scaleY(1);
+  }
+  15% {
+    transform: scaleY(0.96);
+  }
+  30%,
+  45% {
+    transform: scaleY(1);
+  }
+  100% {
+    transform: scaleY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lidReveal {
+    animation: none;
+    transform: scaleY(0);
+  }
+}

@@ -94,9 +94,17 @@ for (const game of READY_GAMES) {
       return (await s.playRounds(p, group.id, game.rounds.split(move))).body.finished ? 201 : 0
     }
 
+    // Qui ogni turno si gioca fino allo zero: dove conta il tempo, il server ci scrive il suo (rounds.stamp).
+    const stamped = (move: unknown) => {
+      const rounds = game.rounds
+      if (!rounds?.stamp) return move
+      const limits = rounds.limitsMs(data)
+      return rounds.assemble(rounds.split(move).map((part, i) => (part === null ? null : rounds.stamp!(data, i, part, limits[i]!))))
+    }
     // Dalla mossa migliore alla peggiore, fra quelle di esempio.
     const moves = game
       .sampleMoves(data)
+      .map(stamped)
       .map((move: unknown) => ({ move, outcome: game.evaluate(data, move)! }))
       .sort((a: { outcome: { score: number } }, b: { outcome: { score: number } }) => b.outcome.score - a.outcome.score)
     const picks = [moves[0], moves[Math.floor(moves.length / 2)], moves.at(-1)]
