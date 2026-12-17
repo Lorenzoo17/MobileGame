@@ -1,6 +1,22 @@
+/* Il tempo resta in alto; il tavolo e il suggerimento stanno in mezzo allo spazio che avanza. */
 .play {
-  display: grid;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: 10px;
+}
+
+.play .board {
+  margin-top: auto;
+}
+
+.below {
+  margin-bottom: auto;
+}
+
+/* Il giro finito sta in mezzo, fra i turni e il pulsante per andare avanti. */
+.reveal {
+  margin-block: auto;
 }
 
 .board {
@@ -9,8 +25,6 @@
 
 .slot {
   position: absolute;
-  top: 18%;
-  bottom: 6%;
   width: 26%;
   transform: translateX(-50%);
   display: grid;

@@ -5,112 +5,359 @@
   user-select: none;
 }
 
-.wall {
-  fill: #fff1d6;
-}
+/* Il cielo e il banco */
 
-.wallStripe {
-  fill: #ffe4b5;
-}
-
-.awning {
-  fill: #e5484d;
-}
-
-.awningLight {
+.spark {
   fill: #ffffff;
+  opacity: 0.75;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twinkle 2.6s ease-in-out infinite alternate;
 }
 
-.awningTop {
-  fill: #b8333a;
+@keyframes twinkle {
+  from {
+    opacity: 0.25;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0.95;
+    transform: scale(1.1);
+  }
 }
 
-.pole {
-  fill: #a86b3c;
-  stroke: #6e4020;
-  stroke-width: 0.4;
+.blink,
+.blinkLate {
+  animation: blink 1.8s ease-in-out infinite;
 }
 
-.wire {
+.blinkLate {
+  animation-delay: -0.9s;
+}
+
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.wave {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: wave 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes wave {
+  from {
+    transform: scaleX(0.75) skewY(-8deg);
+  }
+  to {
+    transform: scaleX(1) skewY(6deg);
+  }
+}
+
+/* Il cielo alto: luna, ruota panoramica e palloncini */
+
+.moon {
+  fill: #fff4b0;
+  stroke: #1d1445;
+  stroke-width: 0.35;
+}
+
+.crater {
+  fill: #f2dc8a;
+}
+
+.wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin 36s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.wheelLeg {
   fill: none;
-  stroke: #5d5778;
+  stroke: #2c1f73;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+
+.wheelRim {
+  fill: none;
+  stroke: #6b5ad0;
+  stroke-width: 0.6;
+}
+
+.wheelSpoke {
+  stroke: #5847b8;
   stroke-width: 0.4;
 }
 
-.socket {
-  fill: #5d5778;
-}
-
-.bulb {
+.gondola {
   stroke: #1d1445;
   stroke-width: 0.3;
 }
 
-.glow {
-  opacity: 0.3;
+.wheelHub {
+  fill: #ffd43b;
+  stroke: #1d1445;
+  stroke-width: 0.3;
 }
 
-.wood {
-  fill: #d39a5e;
+.balloon {
+  animation: bob 3.4s ease-in-out infinite alternate;
 }
 
-.plank {
-  stroke: #a9713c;
+@keyframes bob {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(0.8px, -2.4px);
+  }
+}
+
+.balloonBody {
+  stroke: #1d1445;
+  stroke-width: 0.35;
+  stroke-linejoin: round;
+}
+
+.balloonGloss {
+  fill: #ffffff;
+  opacity: 0.55;
+}
+
+.string {
+  fill: none;
+  stroke: #d8d0ff;
+  stroke-width: 0.25;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spark,
+  .blink,
+  .blinkLate,
+  .wave,
+  .wheel,
+  .balloon {
+    animation: none;
+  }
+}
+
+.tent {
+  fill: #3a2b8f;
+  stroke: #1d1445;
+  stroke-width: 0.4;
+  stroke-linejoin: round;
+}
+
+.tentSeam {
+  stroke: #2c1f73;
+  stroke-width: 0.5;
+}
+
+.flagPole {
+  stroke: #1d1445;
+  stroke-width: 0.35;
+}
+
+.flag {
+  stroke: #1d1445;
+  stroke-width: 0.25;
+  stroke-linejoin: round;
+}
+
+.wire {
+  fill: none;
+  stroke: #1d1445;
+  stroke-width: 0.35;
+}
+
+.bulb {
+  fill: #fff4b0;
+  stroke: #1d1445;
+  stroke-width: 0.25;
+}
+
+.awningBack {
+  fill: #8a2630;
+}
+
+.awning {
+  fill: #e5484d;
+  stroke: #1d1445;
+  stroke-width: 0.45;
+  stroke-linejoin: round;
+}
+
+.awningLight {
+  fill: #fff1d6;
+  stroke: #1d1445;
+  stroke-width: 0.45;
+  stroke-linejoin: round;
+}
+
+.awningTop {
+  fill: #e5484d;
+  stroke: #1d1445;
   stroke-width: 0.45;
 }
 
-.grain {
-  fill: none;
-  stroke: #bd834a;
-  stroke-width: 0.35;
-  stroke-linecap: round;
-}
+/* Il tavolo */
 
-.woodEdge {
-  fill: #92562b;
-}
-
-.woodLip {
-  fill: #e6b47c;
-}
-
-.shadow {
-  fill: #5a3214;
-  fill-opacity: 0.28;
-}
-
-.body {
-  fill: #e5484d;
+.frame {
+  fill: #f0a04b;
   stroke: #1d1445;
   stroke-width: 0.6;
   stroke-linejoin: round;
 }
 
-.rim {
+.frameLip {
+  stroke: #ffc978;
+  stroke-width: 0.8;
+  stroke-linecap: round;
+}
+
+.felt {
+  stroke: #0b4f47;
+  stroke-width: 0.5;
+}
+
+.stitch {
+  fill: none;
+  stroke: #7fe0c2;
+  stroke-width: 0.4;
+  stroke-dasharray: 1.6 1.1;
+  stroke-linejoin: round;
+  opacity: 0.75;
+}
+
+.spot {
+  fill: #08564e;
+  opacity: 0.7;
+}
+
+.spotRing {
+  fill: none;
+  stroke: #7fe0c2;
+  stroke-width: 0.35;
+  opacity: 0.55;
+}
+
+.front {
+  fill: #c4692c;
+}
+
+.frontDark {
+  fill: #8a4520;
+}
+
+.frontLine {
+  stroke: #1d1445;
+  stroke-width: 0.6;
+}
+
+.rivet {
+  fill: #ffe08a;
+  stroke: #1d1445;
+  stroke-width: 0.2;
+}
+
+.shadow {
+  fill: #032e29;
+  fill-opacity: 0.45;
+}
+
+/* I cappelli */
+
+.brim {
   fill: #b8333a;
   stroke: #1d1445;
   stroke-width: 0.6;
 }
 
+.brimTop {
+  fill: #9e2a31;
+}
+
+.crown {
+  fill: #e5484d;
+}
+
+.crownShade {
+  fill: #c53940;
+}
+
+.gloss {
+  stroke: #ffffff;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  opacity: 0.4;
+}
+
 .band {
   fill: #ffd43b;
+  stroke: #1d1445;
+  stroke-width: 0.45;
+}
+
+.gem {
+  fill: #ffffff;
+  stroke: #1d1445;
+  stroke-width: 0.4;
+  stroke-linejoin: round;
+}
+
+.outline {
+  fill: none;
+  stroke: #1d1445;
+  stroke-width: 0.6;
+  stroke-linejoin: round;
 }
 
 .top {
-  fill: #ff8270;
+  fill: #f0646a;
   stroke: #1d1445;
   stroke-width: 0.6;
 }
 
+.topGloss {
+  fill: #ff9a9a;
+  opacity: 0.7;
+}
+
+/* I premi */
+
 .star {
   fill: #ffd43b;
   stroke: #1d1445;
-  stroke-width: 0.5;
+  stroke-width: 0.55;
   stroke-linejoin: round;
 }
 
 .heart {
   fill: #ffa6d5;
   stroke: #1d1445;
-  stroke-width: 0.5;
+  stroke-width: 0.55;
+}
+
+.ink {
+  fill: #1d1445;
+}
+
+.smile {
+  fill: none;
+  stroke: #1d1445;
+  stroke-width: 0.4;
+  stroke-linecap: round;
 }

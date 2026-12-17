@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { answerStart, cupsAfter, LEAD_MS, LIFT_MS, SHOW_MS, swapsStart, type CupsView, type Slot } from '../../../../shared/cups.ts'
 import styles from './CupsScene.module.css'
 
@@ -6,6 +6,13 @@ import styles from './CupsScene.module.css'
 export const SLOT_X = [20, 50, 80]
 const BASE_Y = 50
 const LIFT = 19
+
+/** Dove iniziano e finiscono i cilindri toccabili, in percentuale dell'altezza della scena. */
+export const slotBand = (tall: boolean) => {
+  const top = tall ? -44 : 0
+  const height = 66 - top
+  return { top: `${((8 - top) / height) * 100}%`, bottom: `${(8 / height) * 100}%` }
+}
 
 export type Pose = { cup: Slot; x: number; y: number; scale: number }
 
@@ -38,99 +45,233 @@ export function posesAt(view: CupsView, ms: number): { poses: Pose[]; lift: numb
   return { poses, lift: 0 }
 }
 
+/** La stella da trovare, con la sua faccina. */
 export const Star = ({ x, y, size = 1 }: { x: number; y: number; size?: number }) => (
-  <path
-    transform={`translate(${x} ${y}) scale(${size})`}
-    d="M 0 -5 L 1.5 -1.6 L 5 -1.5 L 2.3 0.8 L 3.1 4.4 L 0 2.4 L -3.1 4.4 L -2.3 0.8 L -5 -1.5 L -1.5 -1.6 Z"
-    className={styles.star}
-  />
+  <g transform={`translate(${x} ${y}) scale(${size})`}>
+    <path
+      d="M 0 -5.2 L 1.6 -1.7 L 5.2 -1.5 L 2.4 0.9 L 3.2 4.6 L 0 2.6 L -3.2 4.6 L -2.4 0.9 L -5.2 -1.5 L -1.6 -1.7 Z"
+      className={styles.star}
+    />
+    <Face y={0} />
+  </g>
 )
+/** Il cuore, il secondo premio. */
 export const Heart = ({ x, y, size = 1 }: { x: number; y: number; size?: number }) => (
-  <path
-    transform={`translate(${x} ${y}) scale(${size})`}
-    d="M 0 4.4 C -6 0, -4.6 -5, -1.6 -4.2 C -0.6 -3.9, 0 -3, 0 -2.4 C 0 -3, 0.6 -3.9, 1.6 -4.2 C 4.6 -5, 6 0, 0 4.4 Z"
-    className={styles.heart}
-  />
+  <g transform={`translate(${x} ${y}) scale(${size})`}>
+    <path
+      d="M 0 4.6 C -6.2 0.2, -4.8 -5.2, -1.6 -4.4 C -0.6 -4.1, 0 -3.2, 0 -2.6 C 0 -3.2, 0.6 -4.1, 1.6 -4.4 C 4.8 -5.2, 6.2 0.2, 0 4.6 Z"
+      className={styles.heart}
+    />
+    <Face y={-0.9} />
+  </g>
+)
+/** Occhietti e sorriso, come i personaggi dell'app. */
+const Face = ({ y }: { y: number }) => (
+  <>
+    <ellipse cx={-1.2} cy={y - 0.2} rx={0.42} ry={0.55} className={styles.ink} />
+    <ellipse cx={1.2} cy={y - 0.2} rx={0.42} ry={0.55} className={styles.ink} />
+    <path d={`M -0.75 ${y + 0.85} Q 0 ${y + 1.55} 0.75 ${y + 0.85}`} className={styles.smile} />
+  </>
 )
 
-/** Un cilindro rosso con la fascia gialla, visto un po' dall'alto. */
+/** Il fianco in ombra del cilindro, a destra. */
+const CROWN_SHADE = 'M 4.6 -20.8 L 8.25 -20.2 L 7.4 -0.6 Q 6.3 0.6 4.2 1.05 Z'
+const CROWN = 'M -7.4 -0.6 L -8.2 -20 A 8.2 2.4 0 0 1 8.2 -20 L 7.4 -0.6 A 7.4 2 0 0 1 -7.4 -0.6 Z'
+
+/** Un cappello a cilindro rosso: tesa larga, fascia gialla col rombo, il lucido a sinistra e l'ombra a destra. */
 function Cup({ pose, lift }: { pose: Pose; lift: number }) {
   return (
     <g transform={`translate(${pose.x} ${pose.y - lift * LIFT}) scale(${pose.scale})`}>
-      <path d="M -9 0 L -7.5 -21 L 7.5 -21 L 9 0 Z" className={styles.body} />
-      <ellipse cx={0} cy={0} rx={9} ry={2.6} className={styles.rim} />
-      <path d="M -8.4 -9 L -8.1 -13 L 8.1 -13 L 8.4 -9 Z" className={styles.band} />
-      <ellipse cx={0} cy={-21} rx={7.5} ry={2.2} className={styles.top} />
+      <ellipse cx={0} cy={0} rx={11.5} ry={3.3} className={styles.brim} />
+      <ellipse cx={0} cy={-0.5} rx={9.6} ry={2.3} className={styles.brimTop} />
+      <path d={CROWN} className={styles.crown} />
+      <path d={CROWN_SHADE} className={styles.crownShade} />
+      <path d="M -5.5 -17.6 L -5.1 -8.6" className={styles.gloss} />
+      <path d="M -7.55 -6.6 A 7.55 2 0 0 0 7.55 -6.6 L 7.45 -3.1 A 7.45 2 0 0 1 -7.45 -3.1 Z" className={styles.band} />
+      <path d="M 0 -4.4 L 1.3 -2.85 L 0 -1.3 L -1.3 -2.85 Z" className={styles.gem} />
+      <path d={CROWN} className={styles.outline} />
+      <ellipse cx={0} cy={-20} rx={8.2} ry={2.4} className={styles.top} />
+      <ellipse cx={-1.2} cy={-20.4} rx={4.6} ry={1} className={styles.topGloss} />
     </g>
   )
 }
 
-/** Le lucine appese sotto il tendone: un filo che pende un po' e le lampadine colorate. */
-const BULB_COLORS = ['#ffd43b', '#ff8270', '#74ccff', '#c6ee52']
-const BULBS = Array.from({ length: 11 }, (_, i) => {
-  const x = 5 + i * 9
-  const t = (x - 50) / 50
-  return { x, y: 17.5 - 3.5 * (1 - t * t), color: BULB_COLORS[i % BULB_COLORS.length]! }
+/** Le lampadine: sotto le punte del tendone e sul filo che pende davanti al cielo. */
+const AWNING_BULBS = Array.from({ length: 10 }, (_, i) => 5 + i * 10)
+const STRING_BULBS = Array.from({ length: 12 }, (_, i) => {
+  const x = 4 + i * 8.4
+  const t = ((x % 50) - 25) / 25
+  return { x, y: 15.6 - 3.4 * t * t }
 })
-/** Le assi del tavolo, viste in prospettiva: più strette in fondo. */
-const PLANKS = [42, 48.5, 54.5]
-const edgeAt = (y: number) => 3 - (3 * (y - 36)) / 24
+/** Le stelline nel cielo e le tende lontane della fiera, con la bandierina in cima. */
+const SPARKS = [
+  [8, 20, 1],
+  [31, 18.5, 0.7],
+  [47, 22, 0.6],
+  [66, 19, 0.8],
+  [90, 21.5, 1],
+  [20, 27, 0.5],
+  [80, 28, 0.5],
+] as const
+const TENTS = [
+  { x: 14, w: 22, peak: 24.5, flag: '#ffd43b' },
+  { x: 86, w: 22, peak: 24, flag: '#ff8270' },
+  { x: 50, w: 26, peak: 27.5, flag: '#74ccff' },
+]
+const sparkle = (cx: number, cy: number, r: number) =>
+  `M ${cx} ${cy - r * 2} Q ${cx} ${cy} ${cx + r * 2} ${cy} Q ${cx} ${cy} ${cx} ${cy + r * 2} Q ${cx} ${cy} ${cx - r * 2} ${cy} Q ${cx} ${cy} ${cx} ${cy - r * 2} Z`
 
-/** Il banco della fiera dietro al tavolo: il tendone a strisce, le lucine, la parete e i pali. */
-function Stall() {
+/** Nella scena alta il cielo sale fin qui: c'è posto per la ruota panoramica, la luna e i palloncini. */
+const TALL_TOP = -44
+/** Le stelline in più del cielo alto. */
+const TALL_SPARKS = [
+  [6, -24, 0.9],
+  [22, -36, 0.7],
+  [44, -26, 1],
+  [58, -38, 0.6],
+  [70, -9, 0.8],
+  [94, -6, 0.7],
+  [52, 6, 0.6],
+  [8, 6, 0.7],
+] as const
+const WHEEL = { x: 30, y: 1, r: 17 }
+const GONDOLAS = ['#ff8270', '#ffd43b', '#74ccff', '#c6ee52', '#ffa6d5', '#ffa63d', '#b9a5ff', '#7fe0c2']
+const BALLOONS = [
+  { x: 11, y: -12, color: '#ff8270', delay: 0 },
+  { x: 66, y: -20, color: '#ffd43b', delay: -1.4 },
+  { x: 91, y: 6, color: '#74ccff', delay: -2.6 },
+]
+
+/** La ruota panoramica lontana: gira piano, con le cabine colorate sul bordo. */
+function Wheel() {
+  const { x, y, r } = WHEEL
   return (
     <>
-      <rect width={100} height={40} className={styles.wall} />
-      {[0, 1, 2, 3, 4].map((i) => (
-        <rect key={i} x={10 + i * 20} y={0} width={10} height={40} className={styles.wallStripe} />
+      <path d={`M ${x - 9} 40 L ${x} ${y} L ${x + 9} 40`} className={styles.wheelLeg} />
+      <g className={styles.wheel}>
+        <circle cx={x} cy={y} r={r} className={styles.wheelRim} />
+        <circle cx={x} cy={y} r={r * 0.62} className={styles.wheelRim} />
+        {GONDOLAS.map((color, i) => {
+          const a = (i * Math.PI) / 4
+          return (
+            <g key={color}>
+              <line x1={x} y1={y} x2={x + r * Math.cos(a)} y2={y + r * Math.sin(a)} className={styles.wheelSpoke} />
+              <circle cx={x + r * Math.cos(a)} cy={y + r * Math.sin(a)} r={1.7} fill={color} className={styles.gondola} />
+            </g>
+          )
+        })}
+      </g>
+      <circle cx={x} cy={y} r={1.4} className={styles.wheelHub} />
+    </>
+  )
+}
+
+/** Il cielo alto: la luna, la ruota panoramica e i palloncini che ondeggiano. */
+function Night({ glow }: { glow: string }) {
+  return (
+    <>
+      <circle cx={84} cy={-15} r={9} fill={`url(#${glow})`} />
+      <circle cx={84} cy={-15} r={4.6} className={styles.moon} />
+      <circle cx={82.4} cy={-16.2} r={0.9} className={styles.crater} />
+      <circle cx={85.6} cy={-13.6} r={0.6} className={styles.crater} />
+      {TALL_SPARKS.map(([x, y, r], i) => (
+        <path key={`${x},${y}`} d={sparkle(x, y, r)} className={styles.spark} style={{ animationDelay: `${-i * 0.45}s` }} />
       ))}
-      <path d="M 0 13 Q 50 21 100 13" className={styles.wire} />
-      {BULBS.map((b) => (
-        <g key={b.x}>
-          <circle cx={b.x} cy={b.y + 1.6} r={2.6} fill={b.color} className={styles.glow} />
-          <rect x={b.x - 0.6} y={b.y - 0.3} width={1.2} height={0.9} className={styles.socket} />
-          <circle cx={b.x} cy={b.y + 1.6} r={1.2} fill={b.color} className={styles.bulb} />
+      <Wheel />
+      {BALLOONS.map((b) => (
+        <g key={b.x} className={styles.balloon} style={{ animationDelay: `${b.delay}s` }}>
+          <path d={`M ${b.x} ${b.y + 4.2} q -1.2 3 0.4 5.5 t -0.4 5`} className={styles.string} />
+          <ellipse cx={b.x} cy={b.y} rx={3.4} ry={4.2} fill={b.color} className={styles.balloonBody} />
+          <path
+            d={`M ${b.x - 0.7} ${b.y + 4.1} L ${b.x + 0.7} ${b.y + 4.1} L ${b.x} ${b.y + 5} Z`}
+            fill={b.color}
+            className={styles.balloonBody}
+          />
+          <ellipse cx={b.x - 1.2} cy={b.y - 1.6} rx={0.8} ry={1.3} className={styles.balloonGloss} />
         </g>
-      ))}
-      {Array.from({ length: 10 }, (_, i) => (
-        <path
-          key={i}
-          d={`M ${i * 10} 0 L ${i * 10 + 10} 0 L ${i * 10 + 10} 7 A 5 3.4 0 0 1 ${i * 10} 7 Z`}
-          className={i % 2 ? styles.awningLight : styles.awning}
-        />
-      ))}
-      <rect x={0} y={0} width={100} height={1.6} className={styles.awningTop} />
-      {[2.5, 97.5].map((x) => (
-        <rect key={x} x={x - 1.4} y={8} width={2.8} height={30} rx={1} className={styles.pole} />
       ))}
     </>
   )
 }
 
-/** Il tavolo di legno: il piano con le assi e il bordo davanti. */
-function Table() {
+/**
+ * Il banco di sera: cielo viola, tende lontane, lucine e il tendone a strisce con le lampadine.
+ * Le stelline brillano e le lampadine si accendono a turno. Nella scena alta il tendone sta in cima.
+ */
+function Stall({ sky, glow, tall }: { sky: string; glow: string; tall: boolean }) {
+  const top = tall ? TALL_TOP : 0
   return (
     <>
-      <path d="M 3 36 L 97 36 L 100 60 L 0 60 Z" className={styles.wood} />
-      {PLANKS.map((y) => (
-        <line key={y} x1={edgeAt(y)} x2={100 - edgeAt(y)} y1={y} y2={y} className={styles.plank} />
+      <rect x={0} y={top} width={100} height={66 - top} fill={`url(#${sky})`} />
+      {tall && <Night glow={glow} />}
+      {SPARKS.map(([x, y, r], i) => (
+        <path key={`${x},${y}`} d={sparkle(x, y, r)} className={styles.spark} style={{ animationDelay: `${-i * 0.7}s` }} />
       ))}
-      {[
-        [24, 36, 42],
-        [71, 36, 42],
-        [12, 42, 48.5],
-        [52, 42, 48.5],
-        [86, 42, 48.5],
-        [33, 48.5, 54.5],
-        [66, 48.5, 54.5],
-        [18, 54.5, 60],
-        [80, 54.5, 60],
-      ].map(([x, y1, y2]) => (
-        <line key={`${x},${y1}`} x1={x} x2={x} y1={y1} y2={y2} className={styles.plank} />
+      {TENTS.map((t) => (
+        <g key={t.x}>
+          <path d={`M ${t.x} ${t.peak - 3.5} L ${t.x} ${t.peak}`} className={styles.flagPole} />
+          <path
+            d={`M ${t.x} ${t.peak - 3.5} L ${t.x + 3} ${t.peak - 2.6} L ${t.x} ${t.peak - 1.7} Z`}
+            fill={t.flag}
+            className={`${styles.flag} ${styles.wave}`}
+          />
+          <path d={`M ${t.x - t.w / 2} 40 L ${t.x} ${t.peak} L ${t.x + t.w / 2} 40 Z`} className={styles.tent} />
+          <path d={`M ${t.x} ${t.peak} L ${t.x - 3} 40 M ${t.x} ${t.peak} L ${t.x + 3} 40`} className={styles.tentSeam} />
+        </g>
       ))}
-      <path d="M 9 39 q 6 -1.2 12 0 M 58 45.5 q 7 -1.4 14 0 M 40 51.5 q 5 1.2 10 0 M 76 57.5 q 6 -1.2 12 0" className={styles.grain} />
-      <rect x={0} y={60} width={100} height={6} className={styles.woodEdge} />
-      <rect x={0} y={60} width={100} height={0.8} className={styles.woodLip} />
+      <g transform={`translate(0 ${top})`}>
+        <path d="M 0 12.2 Q 25 19 50 12.2 Q 75 19 100 12.2" className={styles.wire} />
+        {STRING_BULBS.map((b, i) => (
+          <g key={b.x}>
+            <circle cx={b.x} cy={b.y + 1} r={2.6} fill={`url(#${glow})`} className={i % 2 ? styles.blinkLate : styles.blink} />
+            <circle cx={b.x} cy={b.y + 1} r={0.95} className={styles.bulb} />
+          </g>
+        ))}
+        <rect x={0} y={0} width={100} height={8} className={styles.awningBack} />
+        {Array.from({ length: 10 }, (_, i) => (
+          <path
+            key={i}
+            d={`M ${i * 10} 1.8 L ${i * 10 + 10} 1.8 L ${i * 10 + 10} 7.4 A 5 3.2 0 0 1 ${i * 10} 7.4 Z`}
+            className={i % 2 ? styles.awningLight : styles.awning}
+          />
+        ))}
+        <rect x={-1} y={0} width={102} height={2.2} rx={0.6} className={styles.awningTop} />
+        {AWNING_BULBS.map((x, i) => (
+          <g key={x}>
+            <circle cx={x} cy={10.6} r={2.3} fill={`url(#${glow})`} className={i % 2 ? styles.blink : styles.blinkLate} />
+            <circle cx={x} cy={10.6} r={0.8} className={styles.bulb} />
+          </g>
+        ))}
+      </g>
+    </>
+  )
+}
+
+/** Il tavolo: cornice di legno dorato, il panno verde con la cucitura e i tre posti; davanti il bordo con le borchie. */
+function Table({ felt }: { felt: string }) {
+  return (
+    <>
+      <path d="M 4.2 34.6 L 95.8 34.6 Q 98 34.6 98.3 36.8 L 100 58.4 L 0 58.4 L 1.7 36.8 Q 2 34.6 4.2 34.6 Z" className={styles.frame} />
+      <path d="M 4.6 35.5 L 95.4 35.5" className={styles.frameLip} />
+      <path
+        d="M 8 37 L 92 37 Q 93 37 93.2 38 L 95.4 54.8 Q 95.5 55.8 94.4 55.8 L 5.6 55.8 Q 4.5 55.8 4.6 54.8 L 6.8 38 Q 7 37 8 37 Z"
+        fill={`url(#${felt})`}
+        className={styles.felt}
+      />
+      <path d="M 9.2 38.7 L 90.8 38.7 L 92.9 54.2 L 7.1 54.2 Z" className={styles.stitch} />
+      {SLOT_X.map((x) => (
+        <g key={x}>
+          <ellipse cx={x} cy={BASE_Y} rx={11.8} ry={3.7} className={styles.spot} />
+          <ellipse cx={x} cy={BASE_Y} rx={12.6} ry={4.2} className={styles.spotRing} />
+        </g>
+      ))}
+      <rect x={0} y={58.4} width={100} height={7.6} className={styles.front} />
+      <rect x={0} y={63.6} width={100} height={2.4} className={styles.frontDark} />
+      <path d="M 0 58.4 L 100 58.4" className={styles.frontLine} />
+      {[6, 14, 22, 30, 38, 62, 70, 78, 86, 94].map((x) => (
+        <circle key={x} cx={x} cy={61} r={0.6} className={styles.rivet} />
+      ))}
+      <path d="M 50 58.8 L 52.2 61 L 50 63.2 L 47.8 61 Z" className={styles.gem} />
     </>
   )
 }
@@ -144,16 +285,39 @@ type Props = {
   /** Segni sotto i posti (le scelte), disegnati sul tavolo. */
   marks?: ReactNode
   className?: string
+  /** La scena alta, per la partita: più cielo sopra il banco (ruota panoramica, luna, palloncini). */
+  tall?: boolean
 }
 
-/** Il banco della fiera, il tavolo di legno con i premi e i tre cilindri. */
-export function CupsScene({ view, poses, lift, label, marks, className }: Props) {
+/** Il banco della fiera di sera, il tavolo col panno verde, i premi e i tre cappelli a cilindro. */
+export function CupsScene({ view, poses, lift, label, marks, className, tall = false }: Props) {
   const liftOf = (cup: Slot) => (typeof lift === 'number' ? lift : lift(cup))
   const ordered = [...poses].sort((a, b) => a.y - b.y)
+  // Ogni disegno ha i suoi sfumati: nella stessa pagina ce ne possono essere tanti (schemino, confronto).
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   return (
-    <svg viewBox="0 0 100 66" className={`${styles.scene} ${className ?? ''}`} role="img" aria-label={label}>
-      <Stall />
-      <Table />
+    <svg
+      viewBox={tall ? `0 ${TALL_TOP} 100 ${66 - TALL_TOP}` : '0 0 100 66'}
+      className={`${styles.scene} ${className ?? ''}`}
+      role="img"
+      aria-label={label}
+    >
+      <defs>
+        <linearGradient id={`sky${id}`} x1={0} y1={0} x2={0} y2={1}>
+          <stop offset="0%" stopColor="#21175a" />
+          <stop offset="100%" stopColor="#5140b0" />
+        </linearGradient>
+        <radialGradient id={`glow${id}`}>
+          <stop offset="0%" stopColor="#ffe680" stopOpacity={0.7} />
+          <stop offset="100%" stopColor="#ffd43b" stopOpacity={0} />
+        </radialGradient>
+        <linearGradient id={`felt${id}`} x1={0} y1={0} x2={0} y2={1}>
+          <stop offset="0%" stopColor="#0f8a7b" />
+          <stop offset="100%" stopColor="#0a6c61" />
+        </linearGradient>
+      </defs>
+      <Stall sky={`sky${id}`} glow={`glow${id}`} tall={tall} />
+      <Table felt={`felt${id}`} />
       {marks}
       {poses.map((pose) => {
         // L'ombra sul tavolo: si stringe e sbiadisce quando il cilindro si alza.
@@ -163,8 +327,8 @@ export function CupsScene({ view, poses, lift, label, marks, className }: Props)
             key={`s${pose.cup}`}
             cx={pose.x}
             cy={pose.y + 1}
-            rx={(10.5 - 3 * up) * pose.scale}
-            ry={2.8 - 0.8 * up}
+            rx={(11.5 - 3.5 * up) * pose.scale}
+            ry={3.2 - 0.9 * up}
             opacity={1 - 0.5 * up}
             className={styles.shadow}
           />
@@ -174,7 +338,11 @@ export function CupsScene({ view, poses, lift, label, marks, className }: Props)
         if (liftOf(pose.cup) <= 0) return null
         const i = view.prizes.indexOf(pose.cup)
         if (i < 0) return null
-        return i === 0 ? <Star key={`p${pose.cup}`} x={pose.x} y={BASE_Y - 4} /> : <Heart key={`p${pose.cup}`} x={pose.x} y={BASE_Y - 4} />
+        return i === 0 ? (
+          <Star key={`p${pose.cup}`} x={pose.x} y={BASE_Y - 4.6} size={1.15} />
+        ) : (
+          <Heart key={`p${pose.cup}`} x={pose.x} y={BASE_Y - 4.6} size={1.15} />
+        )
       })}
       {ordered.map((pose) => (
         <Cup key={pose.cup} pose={pose} lift={liftOf(pose.cup)} />

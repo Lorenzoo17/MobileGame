@@ -33,7 +33,7 @@ import {
   type RoundRevealProps,
 } from '../rounds/RoundFlow.tsx'
 import css from './cupsClient.module.css'
-import { CupsScene, Heart, posesAt, SLOT_X, Star, type Pose } from './CupsScene.tsx'
+import { CupsScene, Heart, posesAt, SLOT_X, slotBand, Star, type Pose } from './CupsScene.tsx'
 
 /** Dopo l'ultima scelta i cilindri si alzano e si resta un attimo a guardare. */
 const REVEAL_PAUSE_MS = 1_600
@@ -71,7 +71,7 @@ function Board({ view, poses, lift, picks, checked = false, onPick, label }: Boa
   const right = finalSlots(view)
   return (
     <div className={css.board}>
-      <CupsScene view={view} poses={poses} lift={lift} label={label} />
+      <CupsScene view={view} poses={poses} lift={lift} label={label} tall />
       {([0, 1, 2] as Slot[]).map((slot) => {
         const which = picks.indexOf(slot)
         const ok = which >= 0 && right[which] === slot
@@ -80,7 +80,7 @@ function Board({ view, poses, lift, picks, checked = false, onPick, label }: Boa
             key={slot}
             type="button"
             className={css.slot}
-            style={{ left: `${SLOT_X[slot]}%` }}
+            style={{ left: `${SLOT_X[slot]}%`, ...slotBand(true) }}
             disabled={!onPick || which >= 0}
             aria-label={`Cilindro ${['a sinistra', 'al centro', 'a destra'][slot]}`}
             onPointerDown={(event) => {
@@ -168,7 +168,7 @@ function Play({ current, pending, error, onMove }: RoundPlayProps<CupsView, Slot
         onPick={answering && !complete && !pending ? choose : undefined}
         label="Tre cilindri sul tavolo"
       />
-      <p className={card.hint} aria-live="polite">
+      <p className={`${card.hint} ${css.below}`} aria-live="polite">
         {hint}
       </p>
       <FormError message={error} />
@@ -183,7 +183,7 @@ function Reveal({ done }: RoundRevealProps<CupsView, Slot[]>) {
   const found = foundIn(view, picks)
   const { poses } = posesAt(view, answerStart(view))
   return (
-    <div className={card.result} role="status">
+    <div className={`${card.result} ${css.reveal}`} role="status">
       <Board view={view} poses={poses} lift={1} picks={picks} checked label="I cilindri alzati con i premi" />
       <p className={card.title}>
         {done.move === null || picks.length === 0 ? 'Tempo scaduto' : found === view.prizes.length ? 'Tutto giusto!' : 'Ecco dov’erano'}
