@@ -27,7 +27,9 @@
   fill: #4a3a70;
 }
 
+/* Aperto è schiacciato a zero, ma Safari può sentirlo ancora grande quanto la valigia: il tocco deve passare ai pezzi sotto. */
 .lid {
+  pointer-events: none;
   fill: #a86b3c;
   stroke: #5b3a1e;
   stroke-width: 0.06;
@@ -54,6 +56,7 @@
 }
 
 .ghost {
+  pointer-events: none;
   opacity: 0.45;
 }
 

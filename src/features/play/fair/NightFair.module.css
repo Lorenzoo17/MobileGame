@@ -28,6 +28,15 @@
   z-index: 1;
 }
 
+/* Il gioco parte da sotto il cartello e arriva in fondo. */
+.fill {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: calc(var(--u) * 17 + 56px);
+}
+
 /* Il cartello delle istruzioni, appeso al tendone con due cordini. */
 .sign {
   position: absolute;

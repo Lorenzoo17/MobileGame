@@ -35,7 +35,8 @@ import {
   type RoundPlayProps,
   type RoundRevealProps,
 } from '../rounds/RoundFlow.tsx'
-import { blockVerts, boardBox, project, RollerBoard, rolled, settle, standing, type Vec3 } from './RollerBoard.tsx'
+import { project, type Vec3 } from '../iso/Solid.tsx'
+import { blockVerts, boardBox, RollerBoard, rolled, settle, standing } from './RollerBoard.tsx'
 import css from './rollerClient.module.css'
 
 /** Un quarto di giro. */

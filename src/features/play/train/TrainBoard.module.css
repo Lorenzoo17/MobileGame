@@ -1,0 +1,152 @@
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  user-select: none;
+}
+
+.edge {
+  stroke: #1d1445;
+  stroke-width: 0.5;
+  stroke-linejoin: round;
+}
+
+.seam {
+  stroke: #7a4a24;
+  stroke-width: 0.6;
+  stroke-linecap: round;
+}
+
+/* Un'asse già attraversata: cede e sparisce. */
+.falling {
+  animation: fall 480ms cubic-bezier(0.5, 0, 0.9, 0.5) forwards;
+}
+
+@keyframes fall {
+  15% {
+    transform: translateY(1px);
+  }
+  to {
+    transform: translateY(22px);
+    opacity: 0;
+  }
+}
+
+.wheel {
+  fill: #2c1f6b;
+  stroke: #1d1445;
+  stroke-width: 0.5;
+}
+
+.coin {
+  fill: #ffd43b;
+  stroke: #1d1445;
+  stroke-width: 0.6;
+}
+
+.coinEdge {
+  fill: #d9a514;
+  stroke: #1d1445;
+  stroke-width: 0.6;
+}
+
+.coinRing {
+  fill: none;
+  stroke: #d9a514;
+  stroke-width: 0.5;
+}
+
+.coinText {
+  fill: #1d1445;
+  font-weight: 900;
+  text-anchor: middle;
+}
+
+.shade {
+  fill: rgb(29 20 69 / 22%);
+}
+
+.bob {
+  animation: bob 1.5s ease-in-out infinite;
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-1.4px);
+  }
+}
+
+.buttonBase {
+  fill: #4a3d8f;
+  stroke: #1d1445;
+  stroke-width: 0.5;
+}
+
+.buttonSide {
+  fill: #b3262b;
+  stroke: #1d1445;
+  stroke-width: 0.5;
+}
+
+.buttonTop {
+  fill: #ff5a5f;
+  stroke: #1d1445;
+  stroke-width: 0.5;
+}
+
+.red {
+  fill: #ff5a5f;
+  stroke: #1d1445;
+  stroke-width: 0.5;
+}
+
+.green {
+  fill: #4be0b0;
+  stroke: #1d1445;
+  stroke-width: 0.5;
+}
+
+.pole {
+  stroke: #1d1445;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.pennant {
+  fill: #e5484d;
+  stroke: #1d1445;
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+}
+
+.knob {
+  fill: #ffd43b;
+  stroke: #1d1445;
+  stroke-width: 0.5;
+}
+
+.bump {
+  animation: bump 180ms ease-in-out;
+}
+
+@keyframes bump {
+  30% {
+    transform: translateX(-1.2px);
+  }
+  70% {
+    transform: translateX(1.2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bob,
+  .bump {
+    animation: none;
+  }
+
+  .falling {
+    animation: none;
+    opacity: 0;
+  }
+}

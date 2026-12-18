@@ -282,6 +282,73 @@ const Roller = () => (
   </Floating>
 )
 
+/** Il trenino con un vagone, i binari di caselle, la bandiera e un gettone che gira. */
+const TRAIN_TILES = [-1.5, -0.75, 0, 0.75, 1.5]
+function SpinningCoin() {
+  const ref = useRef<Group>(null)
+  useFrame(({ clock }) => {
+    if (ref.current && !reducedMotion) ref.current.rotation.y = clock.elapsedTime * 2
+  })
+  return (
+    <group ref={ref} position={[0.15, 1.75, 0]}>
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.3, 0.3, 0.09, 24]} />
+        <Paint color="#ffd43b" />
+      </mesh>
+    </group>
+  )
+}
+/** Un pezzo del trenino: la cassa e le quattro ruote. */
+const TrainCar = ({ x, h, color }: { x: number; h: number; color: string }) => (
+  <group position={[x, 0, 0]}>
+    <mesh position={[0, 0.2 + h / 2, 0]}>
+      <boxGeometry args={[0.85, h, 0.72]} />
+      <Paint color={color} />
+    </mesh>
+    {[-0.25, 0.25].flatMap((wx) =>
+      [-0.37, 0.37].map((z) => (
+        <mesh key={`${wx}${z}`} position={[wx, 0.16, z]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.16, 0.16, 0.08, 16]} />
+          <Paint color="#2c1f6b" />
+        </mesh>
+      )),
+    )}
+  </group>
+)
+const Train = () => (
+  <Floating>
+    <group rotation={[0.3, 0, 0]} position={[0, -0.7, 0]}>
+      {TRAIN_TILES.map((x, i) => (
+        <mesh key={x} position={[x, -0.12, 0]}>
+          <boxGeometry args={[0.7, 0.24, 1]} />
+          <Paint color={i === 4 ? '#ffd43b' : i % 2 ? '#f3e4c4' : '#fbf1dc'} />
+        </mesh>
+      ))}
+      <TrainCar x={-1.1} h={0.45} color="#74ccff" />
+      <TrainCar x={-0.1} h={0.85} color="#ff8270" />
+      <mesh position={[0.12, 1.2, 0]}>
+        <cylinderGeometry args={[0.13, 0.1, 0.34, 12]} />
+        <Paint color="#4a3d8f" />
+      </mesh>
+      {[-0.22, 0.02].map((x) => (
+        <mesh key={x} position={[x, 0.72, 0.37]}>
+          <sphereGeometry args={[0.065, 12, 8]} />
+          <Paint color="#1d1445" />
+        </mesh>
+      ))}
+      <mesh position={[1.5, 0.75, -0.3]}>
+        <cylinderGeometry args={[0.04, 0.04, 1.5, 8]} />
+        <Paint color="#1d1445" />
+      </mesh>
+      <mesh position={[1.26, 1.25, -0.3]} rotation={[0, 0, Math.PI / 2]} scale={[1, 1, 0.15]}>
+        <coneGeometry args={[0.26, 0.5, 4]} />
+        <Paint color="#e5484d" />
+      </mesh>
+      <SpinningCoin />
+    </group>
+  </Floating>
+)
+
 const SCENES: Record<GameId, () => ReactNode> = {
   traghetto: Ferry,
   fetta: Cake,
@@ -290,6 +357,7 @@ const SCENES: Record<GameId, () => ReactNode> = {
   cilindri: Cups,
   valigia: Suitcase,
   rullo: Roller,
+  trenino: Train,
 }
 
 /** Un gioco senza scena sua (uno nuovo, che l'app non conosce ancora) usa quella del Traghetto. */

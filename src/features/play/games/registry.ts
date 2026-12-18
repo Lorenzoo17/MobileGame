@@ -6,6 +6,7 @@ import { cupsClient } from '../cups/cupsClient.tsx'
 import { suitcaseClient } from '../suitcase/suitcaseClient.tsx'
 import { rollerClient } from '../roller/rollerClient.tsx'
 import { sliceClient } from '../slice/sliceClient.tsx'
+import { trainClient } from '../train/trainClient.tsx'
 import type { ClientGame } from './types.ts'
 
 // Ogni gioco ha dati e mosse di forma diversa: le pagine li passano al modulo senza guardarci dentro.
@@ -20,6 +21,7 @@ const CLIENT_GAMES: Partial<Record<GameId, AnyClientGame>> = {
   cilindri: cupsClient,
   valigia: suitcaseClient,
   rullo: rollerClient,
+  trenino: trainClient,
 }
 
 /** Il punteggio a parole; chi ha abbandonato una partita a tempo ha perso la sfida. */

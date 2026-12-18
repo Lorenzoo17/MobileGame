@@ -1,6 +1,6 @@
 /** Catalogo dei giochi: quello che l'app mostra. Le regole che il server applica stanno in server/games. */
 
-export const GAME_IDS = ['traghetto', 'fetta', 'luci', 'torre', 'cilindri', 'valigia', 'rullo'] as const
+export const GAME_IDS = ['traghetto', 'fetta', 'luci', 'torre', 'cilindri', 'valigia', 'rullo', 'trenino'] as const
 export type GameId = (typeof GAME_IDS)[number]
 
 export type GameInfo = {
@@ -116,6 +116,18 @@ export const GAMES: Record<GameId, GameInfo> = {
       'In piedi colora una casella, disteso due. Il colore resta.',
       'Colorata tutta la pedana, arriva la prossima, con forme a L e buchi. Se cadi nel vuoto ricominci la pedana.',
       'In 60 secondi vince chi finisce più pedane; a parità, più caselle colorate, poi meno mosse. Se esci a metà, la sfida è persa.',
+    ],
+  },
+  trenino: {
+    id: 'trenino',
+    name: 'Trenino a gettoni',
+    tagline: 'Poche mosse per arrivare alla bandiera. Scegli bene la strada.',
+    duration: 'finché non resti a secco',
+    rules: [
+      'Scorri o usa le frecce: ogni casella costa una mossa. Guarda la mappa prima di partire, non si torna indietro.',
+      'Un gettone dà 3 mosse ma aggancia un vagone, e il trenino non può passare su sé stesso.',
+      'Senza fine: mappe sempre più complesse, con casse, assi che cadono dopo il passaggio e cancelli da aprire con il pulsante rosso. Se finisci le mosse o il tempo, la partita è finita.',
+      'Ogni bandiera vale 10 punti, più 1 per ogni mossa avanzata; a parità, chi ha fatto prima. Se esci a metà, la sfida è persa.',
     ],
   },
 }

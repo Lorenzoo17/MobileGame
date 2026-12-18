@@ -24,6 +24,8 @@ type Props = {
    * e comincia il terreno, così si vedono fra il gioco e il banco. Se manca, il terreno comincia dietro il gioco.
    */
   floor?: number
+  /** Il gioco occupa tutto lo spazio sotto il cartello (le mappe), invece di essere alto quanto serve a lui. */
+  fill?: boolean
 }
 
 /** Quanto è grande lo spazio, in unità del disegno (100 di larghezza). */
@@ -295,7 +297,7 @@ function Sky({ height, horizon, reach, floor }: { height: number; horizon: numbe
 }
 
 /** La fiera di sera a tutto schermo, con il cartello delle istruzioni e il gioco in basso. */
-export function NightFair({ children, sign, groundInset = 4, reach = 0, floor }: Props) {
+export function NightFair({ children, sign, groundInset = 4, reach = 0, floor, fill = false }: Props) {
   const { ref, ground, height, foot, pad, unit } = useUnits()
   const horizon = -(foot - groundInset)
   return (
@@ -304,7 +306,7 @@ export function NightFair({ children, sign, groundInset = 4, reach = 0, floor }:
       <div className={styles.sign} aria-live="polite">
         {sign}
       </div>
-      <div ref={ground} className={styles.ground}>
+      <div ref={ground} className={fill ? `${styles.ground} ${styles.fill}` : styles.ground}>
         {children}
       </div>
     </div>

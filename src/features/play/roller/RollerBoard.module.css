@@ -7,10 +7,6 @@
   user-select: none;
 }
 
-.face {
-  pointer-events: none;
-}
-
 /* Una casella appena colorata si abbassa e torna su, come schiacciata dal blocco. */
 .fresh {
   animation: press 260ms ease-out;
