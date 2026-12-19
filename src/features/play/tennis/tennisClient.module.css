@@ -55,7 +55,7 @@ main:has(.play) {
 
 .court {
   position: absolute;
-  inset: 0 2px clamp(16px, 12%, 96px);
+  inset: 0 0 clamp(6px, 5%, 40px);
 }
 
 /* Il dito può passare ovunque: nessun pezzo del disegno deve prendersi il tocco. */
@@ -68,7 +68,7 @@ main:has(.play) {
 }
 
 .small {
-  height: 220px;
+  height: 280px;
 }
 
 .guide {
@@ -97,7 +97,7 @@ main:has(.play) {
 }
 
 .side .small {
-  height: 150px;
+  height: 210px;
 }
 
 .side figcaption {

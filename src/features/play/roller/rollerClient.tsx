@@ -1,22 +1,24 @@
 import { Pointer } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChallengeEntryDto } from '../../../../shared/api.ts'
 import {
   advance,
   allCells,
+  boardsDone,
   cellKey,
   cellsOf,
+  cleared,
   firstState,
   generateRollerData,
   repeats,
   replay,
-  ROLLER_LIMIT_MS,
+  runsOf,
+  solveBoard,
   type Board,
   type Dir,
   type RollerData,
   type RollerMove,
   type RollerState,
-  type Step,
 } from '../../../../shared/roller.ts'
 import { Button } from '../../../components/Button.tsx'
 import { FormError } from '../../../components/FormError.tsx'
@@ -44,44 +46,34 @@ import css from './rollerClient.module.css'
 const ROLL_MS = 170
 /** La caduta nel vuoto, dopo il giro. */
 const FALL_MS = 550
-/** Pedana finita: la si guarda tutta colorata prima che arrivi la prossima. */
+/** Pedana finita: la si guarda tutta colorata un attimo. */
 const CLEAR_MS = 1_000
-/** Finite tutte le pedane si resta a guardare l'ultima. */
-const END_PAUSE_MS = 1_500
 
 const ease = (t: number) => 1 - (1 - t) ** 2
 const boardsText = (n: number) => `${n} ${n === 1 ? 'pedana' : 'pedane'}`
 const movesText = (n: number) => `${n} ${n === 1 ? 'mossa' : 'mosse'}`
-const allOf = (board: Board) => new Set(allCells(board).map(([x, y]) => cellKey(x, y)))
+const againText = (n: number) => `${n} ${n === 1 ? 'ripasso' : 'ripassi'}`
+const cellsText = (board: Board, state: RollerState) => `${state.colored.size}/${allCells(board).length} caselle`
 const DIRS: Dir[] = ['N', 'E', 'S', 'W']
 /** Le frecce accanto al blocco, solo dalla parte dove non cade nel vuoto. */
-function waysFrom(data: RollerData, state: RollerState) {
+function waysFrom(board: Board, state: RollerState) {
   const cells = cellsOf(state.block)
   const [xs, ys] = [cells.map(([x]) => x), cells.map(([, y]) => y)]
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs) + 1, Math.min(...ys), Math.max(...ys) + 1]
   const [mx, my] = [(x0 + x1) / 2, (y0 + y1) / 2]
   const spots = { N: [mx, y0 - 0.5], E: [x1 + 0.5, my], S: [mx, y1 + 0.5], W: [x0 - 0.5, my] } as const
-  return DIRS.filter((dir) => advance(data, state, dir).step !== 'fall').map((dir) => ({ dir, x: spots[dir][0], y: spots[dir][1] }))
+  return DIRS.filter((dir) => !advance(board, state, dir).fell).map((dir) => ({ dir, x: spots[dir][0], y: spots[dir][1] }))
 }
 
-/** Come si mostra una partita a un certo punto: la pedana, le caselle colorate e il blocco fermo. */
-function frameOf(data: RollerData, state: RollerState) {
-  const done = state.board >= data.boards.length
-  const board = data.boards[Math.min(state.board, data.boards.length - 1)]!
-  return { board, colored: done ? allOf(board) : state.colored, verts: blockVerts(state.block), done }
-}
-
-type Anim = { dir: Dir; from: Vec3[]; start: number; step: Step; next: RollerState }
-type Cleared = { board: number; at: number; last: boolean }
+type Anim = { dir: Dir; from: Vec3[]; start: number; next: RollerState }
 
 /** Si trascina o si tocca da che parte rotolare; un giro alla volta, con una mossa in coda. */
-function Play({ current, pending, error, color, onMove }: RoundPlayProps<RollerData, string>) {
-  const data = current.view
+function Play({ current, round, pending, error, color, onMove }: RoundPlayProps<Board, string>) {
+  const board = current.view
   const me = useCurrentUser()
-  const [state, setState] = useState(() => firstState(data))
-  const [verts, setVerts] = useState(() => standing(...data.boards[0]!.start))
+  const [state, setState] = useState(() => firstState(board))
+  const [verts, setVerts] = useState(() => standing(...board.start))
   const [anim, setAnim] = useState<Anim | null>(null)
-  const [cleared, setCleared] = useState<Cleared | null>(null)
   const [fresh, setFresh] = useState<Set<string>>()
   const [now, setNow] = useState(() => Date.now())
   const moves = useRef('')
@@ -90,56 +82,42 @@ function Play({ current, pending, error, color, onMove }: RoundPlayProps<RollerD
   const sender = useRoundSender<string>(onMove, current.endsAt, error)
 
   useEffect(() => {
-    if (!anim && !cleared) return
+    if (!anim) return
     let frame = requestAnimationFrame(function tick() {
       setNow(Date.now())
       frame = requestAnimationFrame(tick)
     })
     return () => cancelAnimationFrame(frame)
-  }, [anim, cleared])
+  }, [anim])
 
-  // Le fasi dell'animazione finiscono qui, guardando l'ora dell'ultimo fotogramma.
+  // Il giro finisce qui, guardando l'ora dell'ultimo fotogramma.
   useEffect(() => {
-    if (anim) {
-      const t = now - anim.start
-      if (anim.step === 'fall' ? t < ROLL_MS + FALL_MS : t < ROLL_MS) return
-      if (anim.step === 'fall') {
-        const board = data.boards[anim.next.board]!
-        setVerts(standing(...board.start))
-        queued.current = null
-      } else {
-        const landed = settle(rolled(anim.from, anim.dir, 1))
-        setVerts(landed)
-        setFresh(new Set(cellsOf(blockAt(landed)).map(([x, y]) => cellKey(x, y))))
-        if (anim.step === 'board') {
-          const last = anim.next.board >= data.boards.length
-          setCleared({ board: state.board, at: now, last })
-          queued.current = null
-          if (last) sender.sendAfter(moves.current, END_PAUSE_MS)
-        }
-      }
-      setState(anim.next)
-      setAnim(null)
-    } else if (cleared && !cleared.last && now - cleared.at >= CLEAR_MS) {
-      setVerts(standing(...data.boards[state.board]!.start))
-      setFresh(undefined)
-      setCleared(null)
+    if (!anim || now - anim.start < ROLL_MS + (anim.next.fell ? FALL_MS : 0)) return
+    if (anim.next.fell) {
+      setVerts(standing(...board.start))
+      queued.current = null
+    } else {
+      const landed = settle(rolled(anim.from, anim.dir, 1))
+      setVerts(landed)
+      setFresh(new Set(cellsOf(blockAt(landed)).map(([x, y]) => cellKey(x, y))))
     }
-  }, [now]) // eslint-disable-line react-hooks/exhaustive-deps
+    setState(anim.next)
+    setAnim(null)
+  }, [anim, now, board])
 
-  const timeUp = now >= current.endsAt
-  const canMove = !pending && !cleared && !sender.sent.current && state.board < data.boards.length
+  const canMove = !pending && !sender.sent.current && !state.done
 
   const start = (dir: Dir) => {
     if (!canMove || Date.now() >= current.endsAt) return
     if (anim) {
-      if (anim.step === 'roll') queued.current = dir
+      if (!anim.next.fell && !anim.next.done) queued.current = dir
       return
     }
-    const { state: next, step } = advance(data, state, dir)
+    const next = advance(board, state, dir)
     moves.current += dir
     sender.latest.current = moves.current
-    setAnim({ dir, from: verts, start: Date.now(), step, next })
+    if (next.done) sender.sendAfter(moves.current, ROLL_MS + CLEAR_MS)
+    setAnim({ dir, from: verts, start: Date.now(), next })
     setNow(Date.now())
   }
   const startRef = useRef(start)
@@ -157,68 +135,43 @@ function Play({ current, pending, error, color, onMove }: RoundPlayProps<RollerD
     // Il centro del blocco.
     from: () => verts.reduce<Vec3>((c, v) => [c[0] + v[0] / 8, c[1] + v[1] / 8, c[2] + v[2] / 8], [0, 0, 0]),
     go: (dirs) => {
-      if (!canMove) return
       const at = anim ? anim.next : state
-      start(
-        dirs.length > 1 && at.board < data.boards.length
-          ? (dirs.find((dir) => advance(data, at, dir).step !== 'fall') ?? dirs[0]!)
-          : dirs[0]!,
-      )
+      start(dirs.find((dir) => !advance(board, at, dir).fell) ?? dirs[0]!)
     },
   })
 
   // Cosa si vede adesso.
-  const shownBoard = cleared ? cleared.board : Math.min(state.board, data.boards.length - 1)
-  const board = data.boards[shownBoard]!
-  const colored = cleared ? allOf(board) : state.colored
   const t = anim ? now - anim.start : 0
+  const falling = !!anim?.next.fell
   const shownVerts = anim ? rolled(anim.from, anim.dir, ease(Math.min(1, t / ROLL_MS))) : verts
-  const drop = anim?.step === 'fall' ? Math.max(0, Math.min(1, (t - ROLL_MS) / FALL_MS)) : 0
-  const total = allCells(board).length
-  const first = moves.current === ''
-  const hint = cleared ? null : anim?.step === 'fall' || (state.fell && !anim) ? (
-    'Nel vuoto! Si ricomincia'
-  ) : timeUp ? (
-    'Tempo scaduto'
-  ) : first ? (
-    <SteerHint />
-  ) : null
+  const drop = falling ? Math.max(0, Math.min(1, (t - ROLL_MS) / FALL_MS)) : 0
+  const first = round === 0 && moves.current === ''
 
   return (
     <div className={css.play}>
       <RoundClock endsAt={current.endsAt} limitMs={current.limitMs} />
       <div className={css.status}>
-        <span className={css.boards} aria-label={`Pedana ${shownBoard + 1} di ${data.boards.length}`}>
-          {data.boards.map((_, i) => (
-            <i
-              key={i}
-              className={i < state.board ? css.doneBoard : i === shownBoard ? css.nowBoard : undefined}
-              style={{ borderColor: color }}
-            />
-          ))}
-        </span>
-        <span>
-          {cleared ? total : colored.size}/{total} caselle · {movesText(moves.current.length)}
-        </span>
+        <span>{cellsText(board, state)}</span>
+        <span>{movesText(moves.current.length)}</span>
       </div>
       <div className={css.stage} {...steer}>
-        <div key={shownBoard} className={css.enter}>
+        <div className={css.enter}>
           <RollerBoard
             svgRef={svg}
             board={board}
-            colored={colored}
+            colored={state.colored}
             paint={color}
             fresh={fresh}
             block={{ verts: shownVerts, drop, behind: drop > 0 && (anim!.dir === 'N' || anim!.dir === 'W'), color, shape: me.avatar.shape }}
-            label={`Pedana ${shownBoard + 1}: ${colored.size} caselle colorate su ${total}`}
+            label={`La pedana: ${cellsText(board, state)} colorate`}
           >
-            {canMove && !anim && !timeUp && <Arrows key={`mossa${moves.current.length}`} at={waysFrom(data, state)} late={!first} />}
+            {canMove && !anim && <Arrows key={`mossa${moves.current.length}`} at={waysFrom(board, state)} late={!first} />}
           </RollerBoard>
         </div>
-        {cleared && <p className={css.banner}>{cleared.last ? 'Tutte fatte!' : `Pedana ${cleared.board + 1} finita!`}</p>}
+        {state.done && <p className={css.banner}>Pedana finita!</p>}
       </div>
       <p className={`${card.hint} ${css.hint}`} aria-live="polite">
-        {hint}
+        {falling || (state.fell && !anim) ? 'Nel vuoto! Si ricomincia' : first ? <SteerHint /> : null}
       </p>
       <FormError message={error} />
     </div>
@@ -234,64 +187,47 @@ function blockAt(verts: Vec3[]) {
   return { x, y, lie } as const
 }
 
-/** Com'è andata, a parole: pedane finite, poi caselle e mosse. */
-function summary(data: RollerData, moves: string) {
-  const state = replay(data, moves)
-  const board = data.boards[state.board]
-  const cells = board && moves.length > 0 ? `${state.colored.size}/${allCells(board).length}` : null
-  return { state, cells }
-}
-
-function Reveal({ done, color }: RoundRevealProps<RollerData, string>) {
-  const data = done.view
-  const moves = done.move ?? ''
+function Reveal({ done, color }: RoundRevealProps<Board, string>) {
+  const { view: board } = done
   const me = useCurrentUser()
-  const { state, cells } = summary(data, moves)
-  const frame = frameOf(data, state)
+  const state = replay(board, done.move ?? '')
   return (
-    <div className={card.result} role="status">
+    <div className={`${card.result} ${css.reveal}`} role="status">
       <div className={css.small}>
         <RollerBoard
-          board={frame.board}
-          colored={frame.colored}
+          board={board}
+          colored={state.colored}
           paint={color}
-          block={frame.done ? undefined : { verts: frame.verts, color, shape: me.avatar.shape }}
+          block={{ verts: blockVerts(state.block), color, shape: me.avatar.shape }}
           label="Dove sei arrivato"
         />
       </div>
-      <p className={card.title}>{state.board === data.boards.length ? 'Tutte le pedane colorate!' : `${boardsText(state.board)} finite`}</p>
+      <p className={card.title}>{state.done ? 'Pedana finita!' : 'Tempo scaduto'}</p>
       <p>
-        <span className={card.big}>{cells ? `${cells} caselle` : movesText(moves.length)}</span>{' '}
-        {cells && (
-          <span className={card.soft}>
-            sulla pedana {state.board + 1}, con {movesText(moves.length)}
-          </span>
-        )}
+        <span className={card.big}>{cellsText(board, state)}</span> <span className={card.soft}>con {movesText(state.moves)}</span>
       </p>
     </div>
   )
 }
 
-const rollerRounds: RoundGame<RollerData, string> = {
-  stepLabel: () => 'Pedane',
-  stepDetail: ({ view, move }) => `${replay(view, move ?? '').board} finite`,
+const rollerRounds: RoundGame<Board, string> = {
+  stepLabel: (i) => `Livello ${i + 1}`,
+  stepDetail: ({ view, move }) => cellsText(view, replay(view, move ?? '')),
   Play,
   Reveal,
-  nextLabel: 'Avanti',
+  nextLabel: 'Prossima pedana',
+  over: ({ view, move }) => !cleared(view, move),
 }
 
 const Timed = makeTimed(rollerRounds)
 
-const Practice = makePractice<RollerData, RollerData, string>(rollerRounds, {
+const Practice = makePractice<RollerData, Board, string>(rollerRounds, {
   generate: () => generateRollerData(),
-  view: (data) => data,
-  limitsMs: () => [ROLLER_LIMIT_MS],
-  // Fuori dalla sala prove bastano le prime due pedane, per capire come rotola.
-  firstLevel: (data) => ({ boards: data.boards.slice(0, 2) }),
-  outcome: ([done]) => {
-    if (!done) return 'Riprova'
-    const finished = replay(done.view, done.move ?? '').board
-    return finished === done.view.boards.length ? `Tutte e ${finished} le pedane!` : `${boardsText(finished)} su ${done.view.boards.length}`
+  view: (data, round) => data.boards[round]!,
+  limitsMs: (data) => data.limits,
+  outcome: (done) => {
+    const finished = done.filter((d) => cleared(d.view, d.move)).length
+    return `${boardsText(finished)} ${finished === 1 ? 'finita' : 'finite'}`
   },
   retryLabel: 'Riprova con altre pedane',
 })
@@ -314,7 +250,7 @@ function Guide() {
               block={{ verts: standing(0, 0), color: GUIDE_COLOR, shape }}
               label="Trascina o tocca una freccia per farlo rotolare"
             >
-              <Arrows at={waysFrom({ boards: [GUIDE_SQUARE] }, firstState({ boards: [GUIDE_SQUARE] }))} />
+              <Arrows at={waysFrom(GUIDE_SQUARE, firstState(GUIDE_SQUARE))} />
             </RollerBoard>
             <Pointer className={css.finger} size={22} strokeWidth={2.4} aria-hidden="true" />
           </div>
@@ -345,74 +281,98 @@ function Guide() {
   )
 }
 
-type Entry = ChallengeEntryDto<RollerMove>
+/** Anche le sfide di quando le pedane erano sei, con le mosse tutte di fila. */
+type SavedMove = RollerMove | { moves: string }
+type Entry = ChallengeEntryDto<SavedMove>
 
-/** Dove le due strade si dividono la prima volta. */
-function firstFork(a: string, b: string) {
-  for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return i
-  return a === b ? null : Math.min(a.length, b.length)
-}
-
-/** Le due partite affiancate, una mossa alla volta: al primo bivio si vede chi ripassa meno. */
-function Comparison({ results }: { results: VisibleResults<RollerData, RollerMove> }) {
+/** Un livello alla volta: le strade affiancate, una mossa alla volta, e una buona strada se la si vuole vedere. */
+function Comparison({ results }: { results: VisibleResults<RollerData, SavedMove> }) {
   const { entries, data } = results
   const rivals = useRivals(entries)
   const { shown, colorOf, nameOf } = rivals
-  const paths = shown.map((entry) => entry.move!.moves)
-  const longest = Math.max(0, ...paths.map((p) => p.length))
-  const fork = paths.length === 2 ? firstFork(paths[0]!, paths[1]!) : null
-  const [step, setStep] = useState(() => fork ?? longest)
+  const runs = (entry: Entry) => runsOf(data, entry.move!)
+  /** Fino a quale livello è arrivato un giocatore: quello dove si è fermato (o l'ultimo, se li ha fatti tutti). */
+  const reached = (entry: Entry) => Math.min(data.boards.length, boardsDone(data, runs(entry)) + 1)
+  const levels = Math.max(1, ...shown.map(reached))
+  // Si apre sull’ultimo livello giocato da tutti e due: lì c’è qualcosa da confrontare.
+  const [chosen, setChosen] = useState(() => Math.min(levels, ...shown.map(reached)) - 1)
+  const level = Math.min(chosen, levels - 1)
+  const [withBest, setWithBest] = useState(false)
+  const board = data.boards[level]!
+  const best = useMemo(() => (withBest ? solveBoard(board) : null), [withBest, board])
+  const paths = [
+    ...shown
+      .filter((entry) => reached(entry) > level)
+      .map((entry) => ({
+        id: entry.player.id,
+        name: nameOf(entry),
+        color: colorOf(entry),
+        shape: entry.player.avatar.shape,
+        path: runs(entry).runs[level] ?? '',
+      })),
+    ...(best === null ? [] : [{ id: 'best', name: 'Una buona strada', color: '#b9a5ff', shape: undefined, path: best }]),
+  ]
+  const longest = Math.max(0, ...paths.map((p) => p.path.length))
+  // null: si guarda la fine, anche quando si cambia livello.
+  const [chosenStep, setStep] = useState<number | null>(null)
+  const step = Math.min(longest, chosenStep ?? longest)
   const [playing, setPlaying] = useState(false)
 
   useEffect(() => {
     if (!playing) return
-    const timer = setInterval(() => {
-      setStep((s) => {
-        if (s >= longest) {
-          setPlaying(false)
-          return s
-        }
-        return s + 1
-      })
-    }, 320)
+    const timer = setInterval(() => setStep((n) => (n ?? 0) + 1), 320)
     return () => clearInterval(timer)
-  }, [playing, longest])
+  }, [playing])
+  useEffect(() => {
+    if (playing && step >= longest) setPlaying(false)
+  }, [playing, step, longest])
 
   return (
     <>
-      <section className={card.section} aria-label="Le due strade affiancate">
-        <h3>Le strade affiancate</h3>
+      <section className={card.section} aria-label="Le strade affiancate">
+        <h3>Le strade, livello per livello</h3>
+        <div className={css.levels}>
+          {Array.from({ length: levels }, (_, i) => (
+            <button
+              key={i}
+              type="button"
+              aria-label={`Livello ${i + 1}`}
+              aria-pressed={i === level}
+              onClick={() => {
+                setChosen(i)
+                setStep(null)
+                setPlaying(false)
+              }}
+            >
+              {i + 1}
+            </button>
+          ))}
+        </div>
         <div className={css.side}>
-          {shown.map((entry) => {
-            const moves = entry.move!.moves
-            const state = replay(data, moves, step)
-            const frame = frameOf(data, state)
-            const paint = colorOf(entry)
+          {paths.map(({ id, name, color, shape, path }) => {
+            const state = replay(board, path, step)
             return (
-              <figure key={entry.player.id}>
+              <figure key={id}>
                 <div className={css.small}>
                   <RollerBoard
-                    board={frame.board}
-                    colored={frame.colored}
-                    paint={paint}
-                    viewBox={boardBox(frame.board, 4)}
-                    block={frame.done ? undefined : { verts: frame.verts, color: paint, shape: entry.player.avatar.shape }}
-                    label={`La strada di ${nameOf(entry)} dopo ${movesText(Math.min(step, moves.length))}`}
+                    board={board}
+                    colored={state.colored}
+                    paint={color}
+                    viewBox={boardBox(board, 4)}
+                    block={{ verts: blockVerts(state.block), color, shape }}
+                    label={`La strada di ${name} dopo ${movesText(state.moves)}`}
                   />
                 </div>
                 <figcaption>
-                  <Who color={paint} name={nameOf(entry)} />
+                  <Who color={color} name={name} />
                   <span>
-                    {frame.done ? 'tutte finite' : `pedana ${state.board + 1}`} · {repeats(data, moves, step)} ripassi
+                    {state.done ? `finita in ${movesText(state.moves)}` : cellsText(board, state)} · {againText(repeats(board, path, step))}
                   </span>
                 </figcaption>
               </figure>
             )
           })}
         </div>
-        <p className={css.step}>
-          {step === fork ? <strong>Primo bivio: qui le strade si dividono</strong> : `Mossa ${step} di ${longest}`}
-        </p>
         <input
           type="range"
           className={css.range}
@@ -435,40 +395,27 @@ function Comparison({ results }: { results: VisibleResults<RollerData, RollerMov
           >
             {playing ? 'Ferma' : 'Una mossa alla volta'}
           </Button>
-          {fork !== null && (
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setPlaying(false)
-                setStep(fork)
-              }}
-            >
-              Al primo bivio
-            </Button>
-          )}
+          <Button variant="secondary" onClick={() => setWithBest(!withBest)}>
+            {withBest ? 'Nascondi la strada' : 'Una buona strada'}
+          </Button>
         </div>
       </section>
       <EntryList
         entries={entries}
         rivals={rivals}
         score={(entry: Entry) => ({ value: String(entry.score), unit: entry.score === 1 ? 'pedana' : 'pedane' })}
-        detail={(entry: Entry) => {
-          const moves = entry.move?.moves ?? ''
-          const { cells } = summary(data, moves)
-          return cells ? `${cells} caselle · ${movesText(moves.length)}` : movesText(moves.length)
-        }}
+        detail={(entry: Entry) => `fino al livello ${reached(entry)}`}
       />
     </>
   )
 }
 
-export const rollerClient: ClientGame<RollerData, RollerMove, RollerData, string> = {
+export const rollerClient: ClientGame<RollerData, SavedMove, Board, string> = {
   Timed,
   Practice,
   Guide,
   Comparison,
-  describeScore: (score) => `${boardsText(score)} finite`,
-  bestNote: (best) => `Le pedane erano ${best}.`,
-  moveName: { one: 'mossa', many: 'mosse' },
-  tiebreakNote: 'A parità di pedane conta quante caselle hai colorato su quella in corso, poi chi ha fatto meno mosse.',
+  describeScore: boardsText,
+  moveName: { one: 'pedana', many: 'pedane' },
+  tiebreakNote: 'A parità di pedane conta quante caselle hai colorato sull’ultima, poi chi ha fatto meno mosse.',
 }

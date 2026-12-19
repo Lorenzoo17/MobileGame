@@ -14,7 +14,6 @@
 }
 
 .slab,
-.side,
 .front {
   stroke: #1d1445;
   stroke-width: 0.7;
@@ -23,10 +22,6 @@
 
 .slab {
   fill: #fbf1dc;
-}
-
-.side {
-  fill: #cbb083;
 }
 
 .front {

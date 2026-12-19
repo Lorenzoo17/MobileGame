@@ -1,12 +1,12 @@
 import { GAMES } from '../../shared/games.ts'
 import {
   acceptableMoves,
+  cleared,
   countRoller,
   generateRollerData,
   rollerAccuracy,
-  ROLLER_LIMIT_MS,
   rollerMoveSchema,
-  rollerMovesSchema,
+  rollerRunSchema,
   sampleRollerMoves,
   type RollerData,
   type RollerMove,
@@ -14,27 +14,28 @@ import {
 import type { GameModule } from './types.ts'
 
 /**
- * Rullo di colore: un turno solo da 60 secondi. Il punteggio sono le pedane finite; lo spareggio mette insieme
- * le caselle colorate sulla pedana in corso e le mosse (meno è meglio). La partita si rifà qui dalla lista delle mosse.
+ * Rullo di colore, senza fine: ogni turno è una pedana con il suo tempo, e il telefono la riceve solo quando comincia.
+ * Il punteggio sono le pedane finite; lo spareggio mette insieme le caselle colorate su quella non finita e le mosse
+ * (meno è meglio). Le mosse si rifanno qui; se la pedana non è tutta colorata la partita è finita.
  */
 export const rollerGame: GameModule<RollerData, RollerMove> = {
   id: 'rullo',
   info: GAMES.rullo,
-  rulesVersion: 1,
+  rulesVersion: 2,
   generate: () => generateRollerData(),
   moveSchema: rollerMoveSchema,
   evaluate: countRoller,
-  best: (data) => data.boards.length,
-  accuracy: (data, { score, tiebreak }) => rollerAccuracy(data, score, tiebreak),
+  accuracy: (_data, { score }) => rollerAccuracy(score),
   invalidMoveMessage: 'Queste mosse non tornano.',
   sampleMoves: sampleRollerMoves,
   rounds: {
-    limitsMs: () => [ROLLER_LIMIT_MS],
-    view: (data) => data,
+    limitsMs: (data) => data.limits,
+    view: (data, round) => data.boards[round],
     // Allo zero valgono le mosse fatte fino a lì.
-    roundSchema: rollerMovesSchema.nullable(),
-    acceptRound: (_data, _round, moves: string, elapsedMs) => acceptableMoves(moves, elapsedMs),
-    assemble: ([moves]: (string | null)[]) => ({ moves: moves ?? '' }),
-    split: ({ moves }) => [moves],
+    roundSchema: rollerRunSchema.nullable(),
+    acceptRound: (_data, _round, run: string, elapsedMs) => acceptableMoves(run, elapsedMs),
+    assemble: (runs: (string | null)[]) => ({ runs: runs.map((run) => run ?? '') }),
+    split: ({ runs }) => runs,
+    over: (data, round, run: string | null) => !cleared(data.boards[round]!, run),
   },
 }

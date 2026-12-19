@@ -16,24 +16,20 @@ import { Solid, type Camera, type Vec3 } from '../iso/Solid.tsx'
 import css from './TennisCourt.module.css'
 
 /*
- * Il campo da tennis della fiera, visto di sbieco e dall'alto come il Rullo e il Trenino, ma un po' più girato verso
- * chi gioca: su un telefono in verticale il campo va in su, e il proprio giocatore resta in basso, vicino al pollice.
+ * Il campo da tennis della fiera, con gli stessi blocchi del Rullo e del Trenino ma visto dritto, dal fondo e dall'alto:
+ * segue il telefono in verticale, così riempie lo schermo, e il proprio giocatore resta in basso, vicino al pollice.
  */
 
 const UNIT = 10
-const [COS, SIN] = [Math.cos(0.36), Math.sin(0.36)]
 /** Quanto si guarda dall'alto: 1 sarebbe a picco. */
-const TILT = 0.76
+const TILT = 0.82
 const RISE = Math.sqrt(1 - TILT ** 2)
 export const COURT: Camera = {
-  project: ([x, y, z]) => [(x * COS - y * SIN) * UNIT, ((x * SIN + y * COS) * TILT - z * RISE) * UNIT],
-  view: [SIN * RISE, COS * RISE, TILT],
+  project: ([x, y, z]) => [x * UNIT, (y * TILT - z * RISE) * UNIT],
+  view: [0, RISE, TILT],
 }
 /** Uno spostamento sullo schermo (in unità del disegno) in passi sul campo. */
-export function onGround(dx: number, dy: number): Spot {
-  const [a, b] = [dx / UNIT, dy / (UNIT * TILT)]
-  return [a * COS + b * SIN, b * COS - a * SIN]
-}
+export const onGround = (dx: number, dy: number): Spot => [dx / UNIT, dy / (UNIT * TILT)]
 
 const at = COURT.project
 const points = (ps: Vec3[]) => ps.map((p) => at(p).join(',')).join(' ')
@@ -46,17 +42,10 @@ const flat = (x0: number, y0: number, x1: number, y1: number, z = 0) =>
   ])
 
 /** La pedana intorno al campo. */
-const EDGE = { x: HALF_WIDTH + 0.9, y: HALF_LENGTH + 1.2 }
+const EDGE = { x: HALF_WIDTH + 0.85, y: HALF_LENGTH + 1.2 }
 const SLAB = 0.5
-const corners = [
-  at([-EDGE.x, -EDGE.y, 0]),
-  at([EDGE.x, -EDGE.y, 0]),
-  at([EDGE.x, EDGE.y, -SLAB]),
-  at([-EDGE.x, EDGE.y, -SLAB]),
-  at([-EDGE.x, EDGE.y, 0]),
-]
-const [LEFT, RIGHT] = [Math.min(...corners.map((c) => c[0])) - 1, Math.max(...corners.map((c) => c[0])) + 1]
-const [TOP, BOTTOM] = [Math.min(...corners.map((c) => c[1])) - 12, Math.max(...corners.map((c) => c[1])) + 2]
+const [LEFT, TOP] = [at([-EDGE.x, 0, 0])[0] - 1, at([0, -EDGE.y, 0])[1] - 6]
+const [RIGHT, BOTTOM] = [at([EDGE.x, 0, 0])[0] + 1, at([0, EDGE.y, -SLAB])[1] + 1]
 
 const FULL = `${LEFT} ${TOP} ${RIGHT - LEFT} ${BOTTOM - TOP}`
 /** Solo la metà di chi gioca, da vicino: per gli schemini. */
@@ -70,15 +59,6 @@ const Ground = memo(function Ground() {
   const { x, y } = EDGE
   return (
     <>
-      <polygon
-        points={points([
-          [x, -y, 0],
-          [x, y, 0],
-          [x, y, -SLAB],
-          [x, -y, -SLAB],
-        ])}
-        className={css.side}
-      />
       <polygon
         points={points([
           [-x, y, 0],
@@ -104,7 +84,7 @@ const Ground = memo(function Ground() {
       ))}
       <polygon points={flat(-0.06, -3, 0.06, 3)} className={css.line} />
       <polygon points={flat(-HALF_WIDTH, -HALF_LENGTH, HALF_WIDTH, HALF_LENGTH)} className={css.border} />
-      <polygon points={flat(-HALF_WIDTH - 0.3, 0, HALF_WIDTH + 0.5, 0.7)} className={css.shade} />
+      <polygon points={flat(-HALF_WIDTH - 0.3, 0, HALF_WIDTH + 0.5, 0.55)} className={css.shade} />
     </>
   )
 })
@@ -305,7 +285,6 @@ export function TennisCourt({ scene, me, opponent, label, svgRef, hit, near = fa
       </g>
     </g>
   )
-  const depth = (x: number, y: number) => x * SIN + y * COS
   const rival = (
     <Block
       key="rival"
@@ -318,17 +297,16 @@ export function TennisCourt({ scene, me, opponent, label, svgRef, hit, near = fa
   )
   const mine = <Block key="me" {...me} />
   const sorted = (items: { y: number; node: ReactNode }[]) => items.sort((a, b) => a.y - b.y).map((i) => i.node)
-  const ballDepth = depth(ball.x, ball.y)
   return (
     <svg ref={svgRef} viewBox={near ? NEAR : FULL} className={near ? css.near : css.svg} role="img" aria-label={label}>
       <Ground />
       {scene.bounce && <Ring spot={scene.bounce.spot} t={scene.bounce.ms / 320} />}
       {hit && hit.ms < CHEER_MS && <Ring spot={hit.spot} t={hit.ms / CHEER_MS} big />}
       {ball.y < 0 && shadow}
-      {sorted([{ y: depth(...scene.opponent), node: rival }, ...(ball.y < 0 ? [{ y: ballDepth, node: drawn }] : [])])}
+      {sorted([{ y: scene.opponent[1], node: rival }, ...(ball.y < 0 ? [{ y: ball.y, node: drawn }] : [])])}
       <Net />
       {ball.y >= 0 && shadow}
-      {sorted([{ y: depth(...me.spot), node: mine }, ...(ball.y >= 0 ? [{ y: ballDepth, node: drawn }] : [])])}
+      {sorted([{ y: me.spot[1], node: mine }, ...(ball.y >= 0 ? [{ y: ball.y, node: drawn }] : [])])}
     </svg>
   )
 }

@@ -1,21 +1,33 @@
 import { z } from 'zod'
+import { curveAccuracy, ENDLESS_LEVELS, shrink, type AccuracyCurve } from './endless.ts'
 
 /*
- * Rullo di colore: un blocco 1 × 1 × 2 rotola su delle pedane e colora le caselle che tocca.
- * In piedi tocca una casella, disteso due. Colorata tutta una pedana si passa alla successiva;
- * chi cade nel vuoto riparte dall'inizio della pedana, con i colori che restano.
- * La partita è la lista delle mosse: il server la rifà da capo e conta.
+ * Rullo di colore: un blocco 1 × 1 × 2 rotola su una pedana e colora le caselle che tocca.
+ * In piedi tocca una casella, disteso due; chi cade nel vuoto riparte dall'inizio della pedana, con i colori che restano.
+ * Senza fine: ogni livello è una pedana, sempre più grande e con meno tempo per ogni mossa; se il tempo finisce
+ * prima di averla colorata tutta, la partita è finita. Il server rifà le mosse e conta.
  */
 
-export const ROLLER_LIMIT_MS = 60_000
 /** Il giro più veloce che il telefono permette: serve a scartare le partite impossibili. */
 export const MIN_MOVE_MS = 100
+
+/** La precisione: pedane finite → percentuale. Si ritocca qui. */
+export const ROLLER_ACCURACY: AccuracyCurve = [
+  [0, 0],
+  [1, 10],
+  [5, 50],
+  [10, 80],
+  [16, 100],
+]
+export const rollerAccuracy = (score: number) => curveAccuracy(ROLLER_ACCURACY, score)
 
 export type Dir = 'N' | 'S' | 'E' | 'W'
 export type Cell = [x: number, y: number]
 export type Board = { rows: string[]; start: Cell }
-export type RollerData = { boards: Board[] }
-export type RollerMove = { moves: string }
+/** Le pedane, una per livello, e il tempo di ognuna in millisecondi. */
+export type RollerData = { boards: Board[]; limits: number[] }
+/** Le mosse fatte su ogni pedana. */
+export type RollerMove = { runs: string[] }
 /** In piedi su (x, y); disteso lungo x su (x, y) e (x+1, y); disteso lungo y su (x, y) e (x, y+1). */
 export type Block = { x: number; y: number; lie: 'up' | 'x' | 'y' }
 
@@ -77,97 +89,101 @@ export function reachable(board: Board) {
 }
 
 export type RollerState = {
-  /** La pedana su cui si sta giocando (uguale al numero di pedane finite). */
-  board: number
   block: Block
   colored: Set<string>
   moves: number
   falls: number
   /** L'ultima mossa è finita nel vuoto. */
   fell: boolean
+  /** Colorata tutta: la pedana è finita. */
+  done: boolean
 }
 
-export const firstState = (data: RollerData): RollerState => {
-  const first = data.boards[0]!
-  return { board: 0, block: startBlock(first), colored: new Set([key(...first.start)]), moves: 0, falls: 0, fell: false }
+export const firstState = (board: Board): RollerState => ({
+  block: startBlock(board),
+  colored: new Set([key(...board.start)]),
+  moves: 0,
+  falls: 0,
+  fell: false,
+  done: false,
+})
+
+/** Una mossa sola, senza toccare lo stato di prima. Finita la pedana, le mosse non contano più. */
+export function advance(board: Board, before: RollerState, dir: Dir): RollerState {
+  if (before.done) return before
+  const moves = before.moves + 1
+  const block = roll(before.block, dir)
+  if (!fits(board, block)) return { ...before, moves, falls: before.falls + 1, fell: true, block: startBlock(board) }
+  const colored = new Set(before.colored)
+  for (const [x, y] of cellsOf(block)) colored.add(key(x, y))
+  return { ...before, moves, block, colored, fell: false, done: colored.size === allCells(board).length }
 }
 
-/** Com'è finita una mossa: ha rotolato, è caduta nel vuoto o ha finito la pedana. */
-export type Step = 'roll' | 'fall' | 'board'
-
-/** Una mossa sola, senza toccare lo stato di prima. Finite le pedane, le mosse non contano più. */
-export function advance(data: RollerData, before: RollerState, dir: Dir): { state: RollerState; step: Step } {
-  const board = data.boards[before.board]
-  if (!board) return { state: before, step: 'roll' }
-  const state = { ...before, colored: new Set(before.colored), moves: before.moves + 1 }
-  const next = roll(state.block, dir)
-  if (!fits(board, next)) {
-    return { state: { ...state, falls: state.falls + 1, fell: true, block: startBlock(board) }, step: 'fall' }
-  }
-  state.fell = false
-  state.block = next
-  for (const [x, y] of cellsOf(next)) state.colored.add(key(x, y))
-  if (state.colored.size < allCells(board).length) return { state, step: 'roll' }
-  const following = data.boards[before.board + 1]
-  return {
-    state: {
-      ...state,
-      board: before.board + 1,
-      colored: new Set(following ? [key(...following.start)] : []),
-      block: following ? startBlock(following) : next,
-    },
-    step: 'board',
-  }
-}
-
-/** La partita rifatta mossa per mossa, fino a dove si vuole. */
-export function replay(data: RollerData, moves: string, upTo = moves.length): RollerState {
-  let state = firstState(data)
-  for (const dir of moves.slice(0, upTo) as Iterable<Dir>) {
-    if (!data.boards[state.board]) break
-    state = advance(data, state, dir).state
-  }
+/** La pedana rifatta mossa per mossa, fino a dove si vuole. */
+export function replay(board: Board, moves: string, upTo = moves.length): RollerState {
+  let state = firstState(board)
+  for (const dir of moves.slice(0, upTo) as Iterable<Dir>) state = advance(board, state, dir)
   return state
 }
+export const cleared = (board: Board, moves: string | null | undefined) => replay(board, moves ?? '').done
 
 /** Le mosse che non colorano niente di nuovo: si ripassa su caselle già fatte o si cade. */
-export function repeats(data: RollerData, moves: string, upTo = moves.length) {
-  let state = firstState(data)
+export function repeats(board: Board, moves: string, upTo = moves.length) {
+  let state = firstState(board)
   let count = 0
   for (const dir of moves.slice(0, upTo) as Iterable<Dir>) {
-    if (!data.boards[state.board]) break
-    const { state: next, step } = advance(data, state, dir)
-    if (step === 'fall' || (step === 'roll' && next.colored.size === state.colored.size)) count++
+    const next = advance(board, state, dir)
+    if (next.moves > state.moves && next.colored.size === state.colored.size) count++
     state = next
   }
   return count
 }
 
-export const isColored = (state: RollerState, x: number, y: number) => state.colored.has(key(x, y))
 export const cellKey = key
 
-/** Pedane finite; a parità, caselle colorate su quella in corso, poi meno mosse. */
+/** Quante pedane di fila sono state finite. */
+export function boardsDone({ boards }: RollerData, { runs }: RollerMove) {
+  const i = boards.findIndex((board, n) => !cleared(board, runs[n]))
+  return i < 0 ? boards.length : i
+}
+
+/** Pedane finite; a parità, caselle colorate su quella non finita, poi meno mosse. */
 export function countRoller(data: RollerData, move: RollerMove) {
-  const state = replay(data, move.moves)
+  const score = boardsDone(data, move)
+  const last = data.boards[score]
+  const run = move.runs[score] ?? ''
   // Chi non muove nemmeno una volta non ha colorato niente: la casella di partenza non conta.
-  const current = data.boards[state.board] && state.moves > 0 ? state.colored.size : 0
-  return { score: state.board, tiebreak: current * 1000 + Math.max(0, 999 - state.moves) }
+  const cells = last && run ? replay(last, run).colored.size : 0
+  const moves = data.boards.slice(0, score + 1).reduce((sum, board, i) => sum + replay(board, move.runs[i] ?? '').moves, 0)
+  return { score, tiebreak: cells * 10_000 + Math.max(0, 9_999 - moves) }
 }
 
-export function rollerAccuracy(data: RollerData, score: number, tiebreak: number) {
-  const board = data.boards[score]
-  const part = board ? Math.floor(tiebreak / 1000) / allCells(board).length : 0
-  return Math.min(100, Math.floor((100 * (score + part)) / data.boards.length))
+/** Le sfide nate quando le pedane erano sei in 60 secondi hanno le mosse tutte di fila: qui si dividono pedana per pedana. */
+export function runsOf({ boards }: Pick<RollerData, 'boards'>, move: RollerMove | { moves: string }): RollerMove {
+  if ('runs' in move) return move
+  let rest = move.moves
+  return {
+    runs: boards.map((board) => {
+      const { moves } = replay(board, rest)
+      const run = rest.slice(0, moves)
+      rest = rest.slice(moves)
+      return run
+    }),
+  }
 }
 
-export const rollerMovesSchema = z
+export const rollerRunSchema = z
   .string()
   .regex(/^[NSEW]*$/)
   .max(600)
-export const rollerMoveSchema = z.strictObject({ moves: rollerMovesSchema })
+export const rollerMoveSchema = z.strictObject({ runs: z.array(rollerRunSchema).max(ENDLESS_LEVELS) })
 export const acceptableMoves = (moves: string, elapsedMs: number) => moves.length <= elapsedMs / MIN_MOVE_MS + 10
 
-/** Le pedane, dalla più semplice: dopo la 3 × 3 arrivano le forme a L e i buchi. */
+// ---------------------------------------------------------------- Le pedane
+
+type Random = () => number
+
+/** Le pedane di riserva, disegnate a mano: le prime due aprono sempre la partita. */
 export const BOARDS: string[][] = [
   ['###', '###', '###'],
   ['###.', '###.', '####', '####'],
@@ -177,6 +193,18 @@ export const BOARDS: string[][] = [
   ['#####..', '#####..', '##.####', '..#####', '..#####'],
 ]
 
+/** Quanto è grande la pedana di un livello: dal quindicesimo non cresce più, ma il tempo continua a calare. */
+export function sizeOf(level: number) {
+  const side = Math.min(7, 5 + Math.floor((level - 2) / 4))
+  return { w: Math.min(6, side), h: side, cells: Math.min(34, 13 + Math.round(level * 1.5)) }
+}
+
+/**
+ * Il tempo di una pedana: un attimo per guardarla, più un tanto per ogni mossa della strada di solveBoard.
+ * All'inizio si può pensare con calma, poi sempre meno.
+ */
+export const limitOf = (level: number, moves: number) => Math.round(4 + moves * shrink(1.7, 0.93, level, 0.55)) * 1000
+
 /** Una pedana girata e specchiata: la stessa difficoltà, ma diversa ogni giorno. */
 function turned(rows: string[], quarter: number, mirror: boolean): string[] {
   let grid = rows.map((r) => [...r])
@@ -185,16 +213,49 @@ function turned(rows: string[], quarter: number, mirror: boolean): string[] {
   return grid.map((r) => r.join(''))
 }
 
-export function generateRollerData(random: () => number = Math.random): RollerData {
-  return {
-    boards: BOARDS.map((shape, i) => {
-      const rows = i === 0 ? shape : turned(shape, Math.floor(random() * 4), random() < 0.5)
-      // Si parte da una casella dell'angolo in alto a sinistra, la prima che c'è.
-      const board = { rows, start: [0, 0] as Cell }
-      board.start = allCells(board)[0]!
-      return board
-    }),
+/** Una forma a caso: rettangoli attaccati uno all'altro, finché ci sono abbastanza caselle. I buchi nascono da soli. */
+function shapeOf(level: number, random: Random): string[] {
+  const { w, h, cells } = sizeOf(level)
+  const grid = Array.from({ length: h }, () => Array.from({ length: w }, () => '.'))
+  const list: Cell[] = [[Math.floor(random() * w), Math.floor(random() * h)]]
+  // Con un limite: deve finire sempre, qualunque numero esca. Una forma venuta male la scarta generateBoard.
+  for (let tries = 0; list.length < cells && tries < 300; tries++) {
+    const [cx, cy] = list[Math.floor(random() * list.length)]!
+    const long = random() < 0.5
+    const [rw, rh] = long ? [3, 2] : [2, 3]
+    const [x0, y0] = [cx - Math.floor(random() * rw), cy - Math.floor(random() * rh)]
+    for (let y = Math.max(0, y0); y < Math.min(h, y0 + rh); y++)
+      for (let x = Math.max(0, x0); x < Math.min(w, x0 + rw); x++)
+        if (grid[y]![x] === '.') {
+          grid[y]![x] = '#'
+          list.push([x, y])
+        }
   }
+  // Via le righe e le colonne vuote intorno.
+  const rows = grid.map((r) => r.join('')).filter((r) => r.includes('#'))
+  const columns = [...rows[0]!].map((_, x) => x).filter((x) => rows.some((r) => r[x] === '#'))
+  return rows.map((r) => columns.map((x) => r[x]).join(''))
+}
+
+/** Si parte da una casella dell'angolo in alto a sinistra, la prima che c'è. */
+const startingAt = (rows: string[]): Board => ({ rows, start: allCells({ rows, start: [0, 0] })[0]! })
+
+/** La pedana di un livello: dalla terza in poi è nuova ogni volta, ma si può sempre colorare tutta. */
+export function generateBoard(level: number, random: Random = Math.random): Board {
+  const spin = (rows: string[]) => startingAt(turned(rows, Math.floor(random() * 4), random() < 0.5))
+  if (level < 2) return spin(BOARDS[level]!)
+  for (let tries = 0; tries < 200; tries++) {
+    const board = startingAt(shapeOf(level, random))
+    const total = allCells(board).length
+    // Niente pedane dove si ripassa troppo: sarebbero solo lunghe.
+    if (reachable(board).size === total && solveBoard(board).length <= total * 1.6) return board
+  }
+  return spin(BOARDS.at(-1)!)
+}
+
+export function generateRollerData(random: Random = Math.random): RollerData {
+  const boards = Array.from({ length: ENDLESS_LEVELS }, (_, level) => generateBoard(level, random))
+  return { boards, limits: boards.map((board, level) => limitOf(level, solveBoard(board).length)) }
 }
 
 /**
@@ -236,14 +297,9 @@ export function solveBoard(board: Board, from: Block = startBlock(board), colore
   return path
 }
 
-/** Tutte le pedane di fila, come farebbe chi gioca bene. */
-export const solveAll = (data: RollerData) => data.boards.map((b) => solveBoard(b)).join('')
-
-export function sampleRollerMoves(data: RollerData): RollerMove[] {
-  const all = solveAll(data)
-  const two = data.boards
-    .slice(0, 2)
-    .map((b) => solveBoard(b))
-    .join('')
-  return [{ moves: all }, { moves: two + 'E' }, { moves: solveBoard(data.boards[0]!).slice(0, 3) }, { moves: '' }]
+/** Una partita giocata bene per un certo numero di pedane, poi qualche mossa sulla successiva. */
+export function playRoller({ boards }: RollerData, levels: number, extra = 3): RollerMove {
+  return { runs: boards.map((board, i) => (i < levels ? solveBoard(board) : i === levels ? solveBoard(board).slice(0, extra) : '')) }
 }
+
+export const sampleRollerMoves = (data: RollerData): RollerMove[] => [6, 4, 2, 1, 0].map((n) => playRoller(data, n))

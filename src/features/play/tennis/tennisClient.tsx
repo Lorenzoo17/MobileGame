@@ -41,6 +41,8 @@ import css from './tennisClient.module.css'
 
 /** Persa una pallina, si resta un attimo a guardarla rotolare via. */
 const END_PAUSE_MS = 1_300
+/** Il campo è largo quasi quanto lo schermo: il giocatore va un po' più in là del dito, così il pollice fa meno strada. */
+const DRAG = 1.25
 /** Ogni quanto si ricalcola la corsa, anche se lo schermo va più piano. */
 const STEP_MS = 8
 const SWING_MS = 260
@@ -72,7 +74,7 @@ type Frame = {
   lastHit: { ms: number; spot: Spot; side: 1 | -1 } | null
 }
 
-/** Si trascina ovunque: il giocatore rifà lo stesso spostamento del dito, correndo al massimo che può. */
+/** Si trascina ovunque: il giocatore segue lo spostamento del dito, correndo al massimo che può. */
 function Play({ current, error, color, onMove }: RoundPlayProps<TennisData, TennisMove>) {
   const data = current.view
   const me = useCurrentUser()
@@ -146,7 +148,7 @@ function Play({ current, error, color, onMove }: RoundPlayProps<TennisData, Tenn
     const [dx, dy] = onGround((event.clientX - from.x) / matrix.a, (event.clientY - from.y) / matrix.d)
     finger.current = { id: from.id, x: event.clientX, y: event.clientY }
     // Fermandosi sul bordo il punto d'arrivo non va oltre: tornando indietro il giocatore riparte subito.
-    goal.current = clampSpot([goal.current[0] + dx, goal.current[1] + dy])
+    goal.current = clampSpot([goal.current[0] + dx * DRAG, goal.current[1] + dy * DRAG])
   }
   const release = (event: PointerEvent) => {
     if (finger.current?.id === event.pointerId) finger.current = null

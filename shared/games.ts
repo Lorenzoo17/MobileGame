@@ -96,12 +96,12 @@ export const GAMES: Record<GameId, GameInfo> = {
     id: 'rullo',
     name: 'Rullo di colore',
     tagline: 'Fai rotolare il tuo avatar e colora tutta la pedana.',
-    duration: '60 secondi',
+    duration: 'finché non scade il tempo',
     rules: [
       '**Trascina** o **tocca** per rotolare.',
       '**Colora** tutte le caselle.',
       'Nel **vuoto** ricominci la pedana.',
-      '**60 secondi**: più pedane che puoi.',
+      '**Tempo finito**: è finita.',
     ],
   },
   trenino: {
