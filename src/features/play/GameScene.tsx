@@ -415,6 +415,69 @@ const Tennis = () => (
   </Floating>
 )
 
+/** La canoa fra due sassi, con la pagaia che va avanti e indietro. */
+function Paddle() {
+  const ref = useRef<Group>(null)
+  useFrame(({ clock }) => {
+    if (ref.current && !reducedMotion) ref.current.rotation.y = Math.sin(clock.elapsedTime * 2.6) * 0.6
+  })
+  return (
+    <group ref={ref} position={[0, 0.75, 0]}>
+      <group rotation={[0.55, 0, 0]}>
+        <mesh position={[0, 0, 0.6]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.05, 0.05, 1.3, 10]} />
+          <Paint color="#f3c98b" />
+        </mesh>
+        <mesh position={[0, 0, 1.4]}>
+          <boxGeometry args={[0.3, 0.07, 0.5]} />
+          <Paint color="#ffd43b" />
+        </mesh>
+      </group>
+    </group>
+  )
+}
+const CANOE_ROCKS = [
+  { x: -1.5, z: -0.95, r: 0.42 },
+  { x: 1.6, z: 0.8, r: 0.34 },
+]
+const CanoeRide = () => (
+  <Floating>
+    <group rotation={[0.25, 0, 0]} position={[0, -0.3, 0]}>
+      <mesh position={[0, 0.05, 0]}>
+        <boxGeometry args={[1.9, 0.42, 0.8]} />
+        <Paint color="#fbf1dc" />
+      </mesh>
+      {[-1, 1].map((s) => (
+        <mesh key={s} position={[s * 1.28, 0.05, 0]} rotation={[0, 0, (-s * Math.PI) / 2]}>
+          <coneGeometry args={[0.4, 0.75, 4]} />
+          <Paint color="#fbf1dc" />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.27, 0]}>
+        <boxGeometry args={[1.7, 0.06, 0.56]} />
+        <Paint color="#9a6238" />
+      </mesh>
+      <mesh position={[0, 0.75, 0]}>
+        <boxGeometry args={[0.55, 0.9, 0.5]} />
+        <Paint color="#ff8270" />
+      </mesh>
+      {[-0.11, 0.11].map((x) => (
+        <mesh key={x} position={[x, 0.95, 0.26]}>
+          <sphereGeometry args={[0.055, 12, 8]} />
+          <Paint color="#1d1445" />
+        </mesh>
+      ))}
+      <Paddle />
+      {CANOE_ROCKS.map(({ x, z, r }) => (
+        <mesh key={x} position={[x, 0, z]}>
+          <dodecahedronGeometry args={[r]} />
+          <Paint color="#b7aede" />
+        </mesh>
+      ))}
+    </group>
+  </Floating>
+)
+
 const SCENES: Record<GameId, () => ReactNode> = {
   traghetto: Ferry,
   fetta: Cake,
@@ -425,6 +488,7 @@ const SCENES: Record<GameId, () => ReactNode> = {
   rullo: Roller,
   trenino: Train,
   tennis: Tennis,
+  canoa: CanoeRide,
 }
 
 /** Un gioco senza scena sua (uno nuovo, che l'app non conosce ancora) usa quella del Traghetto. */

@@ -1,0 +1,170 @@
+/* Il fiume riempie tutto lo schermo sotto il titolo, fino ai bordi. */
+.play {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 calc(-1 * var(--gutter)) calc(-14px - var(--safe-bottom));
+  overflow: hidden;
+  background: #3fb4e6;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+
+.play > svg {
+  position: absolute;
+  inset: 0;
+}
+
+/* Sta tutto in una schermata, anche sui telefoni più bassi. */
+main:has(.play) {
+  min-height: 0;
+}
+
+.top {
+  position: absolute;
+  top: 12px;
+  right: 0;
+  left: 0;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.sign {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0;
+  padding: 8px 20px 9px;
+  border-radius: 999px;
+  background: #1d1445;
+  color: #ffffff;
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.count {
+  color: #ffd43b;
+  font-size: 1.8rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.crash {
+  margin: 0;
+  padding: 6px 18px;
+  border: 3px solid #1d1445;
+  border-radius: 14px;
+  background: #ffd43b;
+  color: #1d1445;
+  font-size: 1.3rem;
+  font-weight: 900;
+  rotate: -3deg;
+  animation: pop 220ms ease-out;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.5);
+  }
+}
+
+/* Dove si tocca: si vede finché non si sono date due pagaiate. */
+.hints {
+  position: absolute;
+  right: 0;
+  bottom: calc(16px + var(--safe-bottom));
+  left: 0;
+  display: flex;
+  justify-content: space-between;
+  padding-inline: 18px;
+  pointer-events: none;
+  transition: opacity 300ms;
+}
+
+.gone {
+  opacity: 0;
+}
+
+.hints span {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 16px;
+  border-radius: 18px;
+  background: rgb(29 20 69 / 82%);
+  color: #ffffff;
+  font-weight: 800;
+  animation: press 900ms ease-in-out infinite alternate;
+}
+
+.hints span:last-child {
+  animation-delay: -900ms;
+}
+
+@keyframes press {
+  to {
+    transform: scale(0.9);
+  }
+}
+
+.reveal {
+  margin-block: auto;
+}
+
+.small {
+  height: 250px;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.guide {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.finger {
+  position: absolute;
+  bottom: 8%;
+  left: 8%;
+  color: #ffffff;
+  filter: drop-shadow(0 1px 0 #1d1445) drop-shadow(0 -1px 0 #1d1445) drop-shadow(1px 0 0 #1d1445) drop-shadow(-1px 0 0 #1d1445);
+}
+
+.side {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.side figure {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.side .small {
+  height: 190px;
+}
+
+.side figcaption {
+  display: grid;
+  gap: 2px;
+  font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hints span,
+  .crash {
+    animation: none;
+  }
+}

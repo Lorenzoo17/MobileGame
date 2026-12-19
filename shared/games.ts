@@ -1,6 +1,6 @@
 /** Catalogo dei giochi: quello che l'app mostra. Le regole che il server applica stanno in server/games. */
 
-export const GAME_IDS = ['traghetto', 'fetta', 'luci', 'torre', 'cilindri', 'valigia', 'rullo', 'trenino', 'tennis'] as const
+export const GAME_IDS = ['traghetto', 'fetta', 'luci', 'torre', 'cilindri', 'valigia', 'rullo', 'trenino', 'tennis', 'canoa'] as const
 export type GameId = (typeof GAME_IDS)[number]
 
 export type GameInfo = {
@@ -126,6 +126,18 @@ export const GAMES: Record<GameId, GameInfo> = {
       '**Vicino** alla pallina: la rimandi.',
       '**Un rimbalzo** solo: segui l’ombra.',
       '**Pallina persa**: è finita.',
+    ],
+  },
+  canoa: {
+    id: 'canoa',
+    name: 'Giù per il fiume',
+    tagline: 'Pagaia fra sassi e tronchi, più lontano che puoi.',
+    duration: 'finché non sbatti',
+    rules: [
+      '**Tocca** a sinistra o a destra per girare.',
+      '**Evita** sponde, sassi, tronchi e papere.',
+      '**Ogni metro** è un punto.',
+      '**Primo urto**: è finita.',
     ],
   },
 }

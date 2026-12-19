@@ -3,7 +3,7 @@ import { faceOf } from '../../../components/Avatar.tsx'
 import css from './Solid.module.css'
 
 /*
- * I pezzi comuni dei giochi in isometria (Rullo di colore, Trenino a gettoni, Tennis in fiera): come si passa dalle caselle allo
+ * I pezzi comuni dei giochi in isometria (Rullo di colore, Trenino a gettoni, Tennis in fiera, Giù per il fiume): come si passa dalle caselle allo
  * schermo, e le scatole con otto spigoli veri, che possono girarsi e mostrano solo le facce che si vedono.
  */
 
