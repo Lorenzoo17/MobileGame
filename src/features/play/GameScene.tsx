@@ -349,6 +349,72 @@ const Train = () => (
   </Floating>
 )
 
+/** Il campo da tennis con la rete: la pallina va e viene facendo un arco, con la sua ombra. */
+function BouncingBall() {
+  const ball = useRef<Group>(null)
+  const shade = useRef<Group>(null)
+  useFrame(({ clock }) => {
+    if (!ball.current || !shade.current || reducedMotion) return
+    const x = Math.sin(clock.elapsedTime * 2.2)
+    ball.current.position.set(x * 1.05, 0.55 + (1 - x * x) * 0.85, 0)
+    shade.current.position.x = x * 1.05
+  })
+  return (
+    <>
+      <group ref={ball} position={[0.4, 1.2, 0]}>
+        <mesh>
+          <sphereGeometry args={[0.22, 18, 14]} />
+          <Paint color="#ffd43b" />
+        </mesh>
+      </group>
+      <group ref={shade} position={[0.4, 0.02, 0]}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.2, 20]} />
+          <meshBasicMaterial color="#1d1445" transparent opacity={0.35} />
+        </mesh>
+      </group>
+    </>
+  )
+}
+const Tennis = () => (
+  <Floating>
+    <group rotation={[0.4, 0, 0]} position={[0, -0.6, 0]}>
+      <mesh position={[0, -0.17, 0]}>
+        <boxGeometry args={[4, 0.26, 2.2]} />
+        <Paint color="#fbf1dc" />
+      </mesh>
+      {[-0.92, 0.92].map((x) => (
+        <mesh key={x} position={[x, -0.03, 0]}>
+          <boxGeometry args={[1.76, 0.06, 1.9]} />
+          <Paint color="#35b89a" />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.2, 0]}>
+        <boxGeometry args={[0.06, 0.4, 2.1]} />
+        <Paint color="#ffffff" />
+      </mesh>
+      {[
+        { x: -1.5, color: '#ff8270', look: 1 },
+        { x: 1.5, color: '#74ccff', look: -1 },
+      ].map(({ x, color, look }) => (
+        <group key={x} position={[x, 0.4, 0]}>
+          <mesh>
+            <boxGeometry args={[0.55, 0.8, 0.55]} />
+            <Paint color={color} />
+          </mesh>
+          {[-0.1, 0.1].map((e) => (
+            <mesh key={e} position={[e + look * 0.08, 0.16, 0.29]}>
+              <sphereGeometry args={[0.05, 10, 8]} />
+              <Paint color="#1d1445" />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      <BouncingBall />
+    </group>
+  </Floating>
+)
+
 const SCENES: Record<GameId, () => ReactNode> = {
   traghetto: Ferry,
   fetta: Cake,
@@ -358,6 +424,7 @@ const SCENES: Record<GameId, () => ReactNode> = {
   valigia: Suitcase,
   rullo: Roller,
   trenino: Train,
+  tennis: Tennis,
 }
 
 /** Un gioco senza scena sua (uno nuovo, che l'app non conosce ancora) usa quella del Traghetto. */

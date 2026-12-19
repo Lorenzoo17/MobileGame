@@ -21,13 +21,13 @@ export const SliceGuide = () => (
         <div inert className={styles.picture}>
           <CakeBoard cake={EXAMPLE} label="La fetta tagliata: un quarto" reveal={CUT} />
         </div>
-        <span>Conferma e scopri la fetta</span>
+        <span>Conferma</span>
       </li>
       <li>
         <div className={styles.clock} aria-hidden="true">
           <Timer size={44} strokeWidth={2.4} />
         </div>
-        <span>Ogni dolce ha meno tempo</span>
+        <span>Sempre meno tempo</span>
       </li>
     </ol>
   </figure>

@@ -267,11 +267,13 @@ type Props = {
   svgRef?: Ref<SVGSVGElement>
   /** Le mappe piccole non si ingrandiscono oltre questa larghezza (in unità del disegno). */
   least?: number
+  /** Le frecce delle mosse possibili, sdraiate sul pavimento. */
+  arrows?: ReactNode
   /** Dà un colpetto al trenino che ha provato ad andare dove non si può. */
   bump?: number
 }
 
-export function TrainBoard({ map, state, cars = carsAt(state), color, shape, label, svgRef, least, bump = 0 }: Props) {
+export function TrainBoard({ map, state, cars = carsAt(state), color, shape, label, svgRef, least, bump = 0, arrows }: Props) {
   const palette = WAGONS.filter((c) => c !== color)
   const things: { at: number; node: ReactNode }[] = []
   for (const { x, y, tile } of allTiles(map)) {
@@ -318,6 +320,7 @@ export function TrainBoard({ map, state, cars = carsAt(state), color, shape, lab
   return (
     <svg ref={svgRef} viewBox={mapBox(map, least)} className={css.svg} role="img" aria-label={label}>
       <Floor map={map} fallen={state.fallen} />
+      {arrows}
       <g key={bump} className={bump ? css.bump : undefined}>
         {things.sort((a, b) => a.at - b.at).map((t) => t.node)}
       </g>

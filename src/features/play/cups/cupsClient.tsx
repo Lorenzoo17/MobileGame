@@ -255,21 +255,21 @@ const Guide = () => {
       <ol className={card.guideSteps}>
         <li>
           <CupsScene view={SAMPLE} poses={still} lift={1} label="I cilindri alzati: sotto ci sono la stella e il cuore" />
-          <span>Guarda dove sono i premi</span>
+          <span>Guarda i premi</span>
         </li>
         <li>
           <div className={css.arrowed}>
             <CupsScene view={SAMPLE} poses={middle} lift={0} label="Due cilindri si scambiano di posto" />
             <Repeat className={css.arrow} size={22} strokeWidth={2.6} aria-hidden="true" />
           </div>
-          <span>Seguili negli scambi</span>
+          <span>Seguili</span>
         </li>
         <li>
           <div className={css.arrowed}>
             <CupsScene view={SAMPLE} poses={still} lift={0} label="Si tocca il cilindro della stella" />
             <Pointer className={css.finger} size={24} strokeWidth={2.4} aria-hidden="true" />
           </div>
-          <span>Tocca la stella, poi il cuore</span>
+          <span>Tocca la stella</span>
         </li>
       </ol>
     </figure>

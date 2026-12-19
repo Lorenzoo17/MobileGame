@@ -59,7 +59,7 @@ export function GamesLabGamePage() {
         game={info}
         backTo={HOME}
         backLabel="Torna ai giochi"
-        stakes="Partita di prova con tutti i livelli: riparti quante volte vuoi, non dà punti."
+        stakes="Prova libera: non dà punti."
         startLabel="Gioca"
         onStart={() => setPlaying(true)}
       />

@@ -48,6 +48,8 @@ export type RoundGame<View, Move> = {
    * In alto, al posto della fila dei turni, c'è "Livello N".
    */
   over?: (done: DoneRound<View, Move>) => boolean
+  /** Niente fila dei turni in alto: nei giochi da un turno solo il posto serve alla scena. */
+  bare?: boolean
   /** Nei giochi senza fine, il punteggio fatto fin qui accanto al livello: "12 premi". */
   sofar?: (done: DoneRound<View, Move>[]) => string
 }
@@ -89,7 +91,7 @@ export function RoundFlow<View, Move>({
   const { Play, Reveal } = game
   return (
     <div className={styles.game}>
-      {game.over ? (
+      {game.bare ? null : game.over ? (
         <p className={styles.level}>
           <span>Livello {index + 1}</span>
           {game.sofar && <span className={styles.levelScore}>{game.sofar(done)}</span>}

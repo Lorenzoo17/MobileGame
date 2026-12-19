@@ -1,6 +1,6 @@
 /** Catalogo dei giochi: quello che l'app mostra. Le regole che il server applica stanno in server/games. */
 
-export const GAME_IDS = ['traghetto', 'fetta', 'luci', 'torre', 'cilindri', 'valigia', 'rullo', 'trenino'] as const
+export const GAME_IDS = ['traghetto', 'fetta', 'luci', 'torre', 'cilindri', 'valigia', 'rullo', 'trenino', 'tennis'] as const
 export type GameId = (typeof GAME_IDS)[number]
 
 export type GameInfo = {
@@ -9,6 +9,7 @@ export type GameInfo = {
   name: string
   tagline: string
   duration: string
+  /** Poche righe corte; fra **asterischi** le parole chiave, che la pagina delle regole mette in risalto. */
   rules: string[]
 }
 
@@ -39,12 +40,7 @@ export const GAMES: Record<GameId, GameInfo> = {
     name: 'L’ultimo traghetto',
     tagline: 'Disegna la rotta più ricca.',
     duration: '45–90 secondi',
-    rules: [
-      'Tocca le isole per disegnare la rotta dal Porto alla Boa.',
-      'Fai salire più passeggeri che puoi.',
-      'Ogni tratto consuma carburante: deve bastare fino alla Boa.',
-      'Più passeggeri porti, più amici batti: ogni amico battuto vale punti in classifica.',
-    ],
+    rules: ['**Tocca** le isole, dal Porto alla Boa.', 'Carica più **passeggeri** che puoi.', 'Occhio al **carburante**: finisce.'],
   },
   fetta: {
     id: 'fetta',
@@ -52,10 +48,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Dividi il dolce come vogliono gli invitati.',
     duration: '30–50 secondi',
     rules: [
-      'Un amico chiede una fetta: taglia il dolce con un colpo dritto.',
-      'Correggi con le maniglie, poi conferma.',
-      'Tre dolci, sempre più difficili e con meno tempo.',
-      'Vince chi sbaglia di meno. Se esci a metà, la sfida è persa.',
+      'Taglia la **fetta richiesta**.',
+      '**Trascina**, correggi, conferma.',
+      '**3 dolci**, sempre meno tempo.',
+      'Vince chi **sbaglia di meno**.',
     ],
   },
   luci: {
@@ -63,24 +59,14 @@ export const GAMES: Record<GameId, GameInfo> = {
     name: 'Luci nella notte',
     tagline: 'Riaccendi le facce del tendone nel giusto ordine.',
     duration: 'finché non sbagli',
-    rules: [
-      'Le facce del tendone si accendono una alla volta: guarda bene.',
-      'Poi toccale nello stesso ordine. La stessa faccia può accendersi due volte.',
-      'Senza fine: a ogni livello due lampi in più, sempre più veloci. Al primo tocco sbagliato la partita è finita.',
-      'Vince chi riaccende più luci di fila. Se esci a metà, la sfida è persa.',
-    ],
+    rules: ['**Guarda** le facce che si accendono.', '**Toccale** nello stesso ordine.', '**Primo errore**: è finita.'],
   },
   torre: {
     id: 'torre',
     name: 'Torre di peluche',
     tagline: 'Impila i premi senza farli cadere.',
     duration: 'finché non cade un premio',
-    rules: [
-      'Il premio oscilla sopra la pila: tocca per lasciarlo cadere dritto.',
-      'Il punto giallo sotto il premio deve finire sul ripiano di quello di sotto. Se finisce nel vuoto il premio cade e la partita è finita.',
-      'Senza fine: una torre dopo l’altra, sempre più veloci. Dagli ultimi 3 premi della seconda torre la pedana comincia a scorrere; dalla terza scorre da subito, e accelera.',
-      'Vince chi impila più premi in tutto. Se esci a metà, la sfida è persa.',
-    ],
+    rules: ['**Tocca** per lasciare il premio.', '**Punto giallo** sul ripiano: regge.', '**Se cade**, è finita.'],
   },
   cilindri: {
     id: 'cilindri',
@@ -88,10 +74,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Segui la stella mentre i cilindri si scambiano.',
     duration: 'finché non sbagli',
     rules: [
-      'I cilindri si alzano: guarda dove sono i premi. Poi si scambiano.',
-      'Quando si fermano, tocca il cilindro della stella. Dal secondo giro, poi, quello del cuore.',
-      'Senza fine: a ogni giro due scambi in più, sempre più veloci. Al primo premio sbagliato la partita è finita.',
-      'Ogni premio trovato vale un punto. Se esci a metà, la sfida è persa.',
+      '**Guarda** dove sono i premi.',
+      '**Seguili** negli scambi.',
+      'Tocca la **stella**, poi il **cuore**.',
+      '**Primo errore**: è finita.',
     ],
   },
   valigia: {
@@ -100,10 +86,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Porta a casa i premi più preziosi. Lo spazio è poco.',
     duration: '2–3 minuti',
     rules: [
-      'Tre valigie, una dopo l’altra: ognuna più grande, con più pezzi e più tempo (40, 55 e 70 secondi).',
-      'Il numero su ogni pezzo è quanto vale. Non entrano tutti. Trascina i pezzi nella valigia; un tocco li ruota.',
-      'Chiudi la valigia appena sei soddisfatto: ogni punto di valore vale 10, ogni secondo rimasto 1 (se dentro c’è almeno un pezzo). Allo zero vale com’è.',
-      'Vince chi fa più punti nelle tre valigie; a parità, chi ha chiuso prima. Se esci a metà, la sfida è persa.',
+      '**Trascina** dentro, **tocca** per girare.',
+      'Scegli i pezzi più **preziosi**.',
+      '**Chiudi in fretta**: il tempo dà punti.',
+      '**3 valigie**, sempre più grandi.',
     ],
   },
   rullo: {
@@ -112,10 +98,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Fai rotolare il tuo avatar e colora tutta la pedana.',
     duration: '60 secondi',
     rules: [
-      'Il blocco parte in piedi. Scorri o tocca una freccia per farlo rotolare.',
-      'In piedi colora una casella, disteso due. Il colore resta.',
-      'Colorata tutta la pedana, arriva la prossima, con forme a L e buchi. Se cadi nel vuoto ricominci la pedana.',
-      'In 60 secondi vince chi finisce più pedane; a parità, più caselle colorate, poi meno mosse. Se esci a metà, la sfida è persa.',
+      '**Trascina** o **tocca** per rotolare.',
+      '**Colora** tutte le caselle.',
+      'Nel **vuoto** ricominci la pedana.',
+      '**60 secondi**: più pedane che puoi.',
     ],
   },
   trenino: {
@@ -124,10 +110,22 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Poche mosse per arrivare alla bandiera. Scegli bene la strada.',
     duration: 'finché non resti a secco',
     rules: [
-      'Scorri o usa le frecce: ogni casella costa una mossa. Guarda la mappa prima di partire, non si torna indietro.',
-      'Un gettone dà 3 mosse ma aggancia un vagone, e il trenino non può passare su sé stesso.',
-      'Senza fine: mappe sempre più complesse, con casse, assi che cadono dopo il passaggio e cancelli da aprire con il pulsante rosso. Se finisci le mosse o il tempo, la partita è finita.',
-      'Ogni bandiera vale 10 punti, più 1 per ogni mossa avanzata; a parità, chi ha fatto prima. Se esci a metà, la sfida è persa.',
+      '**Trascina** o **tocca** per muoverti.',
+      '**Bandiera** prima di finire le mosse.',
+      '**Gettone**: +3 mosse, +1 vagone.',
+      'Il **pulsante** apre i cancelli, le **assi** cadono.',
+    ],
+  },
+  tennis: {
+    id: 'tennis',
+    name: 'Tennis in fiera',
+    tagline: 'Corri sulla pallina e rimandala di là.',
+    duration: 'finché non perdi una pallina',
+    rules: [
+      '**Trascina** per correre.',
+      '**Vicino** alla pallina: la rimandi.',
+      '**Un rimbalzo** solo: segui l’ombra.',
+      '**Pallina persa**: è finita.',
     ],
   },
 }

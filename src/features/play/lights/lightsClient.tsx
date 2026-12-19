@@ -125,13 +125,13 @@ const Guide = () => (
           <LightsBoard lit={4} small label="Si tocca la faccia che si era accesa" />
           <Pointer className={css.finger} size={30} strokeWidth={2.4} aria-hidden="true" />
         </div>
-        <span>Toccale nello stesso ordine</span>
+        <span>Stesso ordine</span>
       </li>
       <li>
         <div className={css.clock} aria-hidden="true">
           <Timer size={44} strokeWidth={2.4} />
         </div>
-        <span>Un livello dopo l’altro, sempre più veloci: al primo errore è finita</span>
+        <span>Sempre più veloce</span>
       </li>
     </ol>
   </figure>

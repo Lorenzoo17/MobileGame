@@ -244,7 +244,7 @@ const Guide = () => (
           />
           <Pointer className={css.finger} size={26} strokeWidth={2.4} aria-hidden="true" />
         </div>
-        <span>Tocca per lasciarlo cadere</span>
+        <span>Tocca: scende</span>
       </li>
       <li>
         <TowerScene
@@ -256,7 +256,7 @@ const Guide = () => (
           viewBox={GUIDE_VIEW}
           label="Il punto giallo è sul ripiano: regge"
         />
-        <span>Punto giallo sul ripiano: regge</span>
+        <span>Sul ripiano: regge</span>
       </li>
       <li>
         <TowerScene

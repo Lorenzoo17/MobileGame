@@ -24,7 +24,10 @@ type Props = {
    * e comincia il terreno, così si vedono fra il gioco e il banco. Se manca, il terreno comincia dietro il gioco.
    */
   floor?: number
-  /** Il gioco occupa tutto lo spazio sotto il cartello (le mappe), invece di essere alto quanto serve a lui. */
+  /**
+   * Il gioco occupa tutto lo spazio sotto il cartello (le mappe), invece di essere alto quanto serve a lui.
+   * Sotto la fiera lo schermo resta libero: le giostre sfumano nel viola del fondo, senza una riga di taglio.
+   */
   fill?: boolean
 }
 
@@ -186,8 +189,13 @@ function Awning({ top, glow }: { top: number; glow: string }) {
   )
 }
 
+/** Il viola del fondo nei giochi a tutto spazio: lo stesso di `.open` nel CSS. */
+const DUSK = '#4739af'
+/** Su quante unità le giostre si perdono nel fondo. */
+const FADE = 18
+
 /** Il cielo della fiera fra il tendone (in cima) e il terreno (dove comincia il gioco). */
-function Sky({ height, horizon, reach, floor }: { height: number; horizon: number; reach: number; floor: number }) {
+function Sky({ height, horizon, reach, floor, open }: { height: number; horizon: number; reach: number; floor: number; open: boolean }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const glow = `glow${id}`
   const top = -height
@@ -207,6 +215,23 @@ function Sky({ height, horizon, reach, floor }: { height: number; horizon: numbe
           <stop offset="70%" stopColor="#3b2d93" />
           <stop offset="100%" stopColor="#5140b0" />
         </linearGradient>
+        {open && (
+          <>
+            <linearGradient id={`dusk${id}`} gradientUnits="userSpaceOnUse" x1={0} y1={top} x2={0} y2={horizon - FADE * 0.4}>
+              <stop offset="0%" stopColor="#2a1f80" />
+              <stop offset="55%" stopColor="#392c99" />
+              <stop offset="100%" stopColor={DUSK} />
+            </linearGradient>
+            {/* Sale piano e si chiude piano: con due soli colori si vedrebbe dove comincia. */}
+            <linearGradient id={`fade${id}`} gradientUnits="userSpaceOnUse" x1={0} y1={floor - FADE} x2={0} y2={floor}>
+              <stop offset="0%" stopColor={DUSK} stopOpacity={0} />
+              <stop offset="30%" stopColor={DUSK} stopOpacity={0.16} />
+              <stop offset="60%" stopColor={DUSK} stopOpacity={0.6} />
+              <stop offset="85%" stopColor={DUSK} stopOpacity={0.94} />
+              <stop offset="100%" stopColor={DUSK} />
+            </linearGradient>
+          </>
+        )}
         <radialGradient id={glow}>
           <stop offset="0%" stopColor="#ffe680" stopOpacity={0.7} />
           <stop offset="100%" stopColor="#ffd43b" stopOpacity={0} />
@@ -216,7 +241,7 @@ function Sky({ height, horizon, reach, floor }: { height: number; horizon: numbe
           <feGaussianBlur stdDeviation={0.35} />
         </filter>
       </defs>
-      <rect x={0} y={top} width={100} height={height} fill={`url(#sky${id})`} />
+      <rect x={0} y={top} width={100} height={height} fill={`url(#${open ? 'dusk' : 'sky'}${id})`} />
       <g filter={`url(#soft${id})`} className={styles.far}>
         {SPARKS.map(([x, f, s], i) => (
           <path key={`${x},${f}`} d={sparkle(x, at(f), s)} className={styles.spark} style={{ animationDelay: `${-i * 0.6}s` }} />
@@ -290,7 +315,8 @@ function Sky({ height, horizon, reach, floor }: { height: number; horizon: numbe
           </g>
         ))}
       </g>
-      <rect x={0} y={floor} width={100} height={-floor + 1} className={styles.soil} />
+      {open && <rect x={0} y={floor - FADE} width={100} height={FADE + 0.5} fill={`url(#fade${id})`} />}
+      <rect x={0} y={floor} width={100} height={-floor + 1} className={open ? styles.open : styles.soil} />
       <Awning top={top} glow={glow} />
     </svg>
   )
@@ -302,7 +328,7 @@ export function NightFair({ children, sign, groundInset = 4, reach = 0, floor, f
   const horizon = -(foot - groundInset)
   return (
     <div ref={ref} className={styles.stage} style={{ '--u': `${unit}px` } as CSSProperties}>
-      <Sky height={height} horizon={horizon} reach={reach} floor={floor === undefined ? horizon : -(pad + floor)} />
+      <Sky height={height} horizon={horizon} reach={reach} floor={floor === undefined ? horizon : -(pad + floor)} open={fill} />
       <div className={styles.sign} aria-live="polite">
         {sign}
       </div>

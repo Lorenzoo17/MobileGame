@@ -1,0 +1,58 @@
+/* Le frecce sdraiate sulle caselle dove si può andare. */
+.arrows {
+  fill: #1d1445;
+  stroke: #ffffff;
+  stroke-width: 0.7;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  pointer-events: none;
+  animation: show 260ms ease-out both;
+}
+
+.late {
+  animation-delay: 1.6s;
+}
+
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+
+.hint {
+  display: inline-flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.hint b {
+  color: var(--accent);
+  font-weight: 900;
+}
+
+/* Il dito scivola in diagonale, come si muove il pezzo. */
+.finger {
+  flex: none;
+  animation: slide 1.5s ease-in-out infinite;
+}
+
+@keyframes slide {
+  0%,
+  20% {
+    transform: translate(-7px, -4px);
+  }
+  70%,
+  100% {
+    transform: translate(7px, 4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrows,
+  .finger {
+    animation: none;
+  }
+}

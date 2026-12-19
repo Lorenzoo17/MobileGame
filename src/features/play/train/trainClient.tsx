@@ -1,9 +1,10 @@
-import { ArrowDownLeft, ArrowDownRight, ArrowUpLeft, ArrowUpRight } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { Pointer } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChallengeEntryDto } from '../../../../shared/api.ts'
 import {
   advance,
   arrived,
+  DIRS,
   firstState,
   generateTrainData,
   levelsDone,
@@ -25,7 +26,7 @@ import { FormError } from '../../../components/FormError.tsx'
 import { useCurrentUser } from '../../auth/currentUser.ts'
 import { NightFair } from '../fair/NightFair.tsx'
 import type { ClientGame, VisibleResults } from '../games/types.ts'
-import { project } from '../iso/Solid.tsx'
+import { Arrows, SteerHint, useSteer } from '../iso/steer.tsx'
 import { RoundClock } from '../RoundClock.tsx'
 import card from '../rounds/card.module.css'
 import {
@@ -46,28 +47,23 @@ import css from './trainClient.module.css'
 const MOVE_MS = 190
 /** Alla bandiera, o senza più mosse, si resta un attimo a guardare. */
 const END_PAUSE_MS = 1_100
-/** Quanto si deve scorrere perché valga una mossa, in pixel. */
-const SWIPE = 22
 /** Quante mosse possono aspettare che il trenino arrivi: chi tocca in fretta non ne perde. */
 const MAX_QUEUE = 4
 
 const pointsText = (n: number) => `${n} ${n === 1 ? 'punto' : 'punti'}`
 const movesText = (n: number) => `${n} ${n === 1 ? 'mossa' : 'mosse'}`
 const ease = (t: number) => 1 - (1 - t) ** 2
-/** In isometria ogni direzione cade in un quarto dello schermo, come nel Rullo. */
-const dirOf = (vx: number, vy: number): Dir => (vx >= 0 ? (vy >= 0 ? 'E' : 'N') : vy >= 0 ? 'S' : 'W')
-
-const ARROWS = [
-  ['W', ArrowUpLeft, 'in alto a sinistra'],
-  ['N', ArrowUpRight, 'in alto a destra'],
-  ['S', ArrowDownLeft, 'in basso a sinistra'],
-  ['E', ArrowDownRight, 'in basso a destra'],
-] as const
+/** Le frecce sulle caselle dove il trenino può andare. */
+const waysFrom = (map: TrainMap, state: TrainState) =>
+  DIRS.flatMap((dir) => {
+    const to = targetOf(map, state, dir)
+    return to ? [{ dir, x: to[0] + 0.5, y: to[1] + 0.5 }] : []
+  })
 
 type Anim = { start: number; next: TrainState }
 
-/** Si scorre, si tocca una casella vicina o si usano le frecce; una casella alla volta, con le mosse in coda. */
-function Play({ current, pending, error, color, onMove }: RoundPlayProps<TrainMap, TrainRun>) {
+/** Si trascina o si tocca da che parte andare; una casella alla volta, con le mosse in coda. */
+function Play({ current, round, pending, error, color, onMove }: RoundPlayProps<TrainMap, TrainRun>) {
   const map = current.view
   const me = useCurrentUser()
   const [state, setState] = useState(() => firstState(map))
@@ -76,7 +72,6 @@ function Play({ current, pending, error, color, onMove }: RoundPlayProps<TrainMa
   const [now, setNow] = useState(() => Date.now())
   const path = useRef('')
   const queued = useRef<Dir[]>([])
-  const down = useRef<{ x: number; y: number } | null>(null)
   const svg = useRef<SVGSVGElement>(null)
   const sender = useRoundSender<TrainRun>(onMove, current.endsAt, error)
 
@@ -125,31 +120,23 @@ function Play({ current, pending, error, color, onMove }: RoundPlayProps<TrainMa
     if (dir) startRef.current(dir)
   }, [anim])
 
-  const slide = (event: PointerEvent) => {
-    if (!down.current) return
-    const [vx, vy] = [event.clientX - down.current.x, event.clientY - down.current.y]
-    if (Math.hypot(vx, vy) < SWIPE) return
-    // Una mossa per ogni gesto: qui ogni casella costa.
-    down.current = null
-    start(dirOf(vx, vy))
-  }
-  const tap = (event: PointerEvent) => {
-    if (!down.current) return
-    down.current = null
-    const matrix = svg.current?.getScreenCTM()
-    if (!matrix || anim) return
-    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
-    // Vale solo toccando una casella vicina alla locomotiva, così non si sprecano mosse per sbaglio.
-    for (const dir of ['N', 'E', 'S', 'W'] as Dir[]) {
-      const to = targetOf(map, state, dir)
-      if (!to) continue
-      const [cx, cy] = project([to[0] + 0.5, to[1] + 0.5, 0])
-      if (Math.abs(point.x - cx) / 10 + Math.abs(point.y - cy) / 5 <= 1.1) return start(dir)
-    }
-  }
+  /** Dove sarà il trenino, fatte le mosse che aspettano: il prossimo gesto parte da lì. */
+  const ahead = () => queued.current.reduce((s, dir) => advance(map, s, dir) ?? s, anim ? anim.next : state)
+  const steer = useSteer({
+    svg,
+    from: () => {
+      const [x, y] = ahead().train[0]!
+      return [x + 0.5, y + 0.5, 0]
+    },
+    go: (dirs) => {
+      const at = ahead()
+      start(dirs.find((dir) => targetOf(map, at, dir)) ?? dirs[0]!)
+    },
+  })
 
   const t = anim ? ease(Math.min(1, (now - anim.start) / MOVE_MS)) : 1
   const moves = anim ? anim.next.moves : state.moves
+  const first = round === 0 && path.current === ''
   const sign =
     state.status === 'arrived'
       ? `Arrivato! +${LEVEL_POINTS + state.moves}`
@@ -181,15 +168,7 @@ function Play({ current, pending, error, color, onMove }: RoundPlayProps<TrainMa
           </>
         }
       >
-        <div
-          className={css.stage}
-          onPointerDown={(event) => {
-            down.current = { x: event.clientX, y: event.clientY }
-          }}
-          onPointerMove={slide}
-          onPointerUp={tap}
-          onPointerCancel={() => (down.current = null)}
-        >
+        <div className={css.stage} {...steer}>
           <div className={css.enter}>
             <TrainBoard
               svgRef={svg}
@@ -199,17 +178,12 @@ function Play({ current, pending, error, color, onMove }: RoundPlayProps<TrainMa
               color={color}
               shape={me.avatar.shape}
               bump={bump}
+              arrows={canMove && !anim && <Arrows key={`mossa${state.steps}`} at={waysFrom(map, state)} late={!first} />}
               label={`La mappa: restano ${movesText(moves)}`}
             />
           </div>
         </div>
-        <div className={css.pad}>
-          {ARROWS.map(([dir, Icon, where]) => (
-            <button key={dir} type="button" aria-label={`Vai ${where}`} onClick={() => start(dir)} disabled={!canMove}>
-              <Icon size={30} strokeWidth={2.6} />
-            </button>
-          ))}
-        </div>
+        <p className={css.how}>{first && <SteerHint />}</p>
       </NightFair>
     </div>
   )
@@ -277,9 +251,9 @@ const GUIDE_MAP: TrainMap = {
   moves: 3,
 }
 const GUIDE_STEPS = [
-  { path: '', text: 'Ogni casella, una mossa' },
-  { path: 'N', text: '+3 mosse, ma un vagone in più' },
-  { path: 'NNE', text: 'Arriva alla bandiera' },
+  { path: '', text: 'Trascina o tocca' },
+  { path: 'N', text: '+3 mosse, +1 vagone' },
+  { path: 'NNE', text: 'Fino alla bandiera' },
 ]
 const GUIDE_COLOR = '#ff8270'
 function Guide() {
@@ -287,10 +261,19 @@ function Guide() {
   return (
     <figure className={card.guide}>
       <ol className={card.guideSteps}>
-        {GUIDE_STEPS.map(({ path, text }) => (
+        {GUIDE_STEPS.map(({ path, text }, i) => (
           <li key={text}>
             <div className={css.guide}>
-              <TrainBoard map={GUIDE_MAP} state={replay(GUIDE_MAP, path)!} color={GUIDE_COLOR} shape={shape} least={0} label={text} />
+              <TrainBoard
+                map={GUIDE_MAP}
+                state={replay(GUIDE_MAP, path)!}
+                color={GUIDE_COLOR}
+                shape={shape}
+                least={0}
+                label={text}
+                arrows={i === 0 && <Arrows at={waysFrom(GUIDE_MAP, replay(GUIDE_MAP, path)!)} />}
+              />
+              {i === 0 && <Pointer className={css.finger} size={24} strokeWidth={2.4} aria-hidden="true" />}
             </div>
             <span>{text}</span>
           </li>

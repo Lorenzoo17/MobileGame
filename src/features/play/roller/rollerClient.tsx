@@ -1,5 +1,5 @@
-import { ArrowDownLeft, ArrowDownRight, ArrowUpLeft, ArrowUpRight, Pointer } from 'lucide-react'
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { Pointer } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import type { ChallengeEntryDto } from '../../../../shared/api.ts'
 import {
   advance,
@@ -35,7 +35,8 @@ import {
   type RoundPlayProps,
   type RoundRevealProps,
 } from '../rounds/RoundFlow.tsx'
-import { project, type Vec3 } from '../iso/Solid.tsx'
+import type { Vec3 } from '../iso/Solid.tsx'
+import { Arrows, SteerHint, useSteer } from '../iso/steer.tsx'
 import { blockVerts, boardBox, RollerBoard, rolled, settle, standing } from './RollerBoard.tsx'
 import css from './rollerClient.module.css'
 
@@ -52,8 +53,16 @@ const ease = (t: number) => 1 - (1 - t) ** 2
 const boardsText = (n: number) => `${n} ${n === 1 ? 'pedana' : 'pedane'}`
 const movesText = (n: number) => `${n} ${n === 1 ? 'mossa' : 'mosse'}`
 const allOf = (board: Board) => new Set(allCells(board).map(([x, y]) => cellKey(x, y)))
-/** In isometria ogni direzione cade in un quarto dello schermo: est in basso a destra, sud in basso a sinistra. */
-const dirOf = (vx: number, vy: number): Dir => (vx >= 0 ? (vy >= 0 ? 'E' : 'N') : vy >= 0 ? 'S' : 'W')
+const DIRS: Dir[] = ['N', 'E', 'S', 'W']
+/** Le frecce accanto al blocco, solo dalla parte dove non cade nel vuoto. */
+function waysFrom(data: RollerData, state: RollerState) {
+  const cells = cellsOf(state.block)
+  const [xs, ys] = [cells.map(([x]) => x), cells.map(([, y]) => y)]
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs) + 1, Math.min(...ys), Math.max(...ys) + 1]
+  const [mx, my] = [(x0 + x1) / 2, (y0 + y1) / 2]
+  const spots = { N: [mx, y0 - 0.5], E: [x1 + 0.5, my], S: [mx, y1 + 0.5], W: [x0 - 0.5, my] } as const
+  return DIRS.filter((dir) => advance(data, state, dir).step !== 'fall').map((dir) => ({ dir, x: spots[dir][0], y: spots[dir][1] }))
+}
 
 /** Come si mostra una partita a un certo punto: la pedana, le caselle colorate e il blocco fermo. */
 function frameOf(data: RollerData, state: RollerState) {
@@ -65,7 +74,7 @@ function frameOf(data: RollerData, state: RollerState) {
 type Anim = { dir: Dir; from: Vec3[]; start: number; step: Step; next: RollerState }
 type Cleared = { board: number; at: number; last: boolean }
 
-/** Si scorre o si tocca un lato del blocco, oppure si usano le frecce; un giro alla volta, con una mossa in coda. */
+/** Si trascina o si tocca da che parte rotolare; un giro alla volta, con una mossa in coda. */
 function Play({ current, pending, error, color, onMove }: RoundPlayProps<RollerData, string>) {
   const data = current.view
   const me = useCurrentUser()
@@ -77,7 +86,6 @@ function Play({ current, pending, error, color, onMove }: RoundPlayProps<RollerD
   const [now, setNow] = useState(() => Date.now())
   const moves = useRef('')
   const queued = useRef<Dir | null>(null)
-  const down = useRef<{ x: number; y: number } | null>(null)
   const svg = useRef<SVGSVGElement>(null)
   const sender = useRoundSender<string>(onMove, current.endsAt, error)
 
@@ -144,23 +152,20 @@ function Play({ current, pending, error, color, onMove }: RoundPlayProps<RollerD
     startRef.current(dir)
   }, [anim])
 
-  const release = (event: PointerEvent) => {
-    const from = down.current
-    down.current = null
-    if (!from) return
-    let vx = event.clientX - from.x
-    let vy = event.clientY - from.y
-    if (Math.hypot(vx, vy) < 14) {
-      // Un tocco: conta da che parte del blocco si è toccato.
-      const matrix = svg.current?.getScreenCTM()
-      if (!matrix) return
-      const middle = verts.reduce<Vec3>((c, v) => [c[0] + v[0] / 8, c[1] + v[1] / 8, c[2] + v[2] / 8], [0, 0, 0])
-      const [cx, cy] = project(middle)
-      vx = event.clientX - (matrix.a * cx + matrix.c * cy + matrix.e)
-      vy = event.clientY - (matrix.b * cx + matrix.d * cy + matrix.f)
-    }
-    start(dirOf(vx, vy))
-  }
+  const steer = useSteer({
+    svg,
+    // Il centro del blocco.
+    from: () => verts.reduce<Vec3>((c, v) => [c[0] + v[0] / 8, c[1] + v[1] / 8, c[2] + v[2] / 8], [0, 0, 0]),
+    go: (dirs) => {
+      if (!canMove) return
+      const at = anim ? anim.next : state
+      start(
+        dirs.length > 1 && at.board < data.boards.length
+          ? (dirs.find((dir) => advance(data, at, dir).step !== 'fall') ?? dirs[0]!)
+          : dirs[0]!,
+      )
+    },
+  })
 
   // Cosa si vede adesso.
   const shownBoard = cleared ? cleared.board : Math.min(state.board, data.boards.length - 1)
@@ -170,15 +175,14 @@ function Play({ current, pending, error, color, onMove }: RoundPlayProps<RollerD
   const shownVerts = anim ? rolled(anim.from, anim.dir, ease(Math.min(1, t / ROLL_MS))) : verts
   const drop = anim?.step === 'fall' ? Math.max(0, Math.min(1, (t - ROLL_MS) / FALL_MS)) : 0
   const total = allCells(board).length
-  const hint = cleared
-    ? cleared.last
-      ? 'Tutte le pedane colorate!'
-      : 'Pedana finita! Arriva la prossima'
-    : anim?.step === 'fall' || (state.fell && !anim)
-      ? 'Nel vuoto! Si riparte dall’inizio della pedana'
-      : timeUp
-        ? 'Tempo scaduto'
-        : 'Scorri o tocca un lato del blocco'
+  const first = moves.current === ''
+  const hint = cleared ? null : anim?.step === 'fall' || (state.fell && !anim) ? (
+    'Nel vuoto! Si ricomincia'
+  ) : timeUp ? (
+    'Tempo scaduto'
+  ) : first ? (
+    <SteerHint />
+  ) : null
 
   return (
     <div className={css.play}>
@@ -194,17 +198,10 @@ function Play({ current, pending, error, color, onMove }: RoundPlayProps<RollerD
           ))}
         </span>
         <span>
-          {cleared ? total : colored.size}/{total} caselle
+          {cleared ? total : colored.size}/{total} caselle · {movesText(moves.current.length)}
         </span>
       </div>
-      <div
-        className={css.stage}
-        onPointerDown={(event) => {
-          down.current = { x: event.clientX, y: event.clientY }
-        }}
-        onPointerUp={release}
-        onPointerCancel={() => (down.current = null)}
-      >
+      <div className={css.stage} {...steer}>
         <div key={shownBoard} className={css.enter}>
           <RollerBoard
             svgRef={svg}
@@ -214,28 +211,15 @@ function Play({ current, pending, error, color, onMove }: RoundPlayProps<RollerD
             fresh={fresh}
             block={{ verts: shownVerts, drop, behind: drop > 0 && (anim!.dir === 'N' || anim!.dir === 'W'), color, shape: me.avatar.shape }}
             label={`Pedana ${shownBoard + 1}: ${colored.size} caselle colorate su ${total}`}
-          />
+          >
+            {canMove && !anim && !timeUp && <Arrows key={`mossa${moves.current.length}`} at={waysFrom(data, state)} late={!first} />}
+          </RollerBoard>
         </div>
         {cleared && <p className={css.banner}>{cleared.last ? 'Tutte fatte!' : `Pedana ${cleared.board + 1} finita!`}</p>}
       </div>
       <p className={`${card.hint} ${css.hint}`} aria-live="polite">
         {hint}
       </p>
-      <div className={css.pad}>
-        {(
-          [
-            ['W', ArrowUpLeft, 'in alto a sinistra'],
-            ['N', ArrowUpRight, 'in alto a destra'],
-            ['S', ArrowDownLeft, 'in basso a sinistra'],
-            ['E', ArrowDownRight, 'in basso a destra'],
-          ] as const
-        ).map(([dir, Icon, where]) => (
-          <button key={dir} type="button" aria-label={`Rotola ${where}`} onClick={() => start(dir)} disabled={!canMove}>
-            <Icon size={30} strokeWidth={2.6} />
-          </button>
-        ))}
-        <span className={css.moves}>{movesText(moves.current.length)}</span>
-      </div>
       <FormError message={error} />
     </div>
   )
@@ -328,11 +312,13 @@ function Guide() {
               colored={new Set(['0,0'])}
               paint={GUIDE_COLOR}
               block={{ verts: standing(0, 0), color: GUIDE_COLOR, shape }}
-              label="In piedi colora una casella"
-            />
+              label="Trascina o tocca una freccia per farlo rotolare"
+            >
+              <Arrows at={waysFrom({ boards: [GUIDE_SQUARE] }, firstState({ boards: [GUIDE_SQUARE] }))} />
+            </RollerBoard>
             <Pointer className={css.finger} size={22} strokeWidth={2.4} aria-hidden="true" />
           </div>
-          <span>In piedi: 1</span>
+          <span>Trascina o tocca</span>
         </li>
         <li>
           <RollerBoard
@@ -342,7 +328,7 @@ function Guide() {
             block={{ verts: blockVerts({ x: 1, y: 0, lie: 'x' }), color: GUIDE_COLOR, shape }}
             label="Disteso colora due caselle"
           />
-          <span>Disteso: 2</span>
+          <span>Colora tutto</span>
         </li>
         <li>
           <RollerBoard

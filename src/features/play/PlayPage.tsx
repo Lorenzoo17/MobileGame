@@ -46,7 +46,7 @@ export function PlayPage() {
       <GameIntro
         game={challenge.game}
         backTo={home}
-        stakes="È la sfida di oggi: hai un solo invio."
+        stakes="Sfida di oggi: un solo invio."
         startLabel="Inizia la sfida"
         onStart={() => setReady(true)}
       />
@@ -111,7 +111,7 @@ function TimedPlay({ challenge, game, home, resultsPath }: { challenge: Challeng
       <GameIntro
         game={challenge.game}
         backTo={home}
-        stakes="È la sfida di oggi: un solo tentativo. Una volta iniziata, se esci la perdi."
+        stakes="Un solo tentativo: se esci, la perdi."
         startLabel="Inizia la sfida"
         onStart={() => step.mutate({ kind: 'next' })}
       />

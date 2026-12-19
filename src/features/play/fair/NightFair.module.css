@@ -94,6 +94,11 @@
   fill: #2a1f6e;
 }
 
+/* Il fondo dei giochi a tutto spazio, più chiaro: le giostre ci sfumano dentro. */
+.open {
+  fill: #4739af;
+}
+
 .spark {
   fill: #ffffff;
   opacity: 0.75;

@@ -26,7 +26,7 @@ export function PracticePage() {
       <GameIntro
         game={info}
         backTo={home}
-        stakes="È una prova: riparti quante volte vuoi, non dà punti in classifica."
+        stakes="Prova libera: non dà punti."
         startLabel="Inizia la prova"
         onStart={() => setReady(true)}
       />

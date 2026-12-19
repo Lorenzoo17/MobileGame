@@ -1,6 +1,6 @@
 /*
  * In partita: tempo e pedane in alto, la pedana grande al centro dello spazio che resta,
- * e in fondo, sotto i pollici, il suggerimento e le frecce.
+ * e in fondo come si comanda, o cos'è successo.
  */
 .play {
   display: flex;
@@ -44,7 +44,6 @@
   position: relative;
   flex: 1;
   min-height: min(260px, 62vw);
-  max-height: 520px;
   margin: 4px -8px 0;
   touch-action: none;
   user-select: none;
@@ -93,43 +92,15 @@
   margin: 0;
 }
 
-/* Le frecce stanno a rombo, come le direzioni della pedana. */
-.pad {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(2, 76px);
-  gap: 12px;
-  justify-content: center;
-  padding-bottom: 6px;
+/* La pedana si stringe da sola: anche sugli schermi più bassi sta tutto senza scorrere. */
+main:has(.play) {
+  min-height: 0;
 }
 
-.pad button {
-  display: grid;
-  place-items: center;
-  height: 60px;
-  border: 3px solid var(--ink, #1d1445);
-  border-radius: 16px;
-  background: #fff;
-  color: var(--ink, #1d1445);
-  box-shadow: 0 4px 0 var(--ink, #1d1445);
-  cursor: pointer;
-}
-
-.pad button:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 var(--ink, #1d1445);
-}
-
-.pad button:disabled {
-  opacity: 0.4;
-}
-
-.moves {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  font-weight: 800;
-  opacity: 0.7;
+@media (max-width: 340px) {
+  .status {
+    font-size: 0.85rem;
+  }
 }
 
 .small {

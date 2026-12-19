@@ -1,4 +1,4 @@
-/* Il tempo in alto; sotto, fino in fondo allo schermo, la fiera con la mappa al centro e le frecce ai pollici. */
+/* Il tempo in alto; sotto, fino in fondo allo schermo, la fiera con la mappa al centro. */
 .play {
   display: flex;
   flex: 1;
@@ -62,45 +62,20 @@
   }
 }
 
-/* Le frecce stanno a rombo, come le direzioni della mappa. */
-.pad {
+/* Come si comanda; il posto resta anche quando sparisce, così la mappa non salta. */
+.how {
   display: grid;
-  grid-template-columns: repeat(2, 84px);
-  gap: 12px;
-  justify-content: center;
-  padding: 10px 0 18px;
-}
-
-.pad button {
-  display: grid;
+  flex: none;
   place-items: center;
-  height: 60px;
-  border: 3px solid #1d1445;
-  border-radius: 16px;
-  background: #ffffff;
-  color: #1d1445;
-  box-shadow: 0 4px 0 #1d1445;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.pad button:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #1d1445;
-}
-
-.pad button:disabled {
-  background: #cfc8ea;
+  min-height: 34px;
+  margin: 0;
+  padding: 10px 16px 26px;
+  pointer-events: none;
 }
 
 @media (max-height: 680px) {
-  .pad {
-    gap: 10px;
-    padding: 4px 0 12px;
-  }
-
-  .pad button {
-    height: 50px;
+  .how {
+    padding: 4px 16px 12px;
   }
 }
 
@@ -118,7 +93,16 @@ main:has(.play) {
 }
 
 .guide {
+  position: relative;
   aspect-ratio: 1;
+}
+
+.finger {
+  position: absolute;
+  right: 22%;
+  bottom: 4%;
+  color: #1d1445;
+  fill: #ffffff;
 }
 
 .side {

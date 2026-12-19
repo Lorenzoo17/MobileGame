@@ -24,6 +24,11 @@ for (const game of READY_GAMES) {
     assert.ok(Number.isInteger(game.rulesVersion) && game.rulesVersion >= 1)
     assert.ok(game.info.name && game.info.tagline && game.info.duration && game.info.rules.length > 0)
     assert.ok(game.invalidMoveMessage.length > 0)
+    assert.ok(game.info.rules.length <= 4, 'al massimo quattro regole')
+    for (const rule of game.info.rules) {
+      assert.ok(rule.replaceAll('**', '').length <= 52, `regola troppo lunga: ${rule}`)
+      assert.match(rule, /^[^*]*(\*\*[^*]+\*\*[^*]*)+$/, `ogni regola ha una parola chiave: ${rule}`)
+    }
   })
 
   if (game.rounds) {

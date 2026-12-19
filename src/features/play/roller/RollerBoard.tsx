@@ -86,6 +86,7 @@ type Props = {
   svgRef?: Ref<SVGSVGElement>
   /** Le caselle appena colorate fanno un piccolo salto. */
   fresh?: Set<string>
+  /** Quello che sta sul pavimento, sotto il blocco: le frecce delle mosse possibili. */
   children?: ReactNode
 }
 
@@ -148,8 +149,8 @@ export function RollerBoard({ board, colored, paint, block, label, viewBox, svgR
           </g>
         )
       })}
-      {block && !block.behind && blockShape}
       {children}
+      {block && !block.behind && blockShape}
     </svg>
   )
 }

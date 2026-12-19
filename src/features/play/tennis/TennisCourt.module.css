@@ -1,0 +1,146 @@
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  user-select: none;
+}
+
+.near {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #4739af;
+}
+
+.slab,
+.side,
+.front {
+  stroke: #1d1445;
+  stroke-width: 0.7;
+  stroke-linejoin: round;
+}
+
+.slab {
+  fill: #fbf1dc;
+}
+
+.side {
+  fill: #cbb083;
+}
+
+.front {
+  fill: #d8bf94;
+}
+
+.field {
+  fill: #2fa98d;
+}
+
+.fieldLight {
+  fill: #38b698;
+}
+
+.line {
+  fill: #fbf1dc;
+}
+
+.border {
+  fill: none;
+  stroke: #1d1445;
+  stroke-width: 0.5;
+  stroke-linejoin: round;
+}
+
+.shade {
+  fill: rgb(29 20 69 / 16%);
+}
+
+.net {
+  fill: rgb(29 20 69 / 26%);
+}
+
+.mesh {
+  stroke: rgb(255 255 255 / 60%);
+  stroke-width: 0.35;
+}
+
+.tape {
+  fill: #ffffff;
+  stroke: #1d1445;
+  stroke-width: 0.5;
+  stroke-linejoin: round;
+}
+
+.postEdge {
+  stroke: #1d1445;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.post {
+  stroke: #e5484d;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.knob {
+  fill: #ffd43b;
+  stroke: #1d1445;
+  stroke-width: 0.5;
+}
+
+.shadow {
+  fill: #1d1445;
+}
+
+.grip {
+  stroke: #1d1445;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.racket {
+  fill: rgb(255 255 255 / 78%);
+  stroke: #1d1445;
+  stroke-width: 1.1;
+}
+
+.strings {
+  fill: none;
+  stroke: rgb(29 20 69 / 45%);
+  stroke-width: 0.3;
+}
+
+.ball {
+  fill: #ffd43b;
+  stroke: #1d1445;
+  stroke-width: 0.75;
+}
+
+.seam {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 0.6;
+  stroke-linecap: round;
+}
+
+.gloss {
+  fill: rgb(255 255 255 / 75%);
+}
+
+.trail {
+  fill: #ffe680;
+}
+
+.ring,
+.ringBig {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 0.9;
+}
+
+.ringBig {
+  stroke: #ffd43b;
+  stroke-width: 1.4;
+}

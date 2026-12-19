@@ -29,7 +29,9 @@ export function GameIntro({ game, backTo, backLabel = 'Torna al gruppo', stakes,
       <h1 className={styles.title}>Come si gioca</h1>
       <ol className={styles.rules}>
         {game.rules.map((rule) => (
-          <li key={rule}>{rule}</li>
+          <li key={rule}>
+            <span>{rule.split('**').map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part))}</span>
+          </li>
         ))}
       </ol>
       {Guide && <Guide />}
