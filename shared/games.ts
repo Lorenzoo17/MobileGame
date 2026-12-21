@@ -12,6 +12,8 @@ export const GAME_IDS = [
   'tennis',
   'canoa',
   'corsa',
+  'biglie',
+  'gelati',
 ] as const
 export type GameId = (typeof GAME_IDS)[number]
 
@@ -162,6 +164,30 @@ export const GAMES: Record<GameId, GameInfo> = {
       '**Salta** spine e animali, sali sulle assi.',
       '**Ogni metro** è un punto.',
       '**Primo urto**: è finita.',
+    ],
+  },
+  biglie: {
+    id: 'biglie',
+    name: 'La pista delle biglie',
+    tagline: 'Ferma le biglie in mezzo al bersaglio.',
+    duration: 'circa un minuto',
+    rules: [
+      '**Trascina indietro** e lascia la biglia.',
+      '**5 biglie**: usa sponde e urti.',
+      'Conta la **distanza** dal centro.',
+      'Vince chi ha **meno centimetri**.',
+    ],
+  },
+  gelati: {
+    id: 'gelati',
+    name: 'Gelati al volo',
+    tagline: 'Prepara i gelati per i tuoi amici, prima che si stufino.',
+    duration: 'finché non perdi 3 clienti',
+    rules: [
+      '**Tocca i gusti** dal basso in alto.',
+      '**Gusto sbagliato**: il cono cade.',
+      '**Servi in fretta** e fai più punti.',
+      '**3 clienti persi** ed è finita.',
     ],
   },
 }

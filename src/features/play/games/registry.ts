@@ -1,5 +1,7 @@
 import type { GameId } from '../../../../shared/games.ts'
 import { canoeClient } from '../canoe/canoeClient.tsx'
+import { marblesClient } from '../marbles/marblesClient.tsx'
+import { gelatoClient } from '../gelato/gelatoClient.tsx'
 import { runnerClient } from '../runner/runnerClient.tsx'
 import { ferryClient } from '../ferry/ferryClient.tsx'
 import { lightsClient } from '../lights/lightsClient.tsx'
@@ -28,6 +30,8 @@ const CLIENT_GAMES: Partial<Record<GameId, AnyClientGame>> = {
   tennis: tennisClient,
   canoa: canoeClient,
   corsa: runnerClient,
+  biglie: marblesClient,
+  gelati: gelatoClient,
 }
 
 /** Il punteggio a parole; chi ha abbandonato una partita a tempo ha perso la sfida. */

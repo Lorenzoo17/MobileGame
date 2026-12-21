@@ -1,0 +1,204 @@
+/* Sotto il cartello la pista, fino in fondo allo schermo: si tira dal basso, dove sta il pollice. */
+.play {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+main:has(.play) {
+  min-height: 0;
+}
+
+.sign {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font-size: 1.1rem;
+  line-height: 1.2;
+}
+
+.count {
+  color: #ffd43b;
+  font-size: 1.5rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.dots {
+  display: flex;
+  gap: 4px;
+}
+
+.dots i {
+  width: 11px;
+  height: 11px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  opacity: 0.9;
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 10px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.aiming {
+  cursor: grab;
+}
+
+/* La pista prende tutto lo spazio che resta, e non di più. */
+.stage > svg {
+  position: absolute;
+  inset: 0 8px 10px;
+  width: calc(100% - 16px);
+  height: calc(100% - 10px);
+}
+
+.total {
+  position: absolute;
+  top: 2px;
+  left: 12px;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgb(29 20 69 / 80%);
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+.total b {
+  color: #ffd43b;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.toast,
+.done {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  margin: 0;
+  padding: 6px 18px;
+  border: 3px solid #1d1445;
+  border-radius: 14px;
+  background: #7bd88f;
+  color: #1d1445;
+  font-size: 1.2rem;
+  font-weight: 900;
+  white-space: nowrap;
+  pointer-events: none;
+  translate: -50% 0;
+  rotate: -3deg;
+  animation:
+    pop 220ms ease-out,
+    away 500ms ease-in 1.4s forwards;
+}
+
+.done {
+  top: 42%;
+  background: #ffd43b;
+  animation: pop 220ms ease-out;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.5);
+  }
+}
+
+@keyframes away {
+  to {
+    opacity: 0;
+  }
+}
+
+.hint {
+  position: absolute;
+  top: 46%;
+  right: 0;
+  left: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  margin: 0 auto;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgb(29 20 69 / 80%);
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 800;
+  pointer-events: none;
+  transition: opacity 300ms;
+}
+
+.gone {
+  opacity: 0;
+}
+
+.reveal {
+  margin-block: auto;
+}
+
+.small {
+  height: clamp(170px, 36svh, 280px);
+  overflow: hidden;
+  border-radius: 16px;
+  background: #4739af;
+}
+
+.guide {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #4739af;
+}
+
+.finger {
+  position: absolute;
+  bottom: 6%;
+  left: 52%;
+  color: #ffffff;
+  filter: drop-shadow(0 1px 0 #1d1445) drop-shadow(0 -1px 0 #1d1445) drop-shadow(1px 0 0 #1d1445) drop-shadow(-1px 0 0 #1d1445);
+}
+
+.side {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.side figure {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.side .small {
+  height: 220px;
+}
+
+.side figcaption {
+  display: grid;
+  gap: 2px;
+  font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .done {
+    animation: none;
+  }
+}

@@ -522,6 +522,93 @@ const Runner = () => (
   </Floating>
 )
 
+/** Una biglia che rotola verso il bersaglio e ci si ferma, poi da capo. */
+function Rolling() {
+  const ref = useRef<Group>(null)
+  useFrame(({ clock }) => {
+    if (!ref.current || reducedMotion) return
+    const t = (clock.elapsedTime * 0.45) % 1
+    const s = 1 - (1 - Math.min(1, t * 1.4)) ** 2
+    ref.current.position.set(0.15, 0.17, 0.95 - s * 1.55)
+    ref.current.rotation.x = -s * 9
+  })
+  return (
+    <group ref={ref} position={[0.15, 0.17, -0.6]}>
+      <mesh>
+        <sphereGeometry args={[0.17, 16, 12]} />
+        <Paint color="#74ccff" />
+      </mesh>
+    </group>
+  )
+}
+const Marbles = () => (
+  <Floating>
+    <group rotation={[0.38, 0.35, 0]} position={[0, -0.3, 0]} scale={1.15}>
+      <mesh position={[0, -0.12, 0]}>
+        <boxGeometry args={[1.7, 0.24, 2.8]} />
+        <Paint color="#f3c98b" />
+      </mesh>
+      {[-0.9, 0.9].map((x) => (
+        <mesh key={x} position={[x, 0.02, 0]}>
+          <boxGeometry args={[0.16, 0.3, 2.8]} />
+          <Paint color="#e5484d" />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.02, -1.45]}>
+        <boxGeometry args={[1.96, 0.3, 0.16]} />
+        <Paint color="#e5484d" />
+      </mesh>
+      {[0.55, 0.38, 0.21, 0.08].map((r, i) => (
+        <mesh key={r} position={[0, 0.005 + i * 0.004, -0.75]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[r, 32]} />
+          <Paint color={i % 2 ? '#fbf1dc' : i === 3 ? '#ffd43b' : '#e5484d'} />
+        </mesh>
+      ))}
+      {[
+        [-0.25, -0.62, '#ffd43b'],
+        [0.32, -0.95, '#7bd88f'],
+      ].map(([x, z, color]) => (
+        <mesh key={String(color)} position={[Number(x), 0.17, Number(z)]}>
+          <sphereGeometry args={[0.17, 16, 12]} />
+          <Paint color={String(color)} />
+        </mesh>
+      ))}
+      <mesh position={[-0.45, 0.2, 0.2]}>
+        <cylinderGeometry args={[0.13, 0.13, 0.4, 16]} />
+        <Paint color="#74ccff" />
+      </mesh>
+      <Rolling />
+    </group>
+  </Floating>
+)
+
+/** Un cono grande con tre palline e la ciliegina. */
+const Gelato = () => (
+  <Floating>
+    <group position={[0, -0.25, 0]} scale={1.05}>
+      <mesh position={[0, -0.75, 0]} rotation={[Math.PI, 0, 0]}>
+        <coneGeometry args={[0.52, 1.35, 20]} />
+        <Paint color="#f0b05f" />
+      </mesh>
+      <mesh position={[0, -0.06, 0]}>
+        <cylinderGeometry args={[0.6, 0.55, 0.16, 20]} />
+        <Paint color="#ffc985" />
+      </mesh>
+      {[
+        [0, 0.28, 0, 0.55, '#ff8fb8'],
+        [0.03, 0.88, 0, 0.49, '#9bd469'],
+        [-0.02, 1.4, 0, 0.42, '#ffe14d'],
+        [0.03, 1.88, 0, 0.16, '#e5344d'],
+      ].map(([x, y, z, r, color]) => (
+        <mesh key={String(color)} position={[Number(x), Number(y), Number(z)]}>
+          <sphereGeometry args={[Number(r), 20, 14]} />
+          <Paint color={String(color)} />
+        </mesh>
+      ))}
+    </group>
+  </Floating>
+)
+
 const SCENES: Record<GameId, () => ReactNode> = {
   traghetto: Ferry,
   fetta: Cake,
@@ -534,6 +621,8 @@ const SCENES: Record<GameId, () => ReactNode> = {
   tennis: Tennis,
   canoa: CanoeRide,
   corsa: Runner,
+  biglie: Marbles,
+  gelati: Gelato,
 }
 
 /** Un gioco senza scena sua (uno nuovo, che l'app non conosce ancora) usa quella del Traghetto. */

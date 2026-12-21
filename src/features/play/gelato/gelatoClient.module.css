@@ -1,0 +1,261 @@
+/* La gelateria riempie tutto lo schermo sotto il titolo. */
+.play {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+main:has(.play) {
+  min-height: 0;
+}
+
+.sign {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font-size: 1.05rem;
+  line-height: 1.2;
+}
+
+.count {
+  color: #ffd43b;
+  font-size: 1.5rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.lives {
+  display: flex;
+  gap: 3px;
+}
+
+.life {
+  color: #ff8270;
+  fill: #ff8270;
+}
+
+.gone {
+  color: #8f86bd;
+}
+
+.over {
+  position: absolute;
+  z-index: 3;
+  top: 42%;
+  left: 50%;
+  margin: 0;
+  padding: 8px 24px;
+  border: 3px solid #1d1445;
+  border-radius: 16px;
+  background: #ffd43b;
+  color: #1d1445;
+  font-size: 1.5rem;
+  font-weight: 900;
+  white-space: nowrap;
+  translate: -50% 0;
+  rotate: -3deg;
+}
+
+.reveal {
+  margin-block: auto;
+}
+
+.stats {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.stats div {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.stats dt {
+  color: var(--soft);
+  font-weight: 700;
+}
+
+.stats dd {
+  margin: 0;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.lost {
+  display: grid;
+  gap: 8px;
+}
+
+.lost ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lost li {
+  display: flex;
+  gap: 4px;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 8px 4px;
+  border-radius: 14px;
+  background: #c3b5ff;
+}
+
+.lost li > svg {
+  min-width: 0;
+}
+
+.lost li > svg:first-child {
+  flex: 0 1 40px;
+  height: clamp(64px, 12svh, 96px);
+}
+
+@media (max-height: 600px) {
+  .lost p {
+    display: none;
+  }
+
+  .lost li > svg:first-child {
+    height: 50px;
+  }
+}
+
+.guide {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #4739af;
+}
+
+.guide > svg:last-child:not(.finger) {
+  position: absolute;
+  right: 6%;
+  bottom: 6%;
+}
+
+.wish {
+  position: absolute;
+  inset: 7% 32% 7% 8%;
+  padding: 5px;
+  border: 3px solid #1d1445;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.wish svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.late {
+  display: grid;
+  gap: 10px;
+  place-content: center;
+  justify-items: center;
+}
+
+.late > svg:last-child:not(.finger) {
+  position: static;
+  rotate: -6deg;
+}
+
+.wait {
+  width: 72px;
+  height: 13px;
+  overflow: hidden;
+  border: 2px solid #1d1445;
+  border-radius: 999px;
+  background: #ffffff;
+}
+
+.wait i {
+  display: block;
+  width: 20%;
+  height: 100%;
+  background: #e5344d;
+}
+
+.tubs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+  align-content: center;
+  padding: 6px;
+  background: #ff9ec2;
+}
+
+.tubs span {
+  position: relative;
+  padding: 3px;
+  border: 2px solid #1d1445;
+  border-radius: 10px;
+  background: #fff6e6;
+}
+
+.tubs span svg {
+  display: block;
+  width: 100%;
+  border-radius: 0;
+}
+
+.tubs b {
+  position: absolute;
+  z-index: 1;
+  top: -3px;
+  left: -3px;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #1d1445;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.finger {
+  position: absolute;
+  right: 14%;
+  bottom: 12%;
+  color: #ffffff;
+  filter: drop-shadow(0 1px 0 #1d1445) drop-shadow(0 -1px 0 #1d1445) drop-shadow(1px 0 0 #1d1445) drop-shadow(-1px 0 0 #1d1445);
+}
+
+.side {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.side figure {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+
+.tall {
+  height: 170px;
+  padding: 10px;
+  border-radius: 16px;
+  background: #c3b5ff;
+}
+
+.tall svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
