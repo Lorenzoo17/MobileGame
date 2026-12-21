@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { GAMES } from '../../../shared/games.ts'
 import { useToday } from '../../api/hooks.ts'
+import { GameMusic } from '../../audio/GameMusic.tsx'
 import { BackBar, Loading, Page } from '../../components/Page.tsx'
 import { AVATAR_FILL } from '../../styles/theme.ts'
 import { useCurrentUser } from '../auth/currentUser.ts'
@@ -35,7 +36,8 @@ export function PracticePage() {
 
   return (
     <Page fill>
-      <BackBar to={home} label="Torna al gruppo" title="Prova libera" />
+      <BackBar to={home} label="Torna al gruppo" title="Prova libera" sound />
+      <GameMusic game={info.id} />
       <game.Practice color={AVATAR_FILL[me.avatar.color]} home={home} />
     </Page>
   )

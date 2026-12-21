@@ -7,6 +7,7 @@ import { useCurrentUser } from '../auth/currentUser.ts'
 import { DeleteAccount } from './DeleteAccount.tsx'
 import { Help } from './Help.tsx'
 import { Notifications } from './Notifications.tsx'
+import { Sounds } from './Sounds.tsx'
 import styles from './SettingsPage.module.css'
 
 export function SettingsPage() {
@@ -27,6 +28,7 @@ export function SettingsPage() {
         </Button>
       </section>
 
+      <Sounds />
       <Notifications />
       <Help />
       <DeleteAccount />

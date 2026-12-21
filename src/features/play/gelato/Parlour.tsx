@@ -74,7 +74,7 @@ export function Parlour({ data, shop, guestOf, onTap, hint = null }: Props) {
             <Cone order={shop.hand} room={4} label={shop.hand.length ? `In mano: ${orderText(shop.hand)}` : 'Un cono vuoto'} />
           )}
         </div>
-        <div className={css.tubs}>
+        <div className={css.tubs} data-sound="none">
           {INGREDIENTS.map((kind, i) => (
             <button
               key={kind}

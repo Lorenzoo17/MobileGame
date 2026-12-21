@@ -21,6 +21,7 @@ import {
   type TrainRun,
   type TrainState,
 } from '../../../../shared/train.ts'
+import { play } from '../../../audio/engine.ts'
 import { Button } from '../../../components/Button.tsx'
 import { FormError } from '../../../components/FormError.tsx'
 import { useCurrentUser } from '../../auth/currentUser.ts'
@@ -97,11 +98,18 @@ function Play({ current, round, pending, error, color, onMove }: RoundPlayProps<
     if (!next) {
       queued.current = []
       setBump((n) => n + 1)
+      play('train.bump')
       return
     }
     path.current += dir
     const run = { path: path.current, ms: Math.max(0, Math.round(Date.now() - (current.endsAt - current.limitMs))) }
     sender.latest.current = run
+    play('train.move', { n: next.steps })
+    if (next.taken.size > state.taken.size) play('train.token', { after: MOVE_MS * 0.7 })
+    if (next.status === 'arrived') {
+      play('train.whistle', { after: MOVE_MS })
+      play('game.win', { after: MOVE_MS + 550 })
+    } else if (next.status !== 'run') play('game.over', { after: MOVE_MS + 150 })
     if (next.status !== 'run') sender.sendAfter(run, MOVE_MS + END_PAUSE_MS)
     setAnim({ start: Date.now(), next })
     setNow(Date.now())
@@ -148,7 +156,7 @@ function Play({ current, round, pending, error, color, onMove }: RoundPlayProps<
 
   return (
     <div className={css.play}>
-      <RoundClock endsAt={current.endsAt} limitMs={current.limitMs} />
+      <RoundClock endsAt={current.endsAt} limitMs={current.limitMs} over={state.status !== 'run'} />
       <NightFair
         fill
         groundInset={30}

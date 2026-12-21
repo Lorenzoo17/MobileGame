@@ -19,6 +19,7 @@ import {
   type TennisMove,
   type Touch,
 } from '../../../../shared/tennis.ts'
+import { play } from '../../../audio/engine.ts'
 import { Button } from '../../../components/Button.tsx'
 import { FormError } from '../../../components/FormError.tsx'
 import { useCurrentUser } from '../../auth/currentUser.ts'
@@ -113,6 +114,10 @@ function Play({ current, error, color, onMove }: RoundPlayProps<TennisData, Tenn
         f.ran += run
         const shot = data.shots[f.hits.length]
         if (over || !shot) continue
+        // Il colpo dell'avversario e il rimbalzo, nel passo in cui succedono.
+        const passed = (ms: number) => f.t >= ms && f.t - step < ms
+        if (passed(shot.at)) play('tennis.rival', { pan: shot.from[0] / 5 })
+        if (passed(shot.at + shot.fly)) play('tennis.bounce', { pan: shot.to[0] / 5 })
         const gap = gapAt(shot, f.t, f.spot)
         if (gap !== null && gap <= REACH) {
           const here = touch(f.t, f.spot)
@@ -120,9 +125,11 @@ function Play({ current, error, color, onMove }: RoundPlayProps<TennisData, Tenn
           f.hits = [...f.hits, here]
           f.lastHit = { ms: f.t, spot: [ball.x, ball.y], side: ball.x >= f.spot[0] ? 1 : -1 }
           closest.current = null
+          play('tennis.hit', { n: f.hits.length, pan: ball.x / 5 })
           sender.latest.current = { hits: f.hits, miss: null }
           if (f.hits.length === data.shots.length) {
             over = true
+            play('game.win', { after: 250 })
             sender.sendAfter(sender.latest.current, END_PAUSE_MS)
           }
         } else if (gap !== null && gap < (closest.current?.gap ?? Infinity)) {
@@ -131,6 +138,7 @@ function Play({ current, error, color, onMove }: RoundPlayProps<TennisData, Tenn
         if (gap === null && f.t > shot.at + lifeOf(shot)) {
           over = true
           setLost(true)
+          play('game.over')
           sender.sendAfter({ hits: f.hits, miss: closest.current?.at ?? null }, END_PAUSE_MS)
         }
       }

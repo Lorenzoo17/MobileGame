@@ -1,5 +1,6 @@
 import { useRef, useState, type PointerEvent } from 'react'
 import { CAKE_RADIUS, CENTER, clip, outlineOf, pieceOf, SQUARE_HALF, type Cake, type Cut, type Point } from '../../../../shared/slice.ts'
+import { play } from '../../../audio/engine.ts'
 import styles from './CakeBoard.module.css'
 
 const INK = '#1d1445'
@@ -240,7 +241,10 @@ export function CakeBoard({ cake, editing, lines = [], reveal, label, className 
     if (!editing || !dragging || !cut) return
     editing.onChange({ ...cut, [dragging]: toBoard(event) })
   }
-  const up = () => setDragging(null)
+  const up = () => {
+    if (dragging) play('slice.cut')
+    setDragging(null)
+  }
 
   const shown: CutLine[] = [...lines, ...(cut ? [{ id: 'mio', cut, color: INK }] : [])]
 

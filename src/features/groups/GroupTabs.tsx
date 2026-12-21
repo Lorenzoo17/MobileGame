@@ -22,7 +22,7 @@ export function GroupTabs() {
       </main>
       <nav className={styles.tabs} aria-label="Sezioni del gruppo">
         {tabs.map(({ to, label, Icon }) => (
-          <NavLink key={to} to={to} end replace className={styles.tab}>
+          <NavLink key={to} to={to} end replace className={styles.tab} data-sound="tab">
             <Icon size={26} strokeWidth={2.4} aria-hidden="true" />
             {label}
           </NavLink>

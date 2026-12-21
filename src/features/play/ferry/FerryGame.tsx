@@ -1,6 +1,7 @@
 import { Undo2 } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { checkRoute, tapStop, type FerryMap, type RouteCheck } from '../../../../shared/ferry.ts'
+import { play } from '../../../audio/engine.ts'
 import { Button } from '../../../components/Button.tsx'
 import { FormError } from '../../../components/FormError.tsx'
 import { FerryBoard } from './FerryBoard.tsx'
@@ -60,17 +61,19 @@ export function FerryGame({ map, boatColor, submitLabel, validHint, onSubmit, on
     setRoute(next)
     onStarted?.(next.length > 1)
   }
+  const sail = (id: string) => {
+    const next = tapStop(map, route, id)
+    if (!next) return play('ferry.no')
+    if (next.length > route.length) play('ferry.sail', { n: next.length - 2 })
+    else if (next.length < route.length) play('ferry.undo')
+    changeRoute(next)
+  }
   const voyages = useMemo(() => [{ id: 'mia', route, color: boatColor }], [route, boatColor])
 
   return (
     <div className={styles.game}>
       <Hud fuel={map.fuel} check={check} />
-      <FerryBoard
-        className={styles.board}
-        map={map}
-        voyages={voyages}
-        onTap={locked ? undefined : (id) => changeRoute(tapStop(map, route, id) ?? route)}
-      />
+      <FerryBoard className={styles.board} map={map} voyages={voyages} onTap={locked ? undefined : sail} />
       {outcome ?? (
         <>
           <p className={styles.hint} role="status">
@@ -81,13 +84,24 @@ export function FerryGame({ map, boatColor, submitLabel, validHint, onSubmit, on
             <button
               type="button"
               className={styles.undo}
+              data-sound="none"
               aria-label="Torna indietro di una fermata"
               disabled={locked || route.length === 1}
-              onClick={() => changeRoute(route.slice(0, -1))}
+              onClick={() => {
+                play('ferry.undo')
+                changeRoute(route.slice(0, -1))
+              }}
             >
               <Undo2 size={24} strokeWidth={2.75} />
             </button>
-            <Button disabled={!check.valid || pending} onClick={() => onSubmit(route)}>
+            <Button
+              data-sound="none"
+              disabled={!check.valid || pending}
+              onClick={() => {
+                play('ferry.horn')
+                onSubmit(route)
+              }}
+            >
               {check.valid ? submitLabel(check.passengers) : 'Arriva alla Boa'}
             </Button>
           </div>

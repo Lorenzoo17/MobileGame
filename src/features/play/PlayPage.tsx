@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router'
 import type { ChallengeDto } from '../../../shared/api.ts'
 import { useAttempt, useAttemptStep, useChallenge, useSubmitMove } from '../../api/hooks.ts'
 import { ApiError } from '../../api/http.ts'
+import { GameMusic } from '../../audio/GameMusic.tsx'
 import { Button } from '../../components/Button.tsx'
 import { LeaveGuard } from '../../components/LeaveGuard.tsx'
 import { BackBar, LoadError, Loading, Page } from '../../components/Page.tsx'
@@ -55,7 +56,8 @@ export function PlayPage() {
 
   return (
     <Page fill>
-      <BackBar to={home} label="Torna al gruppo" title={challenge?.game.name} />
+      <BackBar to={home} label="Torna al gruppo" title={challenge?.game.name} sound />
+      {challenge && <GameMusic game={challenge.game.id} />}
       {challenge && game?.Play && challenge.data !== null && (
         <game.Play
           data={challenge.data}
@@ -121,7 +123,8 @@ function TimedPlay({ challenge, game, home, resultsPath }: { challenge: Challeng
   const Timed = game.Timed!
   return (
     <Page fill>
-      <BackBar to={home} label="Torna al gruppo" title={challenge.game.name} />
+      <BackBar to={home} label="Torna al gruppo" title={challenge.game.name} sound />
+      {!finishedAtStart.current && <GameMusic game={challenge.game.id} />}
       <Timed
         attempt={attempt}
         color={AVATAR_FILL[me.avatar.color]}

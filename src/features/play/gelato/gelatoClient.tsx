@@ -20,6 +20,7 @@ import {
   type Tap,
 } from '../../../../shared/gelato.ts'
 import { Avatar } from '../../../components/Avatar.tsx'
+import { play } from '../../../audio/engine.ts'
 import { FormError } from '../../../components/FormError.tsx'
 import { useCurrentUser } from '../../auth/currentUser.ts'
 import { useMaybeOpenGroup } from '../../groups/GroupLayout.tsx'
@@ -86,8 +87,13 @@ function Play({ current, error, onMove }: RoundPlayProps<GelatoData, GelatoMove>
     let now = live.current
     if (now.over) return
     while (!now.over && now.tick + 1 <= due) now = step(data, now)
+    if (now.lost > live.current.lost) play('gelato.lost')
+    if (now.next > live.current.next) play('gelato.guest')
     live.current = now
-    if (now.over) sender.sendAfter({ taps: taps.current }, END_PAUSE_MS)
+    if (now.over) {
+      play('game.over', { after: 500 })
+      sender.sendAfter({ taps: taps.current }, END_PAUSE_MS)
+    }
     setShop(now)
   }
   const advanceRef = useRef(advance)
@@ -112,6 +118,9 @@ function Play({ current, error, onMove }: RoundPlayProps<GelatoData, GelatoMove>
     taps.current = [...taps.current, [now.tick - mark.current, ingredient]]
     mark.current = now.tick
     sender.latest.current = { taps: taps.current }
+    if (next.mistakes > now.mistakes) play('gelato.splat')
+    else if (next.served > now.served) play('gelato.served')
+    else play('gelato.scoop', { n: next.hand.length - 1 })
     live.current = next
     setShop(next)
   }

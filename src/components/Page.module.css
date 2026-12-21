@@ -33,8 +33,23 @@
   color: var(--accent);
 }
 
-.back:active {
+.back:active,
+.sound:active {
   background: var(--panel);
+}
+
+.sound {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  margin: 0 -12px 0 auto;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
 }
 
 .barTitle {

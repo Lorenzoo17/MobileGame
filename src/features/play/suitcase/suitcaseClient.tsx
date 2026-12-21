@@ -20,6 +20,7 @@ import {
   type SuitcaseData,
   type SuitcaseMove,
 } from '../../../../shared/suitcase.ts'
+import { play } from '../../../audio/engine.ts'
 import { Button } from '../../../components/Button.tsx'
 import { FormError } from '../../../components/FormError.tsx'
 import type { ClientGame, VisibleResults } from '../games/types.ts'
@@ -140,6 +141,7 @@ function Play({ current, pending, error, onMove }: RoundPlayProps<Box, Packing>)
     } catch {
       // Senza cattura il trascinamento funziona lo stesso dentro il disegno.
     }
+    play('suitcase.grab')
     const at = pointOf(event)
     const inCase = placements.find((p) => p.piece === piece)
     const rot = inCase?.rot ?? benchRot[piece]!
@@ -170,6 +172,7 @@ function Play({ current, pending, error, onMove }: RoundPlayProps<Box, Packing>)
     if (!held) return
     const others = placements.filter((p) => p.piece !== held.piece)
     if (!held.moved) {
+      play('suitcase.turn')
       // Un tocco: un quarto di giro. Nella valigia si gira sul posto, se c'è spazio anche spostandolo di poco.
       const rot = (held.rot + 1) % 4
       if (held.from === 'bench') rotateOnBench(held.piece, rot)
@@ -185,8 +188,11 @@ function Play({ current, pending, error, onMove }: RoundPlayProps<Box, Packing>)
       }
     } else {
       const spot = snapOf(box, shift, held)
-      if (packed(box, [...others, spot])) update([...others, spot])
-      else {
+      if (packed(box, [...others, spot])) {
+        play('suitcase.place', { n: others.length })
+        update([...others, spot])
+      } else {
+        play('suitcase.back')
         // Fuori dalla valigia, o sopra un altro pezzo: torna al suo posto sul vassoio.
         update(others)
         setBenchRot(benchRot.map((r, i) => (i === held.piece ? held.rot : r)))
@@ -201,6 +207,7 @@ function Play({ current, pending, error, onMove }: RoundPlayProps<Box, Packing>)
     if (locked) return
     setHeld(null)
     setClosing(true)
+    play('suitcase.close')
     const ms = Math.round(current.limitMs - Math.max(0, current.endsAt - Date.now()))
     sender.send({ placements, ms: Math.max(0, Math.min(current.limitMs, ms)) })
   }
@@ -215,7 +222,7 @@ function Play({ current, pending, error, onMove }: RoundPlayProps<Box, Packing>)
 
   return (
     <div className={css.play}>
-      <RoundClock endsAt={current.endsAt} limitMs={current.limitMs} />
+      <RoundClock endsAt={current.endsAt} limitMs={current.limitMs} over={closing} />
       <svg
         ref={svg}
         viewBox={`0 0 ${VIEW_W} ${height}`}
@@ -302,7 +309,7 @@ function Play({ current, pending, error, onMove }: RoundPlayProps<Box, Packing>)
           Se chiudi ora <strong>{value * 10 + seconds}</strong> punti
         </span>
       </p>
-      <Button onClick={close} disabled={locked}>
+      <Button data-sound="none" onClick={close} disabled={locked}>
         Chiudi la valigia
       </Button>
       <FormError message={error} />

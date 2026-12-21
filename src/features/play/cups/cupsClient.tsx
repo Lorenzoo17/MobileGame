@@ -7,7 +7,9 @@ import {
   finalSlots,
   foundIn,
   generateCupsData,
+  LEAD_MS,
   LIFT_MS,
+  SHOW_MS,
   swapsStart,
   viewOf,
   type CupsData,
@@ -15,6 +17,7 @@ import {
   type CupsView,
   type Slot,
 } from '../../../../shared/cups.ts'
+import { play } from '../../../audio/engine.ts'
 import { Button } from '../../../components/Button.tsx'
 import { FormError } from '../../../components/FormError.tsx'
 import type { ClientGame, VisibleResults } from '../games/types.ts'
@@ -83,6 +86,7 @@ function Board({ view, poses, lift, picks, checked = false, onPick, label, bare 
             key={slot}
             type="button"
             className={css.slot}
+            data-sound="none"
             style={{ left: `${SLOT_X[slot]}%`, ...slotBand(bare ? 'bare' : 'tall') }}
             disabled={!onPick || which >= 0}
             aria-label={`Cilindro ${['a sinistra', 'al centro', 'a destra'][slot]}`}
@@ -127,12 +131,30 @@ function Play({ current, pending, error, onMove }: RoundPlayProps<CupsView, Slot
   const { poses, lift } = posesAt(view, ms)
   const shownLift = doneAt === null ? lift : Math.min(1, (now - doneAt) / LIFT_MS)
 
+  // I suoni dei cilindri, agli orari decisi dall'inizio del giro: quelli già passati si saltano.
+  useEffect(() => {
+    const timers: ReturnType<typeof setTimeout>[] = []
+    const at = (time: number, run: () => void) => {
+      const wait = startedAt + time - Date.now()
+      if (wait > -50) timers.push(setTimeout(run, wait))
+    }
+    at(LEAD_MS, () => play('cups.lift'))
+    at(LEAD_MS + SHOW_MS - 60, () => play('cups.lower'))
+    view.swaps.forEach(([a, b], k) =>
+      at(swapsStart() + k * (view.swapMs + view.gapMs), () => play('cups.swap', { pan: ((a + b) / 2 - 1) * 0.5 })),
+    )
+    return () => timers.forEach(clearTimeout)
+  }, [view, startedAt])
+
   const choose = (slot: Slot) => {
     if (!answering || complete || sender.sent.current || picks.includes(slot)) return
     const next = [...picks, slot]
     setPicks(next)
     sender.latest.current = next
-    if (next.length === view.prizes.length || foundIn(view, next) < next.length) {
+    const right = foundIn(view, next) === next.length
+    play(right ? 'game.right' : 'game.wrong', { n: next.length - 1 })
+    if (next.length === view.prizes.length || !right) {
+      play(right ? 'game.win' : 'game.over', { after: 500 })
       setDoneAt(Date.now())
       sender.sendAfter(next, REVEAL_PAUSE_MS)
     }
@@ -162,7 +184,7 @@ function Play({ current, pending, error, onMove }: RoundPlayProps<CupsView, Slot
 
   return (
     <div className={css.play}>
-      <RoundClock endsAt={current.endsAt} limitMs={current.limitMs} />
+      <RoundClock endsAt={current.endsAt} limitMs={current.limitMs} over={complete} />
       <NightFair
         groundInset={7}
         reach={22}

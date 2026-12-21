@@ -12,6 +12,7 @@ import {
   type Cake,
   type Cut,
 } from '../../../../shared/slice.ts'
+import { play } from '../../../audio/engine.ts'
 import { Avatar } from '../../../components/Avatar.tsx'
 import { Button } from '../../../components/Button.tsx'
 import { FormError } from '../../../components/FormError.tsx'
@@ -148,6 +149,7 @@ function Cutting({
   const send = (move: Cut | null) => {
     if (sent.current) return
     sent.current = true
+    play(move ? 'slice.chop' : 'game.over')
     onMove(move)
   }
   const sendRef = useRef(send)
@@ -178,14 +180,22 @@ function Cutting({
             : 'Il taglio deve attraversare il dolce da bordo a bordo.'}
       </p>
       <FormError message={error} />
-      <Button disabled={!valid || pending} onClick={() => send(cut)}>
+      <Button data-sound="none" disabled={!valid || pending} onClick={() => send(cut)}>
         Conferma il taglio
       </Button>
     </>
   )
 }
 
+/** Fino a questo scarto (in decimi) la fetta è venuta bene, e si sente. */
+const GOOD_CUT = 25
+
 function Revealed({ guest, done: { cake, cut }, color }: { guest: PlayerDto; done: DoneCake; color: string }) {
+  useEffect(() => {
+    if (!cut) return
+    const error = errorOf(cake, cut)
+    play(error === 0 ? 'game.win' : error <= GOOD_CUT ? 'game.right' : 'game.wrong', { after: 450 })
+  }, [cake, cut])
   return (
     <>
       <CakeBoard cake={cake} label={`${CAKE_NAMES[cake.kind].name} tagliata`} reveal={cut ?? undefined} />

@@ -17,6 +17,7 @@ import {
   type TowerLevel,
   type TowerMove,
 } from '../../../../shared/tower.ts'
+import { play } from '../../../audio/engine.ts'
 import { FormError } from '../../../components/FormError.tsx'
 import type { ClientGame, VisibleResults } from '../games/types.ts'
 import { RoundClock } from '../RoundClock.tsx'
@@ -88,6 +89,9 @@ function Play({ current, round, pending, error, onMove }: RoundPlayProps<TowerLe
   const appear = nextAppearance(drops)
   const ready = !over && ms >= appear && !sender.sent.current
   const prize = level.prizes[index]
+  useEffect(() => {
+    if (ready) play('tower.crane')
+  }, [ready])
 
   const drop = () => {
     if (!ready || !prize) return
@@ -96,8 +100,18 @@ function Play({ current, round, pending, error, onMove }: RoundPlayProps<TowerLe
     setDrops(next)
     sender.latest.current = next
     const tower = buildTower(level, next)!
-    if (!tower.at(-1)!.ok) sender.sendAfter(next, LAND_MS + SLIP_MS + END_PAUSE_MS)
-    else if (next.length === total) sender.sendAfter(next, LAND_MS + END_PAUSE_MS)
+    play('tower.drop')
+    if (!tower.at(-1)!.ok) {
+      play('tower.fall', { after: LAND_MS })
+      play('game.over', { after: LAND_MS + 1_100 })
+      sender.sendAfter(next, LAND_MS + SLIP_MS + END_PAUSE_MS)
+      return
+    }
+    play('tower.land', { n: next.length - 1, after: LAND_MS })
+    if (next.length === total) {
+      play('game.win', { after: LAND_MS + 200 })
+      sender.sendAfter(next, LAND_MS + END_PAUSE_MS)
+    }
   }
 
   const lastDrop = drops.at(-1)
@@ -123,7 +137,7 @@ function Play({ current, round, pending, error, onMove }: RoundPlayProps<TowerLe
 
   return (
     <div className={css.play}>
-      <RoundClock endsAt={current.endsAt} limitMs={current.limitMs} />
+      <RoundClock endsAt={current.endsAt} limitMs={current.limitMs} over={over} />
       <p className={css.status}>
         <Progress total={total} up={up} now={over ? null : index} />
         <span>
@@ -135,6 +149,7 @@ function Play({ current, round, pending, error, onMove }: RoundPlayProps<TowerLe
           <button
             type="button"
             className={css.drop}
+            data-sound="none"
             onPointerDown={(event) => {
               event.preventDefault()
               drop()

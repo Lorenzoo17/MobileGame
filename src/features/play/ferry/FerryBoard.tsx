@@ -140,6 +140,7 @@ export function FerryBoard({ map, voyages, onTap, replay = false, className }: P
                 className={styles.stop}
                 style={area}
                 disabled={!onTap}
+                data-sound="none"
                 aria-disabled={onTap ? !reachable : undefined}
                 aria-pressed={onTap ? aboard : undefined}
                 aria-label={isNext ? `${label}, costa ${nextLink.cost} di carburante` : label}

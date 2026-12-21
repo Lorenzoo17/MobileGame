@@ -20,6 +20,7 @@ import {
   type Roll,
   type Shot,
 } from '../../../../shared/marbles.ts'
+import { play } from '../../../audio/engine.ts'
 import { FormError } from '../../../components/FormError.tsx'
 import { NightFair } from '../fair/NightFair.tsx'
 import type { ClientGame, VisibleResults } from '../games/types.ts'
@@ -77,6 +78,19 @@ function shotFrom(dx: number, dy: number, height: number): { shot: Shot; aim: Ai
   return validShot(shot) ? { shot, aim: { dir: [wx, wy] as Point, power } } : null
 }
 
+/** Un cambio di velocità più grande di così, in uno scatto, è un urto (l'attrito toglie molto meno). */
+const KNOCK = 0.35
+
+/** Uno scatto con i suoi rumori: due biglie che si toccano, una sul legno, una nella canaletta. */
+function stepAloud(roll: Roll) {
+  const before = roll.marbles.map((m) => ({ ...m }))
+  roll.step()
+  const jolts = roll.marbles.map((m, i) => Math.hypot(m.vx - before[i]!.vx, m.vy - before[i]!.vy))
+  const struck = jolts.filter((jolt) => jolt > KNOCK)
+  if (roll.marbles.some((m, i) => m.out && !before[i]!.out)) play('marbles.gutter')
+  else if (struck.length) play(struck.length > 1 ? 'marbles.clack' : 'marbles.wood', { level: 0.25 + Math.max(...struck) / 10 })
+}
+
 /** Si trascina all'indietro dalla biglia (o da dove si vuole) e si lascia: la biglia rotola. Cinque volte. */
 function Play({ current, error, color, onMove }: RoundPlayProps<MarbleData, MarbleMove>) {
   const data = current.view
@@ -101,7 +115,7 @@ function Play({ current, error, color, onMove }: RoundPlayProps<MarbleData, Marb
       const live = roll.current
       if (!live) return
       const due = (performance.now() - live.from) / TICK_MS
-      while (!live.roll.done && live.roll.tick < due) live.roll.step()
+      while (!live.roll.done && live.roll.tick < due) stepAloud(live.roll)
       if (live.roll.done) {
         const end = live.roll.marbles
         roll.current = null
@@ -109,9 +123,14 @@ function Play({ current, error, color, onMove }: RoundPlayProps<MarbleData, Marb
         const thrown = end.at(-1)!
         const lost = end.filter((m) => m.out).length - rest.filter((m) => m.out).length
         if (thrown.out || lost > 0) setToast({ text: lost > 1 ? 'Due nella canaletta!' : 'Nella canaletta!', key: end.length })
-        else setToast({ text: cm(distanceMm(data, thrown)), key: end.length })
+        else {
+          const mm = distanceMm(data, thrown)
+          setToast({ text: cm(mm), key: end.length })
+          play('marbles.stop', { n: mm < 40 ? 3 : mm < 100 ? 2 : mm < 220 ? 1 : 0 })
+        }
         if (end.length >= MARBLES) {
           setOver(true)
+          play('game.right', { n: 1, after: 500 })
           sender.sendAfter({ shots: shots.current }, END_PAUSE_MS)
         }
         return
@@ -146,6 +165,7 @@ function Play({ current, error, color, onMove }: RoundPlayProps<MarbleData, Marb
     shots.current = [...shots.current, plan.shot]
     sender.latest.current = { shots: shots.current }
     setToast(null)
+    play('marbles.launch', { level: 0.4 + 0.6 * plan.aim.power })
     roll.current = { roll: rollShot(data, rest, plan.shot), from: performance.now() }
     setFrame((n) => n + 1)
   }

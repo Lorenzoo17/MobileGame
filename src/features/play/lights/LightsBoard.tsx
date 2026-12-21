@@ -21,6 +21,7 @@ export function LightsBoard({ lit, onTap, small = false, stage = false, label }:
     <div
       className={[styles.board, small && styles.small, stage && styles.stage, onTap && styles.ready].filter(Boolean).join(' ')}
       role="group"
+      data-sound="none"
       aria-label={label}
     >
       <div className={styles.bulbs} aria-hidden="true" />

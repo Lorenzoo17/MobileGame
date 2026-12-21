@@ -69,6 +69,7 @@ server/
   lib/             Token, cookie, email, notifiche push, errori, date
 src/
   api/             Chiamate al server e hook di React Query
+  audio/           Musica e suoni, tutti generati: canzoni (songs.ts), effetti (effects.ts), motore e scelte
   components/      Componenti riutilizzabili
   features/        Una cartella per area: auth, settings, groups, leaderboard, play
                    (play/games/registry.ts: la parte del gioco che vede l'app)

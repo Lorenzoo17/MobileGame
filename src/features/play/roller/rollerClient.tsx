@@ -20,6 +20,7 @@ import {
   type RollerMove,
   type RollerState,
 } from '../../../../shared/roller.ts'
+import { play } from '../../../audio/engine.ts'
 import { Button } from '../../../components/Button.tsx'
 import { FormError } from '../../../components/FormError.tsx'
 import { useCurrentUser } from '../../auth/currentUser.ts'
@@ -116,7 +117,14 @@ function Play({ current, round, pending, error, color, onMove }: RoundPlayProps<
     const next = advance(board, state, dir)
     moves.current += dir
     sender.latest.current = moves.current
-    if (next.done) sender.sendAfter(moves.current, ROLL_MS + CLEAR_MS)
+    if (next.fell) play('roller.fall', { after: ROLL_MS * 0.6 })
+    else if (next.colored.size > state.colored.size) {
+      play('roller.paint', { n: (next.colored.size / allCells(board).length) * 12, after: ROLL_MS * 0.6 })
+    } else play('roller.roll', { after: ROLL_MS * 0.6 })
+    if (next.done) {
+      play('game.win', { after: ROLL_MS + 120 })
+      sender.sendAfter(moves.current, ROLL_MS + CLEAR_MS)
+    }
     setAnim({ dir, from: verts, start: Date.now(), next })
     setNow(Date.now())
   }
@@ -149,7 +157,7 @@ function Play({ current, round, pending, error, color, onMove }: RoundPlayProps<
 
   return (
     <div className={css.play}>
-      <RoundClock endsAt={current.endsAt} limitMs={current.limitMs} />
+      <RoundClock endsAt={current.endsAt} limitMs={current.limitMs} over={state.done} />
       <div className={css.status}>
         <span>{cellsText(board, state)}</span>
         <span>{movesText(moves.current.length)}</span>

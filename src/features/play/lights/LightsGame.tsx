@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { cleared, flashAt, rightInARow, watchMs, type LightsRound } from '../../../../shared/lights.ts'
+import { play } from '../../../audio/engine.ts'
 import { Button } from '../../../components/Button.tsx'
 import { FormError } from '../../../components/FormError.tsx'
 import { RoundClock } from '../RoundClock.tsx'
@@ -103,6 +104,8 @@ function Playing({
   const latest = useRef<number[]>([])
   latest.current = taps
   const sent = useRef(false)
+  /** Finita da sola, prima dello zero. */
+  const settled = useRef(false)
   const send = (move: number[]) => {
     if (sent.current) return
     sent.current = true
@@ -122,11 +125,17 @@ function Playing({
     round.sequence.forEach((face, i) => {
       const on = startedAt + flashAt(round, i)
       if (on < Date.now()) return
-      at(on, () => setFlash({ face, n: i + 1 }))
+      at(on, () => {
+        setFlash({ face, n: i + 1 })
+        play('lights.face', { n: face })
+      })
       at(on + round.flashMs, () => setFlash(null))
     })
     at(startedAt + watchMs(round), () => setPhase('answer'))
-    at(endsAt, () => sendRef.current(latest.current))
+    at(endsAt, () => {
+      if (!settled.current) play('game.over')
+      sendRef.current(latest.current)
+    })
     return () => timers.forEach(clearTimeout)
   }, [round, startedAt, endsAt])
 
@@ -148,7 +157,14 @@ function Playing({
     setTaps(next)
     setPressed(face)
     // Il timer non si annulla: la mossa deve partire comunque, se no il turno scade.
-    if (next.length === round.sequence.length || rightInARow(round.sequence, next) < next.length) {
+    const slip = rightInARow(round.sequence, next) < next.length
+    if (slip) {
+      play('lights.wrong')
+      play('game.over', { after: 450 })
+    } else play('lights.face', { n: face })
+    if (next.length === round.sequence.length || slip) {
+      settled.current = true
+      if (!slip) play('game.win', { after: 350 })
       setTimeout(() => sendRef.current(next), LAST_TAP_PAUSE_MS)
     }
   }
@@ -171,7 +187,7 @@ function Playing({
 
   return (
     <>
-      <RoundClock endsAt={endsAt} limitMs={round.answerMs} />
+      <RoundClock endsAt={endsAt} limitMs={round.answerMs} over={complete} />
       <NightFair sign={sign} groundInset={4} floor={COUNTER_BASE}>
         <div className={styles.counter}>
           <LightsBoard

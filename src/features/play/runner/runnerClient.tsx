@@ -19,6 +19,7 @@ import {
   type RunnerMove,
 } from '../../../../shared/runner.ts'
 import { Button } from '../../../components/Button.tsx'
+import { play } from '../../../audio/engine.ts'
 import { FormError } from '../../../components/FormError.tsx'
 import { useCurrentUser } from '../../auth/currentUser.ts'
 import type { ClientGame, VisibleResults } from '../games/types.ts'
@@ -110,10 +111,17 @@ function Play({ current, error, color, onMove }: RoundPlayProps<RunnerData, Runn
         if (down || up) sender.latest.current = { presses: [...presses] }
         f.before = f.runner
         f.runner = step(data, f.runner, down, up)
+        const [was, is] = [f.before, f.runner]
+        if (is.on === null && is.vy > 0 && was.vy <= 0) play('runner.jump')
+        else if (is.on !== null && was.on === null) play('runner.land')
+        const hundreds = Math.floor(is.x / 100)
+        if (hundreds > Math.floor(was.x / 100)) play('game.mark', { n: hundreds - 1 })
         const hit = hitOf(data, f.runner)
         if (hit || f.runner.x >= LENGTH) {
           over = true
           setCrash({ hit, at: time })
+          if (hit) play('runner.crash')
+          play(hit ? 'game.over' : 'game.win', { after: hit ? 600 : 0 })
           sender.sendAfter({ presses: [...presses] }, END_PAUSE_MS)
         }
       }

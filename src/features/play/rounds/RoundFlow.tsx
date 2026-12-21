@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import type { ChallengeEntryDto } from '../../../../shared/api.ts'
+import { play } from '../../../audio/engine.ts'
 import { Avatar } from '../../../components/Avatar.tsx'
 import { Button, ButtonLink } from '../../../components/Button.tsx'
 import { FormError } from '../../../components/FormError.tsx'
@@ -143,6 +144,8 @@ export function RoundFlow<View, Move>({
 export function useRoundSender<Move>(onMove: (move: Move | null) => void, endsAt: number, error?: string) {
   const latest = useRef<Move | null>(null)
   const sent = useRef(false)
+  /** Il gioco ha già finito da solo: il suono di com'è andata l'ha già fatto lui. */
+  const settled = useRef(false)
   const send = (move: Move | null) => {
     if (sent.current) return
     sent.current = true
@@ -154,7 +157,13 @@ export function useRoundSender<Move>(onMove: (move: Move | null) => void, endsAt
     if (error) sent.current = false
   }, [error])
   useEffect(() => {
-    const timer = setTimeout(() => sendRef.current(latest.current), Math.max(0, endsAt - Date.now()))
+    const timer = setTimeout(
+      () => {
+        if (!sent.current && !settled.current) play('game.over')
+        sendRef.current(latest.current)
+      },
+      Math.max(0, endsAt - Date.now()),
+    )
     return () => clearTimeout(timer)
   }, [endsAt])
   return {
@@ -165,6 +174,7 @@ export function useRoundSender<Move>(onMove: (move: Move | null) => void, endsAt
     /** Manda dopo una pausa, per far vedere l'ultima animazione. */
     sendAfter: (move: Move | null, ms: number) => {
       latest.current = move
+      settled.current = true
       setTimeout(() => sendRef.current(move), ms)
     },
     sent,

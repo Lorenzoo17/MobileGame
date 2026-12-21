@@ -2,6 +2,7 @@ import { ArrowLeft } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ApiError } from '../api/http.ts'
+import { SoundButton } from '../audio/SoundButton.tsx'
 import { Button, ButtonLink } from './Button.tsx'
 import styles from './Page.module.css'
 
@@ -18,14 +19,15 @@ export const PageForm = (props: Omit<ComponentProps<'form'>, 'className'>) => (
 /** Azioni principali, in fondo allo schermo: a portata di pollice. */
 export const BottomActions = ({ children }: { children: ReactNode }) => <div className={styles.bottom}>{children}</div>
 
-type BackBarProps = { to: string; label: string; title?: string }
-export function BackBar({ to, label, title }: BackBarProps) {
+type BackBarProps = { to: string; label: string; title?: string; /** L'altoparlante a destra: nelle partite. */ sound?: boolean }
+export function BackBar({ to, label, title, sound }: BackBarProps) {
   return (
     <header className={styles.bar}>
-      <Link to={to} className={styles.back} aria-label={label} viewTransition>
+      <Link to={to} className={styles.back} aria-label={label} data-sound="back" viewTransition>
         <ArrowLeft size={26} strokeWidth={2.75} />
       </Link>
       {title && <p className={styles.barTitle}>{title}</p>}
+      {sound && <SoundButton className={styles.sound} />}
     </header>
   )
 }

@@ -19,6 +19,7 @@ import {
   type Hit,
   type Side,
 } from '../../../../shared/canoe.ts'
+import { play } from '../../../audio/engine.ts'
 import { Button } from '../../../components/Button.tsx'
 import { FormError } from '../../../components/FormError.tsx'
 import { useCurrentUser } from '../../auth/currentUser.ts'
@@ -107,13 +108,18 @@ function Play({ current, error, color, onMove }: RoundPlayProps<CanoeData, Canoe
           f.stroke = { side, tick: canoe.tick }
           f.rings = [...f.rings.slice(-5), { x, y, tick: canoe.tick }]
           f.count++
+          play('canoe.stroke', { n: f.count, pan: side * 0.5 })
         }
         f.before = canoe
         f.canoe = advance(data, canoe, side)
         const hit = hitOf(data, f.canoe)
+        const hundreds = Math.floor(f.canoe.y / 100)
+        if (hundreds > Math.floor(canoe.y / 100)) play('game.mark', { n: hundreds - 1 })
         if (hit || f.canoe.y >= LENGTH) {
           over = true
           setCrash({ hit, at: time })
+          if (hit) play('canoe.crash')
+          play(hit ? 'game.over' : 'game.win', { after: hit ? 600 : 0 })
           sender.sendAfter({ strokes: strokes.current }, END_PAUSE_MS)
         }
       }

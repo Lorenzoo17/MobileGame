@@ -2,6 +2,7 @@ import { FlaskConical } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { GAME_IDS, GAMES } from '../../../shared/games.ts'
+import { GameMusic } from '../../audio/GameMusic.tsx'
 import { BackBar, Page } from '../../components/Page.tsx'
 import { AVATAR_FILL } from '../../styles/theme.ts'
 import { useCurrentUser } from '../auth/currentUser.ts'
@@ -68,7 +69,8 @@ export function GamesLabGamePage() {
 
   return (
     <Page fill>
-      <BackBar to={HOME} label="Torna ai giochi" title={info.name} />
+      <BackBar to={HOME} label="Torna ai giochi" title={info.name} sound />
+      <GameMusic game={gameId} />
       <game.Practice color={AVATAR_FILL[me.avatar.color]} home={HOME} homeLabel="Torna ai giochi" full />
     </Page>
   )

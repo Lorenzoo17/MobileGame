@@ -83,7 +83,8 @@ for (const game of READY_GAMES) {
   })
 
   test(`${name}: una giornata intera passando dalle API`, async () => {
-    const s = await setup({ games: [game] })
+    // A mezzogiorno: tre partite lunghe di fila, partendo dall’ora vera, la sera passerebbero la mezzanotte.
+    const s = await setup({ games: [game], at: '2026-03-10T12:00:00+01:00' })
     const { people, group, base, today } = await s.groupOf('vale', 'luca', 'sara')
     const [vale, luca, sara] = people as [(typeof people)[0], (typeof people)[0], (typeof people)[0]]
     const { date } = await today()
