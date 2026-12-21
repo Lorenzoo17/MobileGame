@@ -478,6 +478,50 @@ const CanoeRide = () => (
   </Floating>
 )
 
+/** Chi corre salta sopra un riccio. */
+function Jumper() {
+  const ref = useRef<Group>(null)
+  useFrame(({ clock }) => {
+    if (!ref.current || reducedMotion) return
+    const t = (clock.elapsedTime * 0.9) % 1
+    ref.current.position.set(-1.2 + t * 2.4, 0.55 + Math.sin(t * Math.PI) * 1.1, 0)
+    ref.current.rotation.z = -Math.sin(t * Math.PI * 2) * 0.25
+  })
+  return (
+    <group ref={ref} position={[0, 1.2, 0]}>
+      <mesh>
+        <boxGeometry args={[0.62, 0.7, 0.55]} />
+        <Paint color="#ff8270" />
+      </mesh>
+      {[-0.12, 0.12].map((z) => (
+        <mesh key={z} position={[0.32, 0.1, z]}>
+          <sphereGeometry args={[0.06, 12, 8]} />
+          <Paint color="#1d1445" />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+const Runner = () => (
+  <Floating>
+    <group rotation={[0.2, 0.5, 0]} position={[0, -0.5, 0]}>
+      <mesh position={[0, -0.12, 0]}>
+        <boxGeometry args={[3.6, 0.24, 1.1]} />
+        <Paint color="#8fd06a" />
+      </mesh>
+      <mesh position={[0, -0.45, 0]}>
+        <boxGeometry args={[3.6, 0.42, 1.1]} />
+        <Paint color="#b5804f" />
+      </mesh>
+      <mesh position={[0, 0.2, 0]}>
+        <sphereGeometry args={[0.36, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <Paint color="#6b4428" />
+      </mesh>
+      <Jumper />
+    </group>
+  </Floating>
+)
+
 const SCENES: Record<GameId, () => ReactNode> = {
   traghetto: Ferry,
   fetta: Cake,
@@ -489,6 +533,7 @@ const SCENES: Record<GameId, () => ReactNode> = {
   trenino: Train,
   tennis: Tennis,
   canoa: CanoeRide,
+  corsa: Runner,
 }
 
 /** Un gioco senza scena sua (uno nuovo, che l'app non conosce ancora) usa quella del Traghetto. */

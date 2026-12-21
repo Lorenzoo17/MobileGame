@@ -1,6 +1,18 @@
 /** Catalogo dei giochi: quello che l'app mostra. Le regole che il server applica stanno in server/games. */
 
-export const GAME_IDS = ['traghetto', 'fetta', 'luci', 'torre', 'cilindri', 'valigia', 'rullo', 'trenino', 'tennis', 'canoa'] as const
+export const GAME_IDS = [
+  'traghetto',
+  'fetta',
+  'luci',
+  'torre',
+  'cilindri',
+  'valigia',
+  'rullo',
+  'trenino',
+  'tennis',
+  'canoa',
+  'corsa',
+] as const
 export type GameId = (typeof GAME_IDS)[number]
 
 export type GameInfo = {
@@ -136,6 +148,18 @@ export const GAMES: Record<GameId, GameInfo> = {
     rules: [
       '**Tocca** a sinistra o a destra per girare.',
       '**Evita** sponde, sassi, tronchi e papere.',
+      '**Ogni metro** è un punto.',
+      '**Primo urto**: è finita.',
+    ],
+  },
+  corsa: {
+    id: 'corsa',
+    name: 'Corsa al tramonto',
+    tagline: 'Corri e salta fra spine e animali, più lontano che puoi.',
+    duration: 'finché non sbatti',
+    rules: [
+      '**Tocca** e salti, **tieni** e vai più su.',
+      '**Salta** spine e animali, sali sulle assi.',
       '**Ogni metro** è un punto.',
       '**Primo urto**: è finita.',
     ],
