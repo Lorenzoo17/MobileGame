@@ -609,6 +609,83 @@ const Gelato = () => (
   </Floating>
 )
 
+/** Le due bacchette battono sul tamburo, una alla volta. */
+function Sticks() {
+  const left = useRef<Group>(null)
+  const right = useRef<Group>(null)
+  useFrame(({ clock }) => {
+    if (reducedMotion) return
+    const beat = clock.elapsedTime * 7
+    // Da ferme sfiorano la pelle del tamburo: il movimento può solo alzarle.
+    if (right.current) right.current.rotation.z = 0.12 - Math.max(0, Math.sin(beat)) * 0.5
+    if (left.current) left.current.rotation.z = -0.12 + Math.max(0, -Math.sin(beat)) * 0.5
+  })
+  return [-1, 1].map((side) => (
+    // Il gruppo gira attorno alla mano: la punta è verso il centro del tamburo.
+    <group key={side} ref={side < 0 ? left : right} position={[side * 1.35, 1.12, 0.25]} rotation={[0, 0, side * 0.12]}>
+      <mesh position={[-side * 0.55, -0.12, 0]} rotation={[0, 0, Math.PI / 2 + side * 0.22]}>
+        <cylinderGeometry args={[0.055, 0.055, 1.1, 10]} />
+        <Paint color="#f0b05f" />
+      </mesh>
+      <mesh position={[-side * 1.08, -0.24, 0]}>
+        <sphereGeometry args={[0.11, 14, 10]} />
+        <Paint color="#fff4e0" />
+      </mesh>
+    </group>
+  ))
+}
+
+/** Un tamburo da banda, con due note che volano. */
+const Band = () => (
+  <Floating>
+    <group rotation={[0.3, 0.3, 0]} position={[0, -0.45, 0]}>
+      <mesh>
+        <cylinderGeometry args={[1, 1, 1, 32]} />
+        <Paint color="#e5484d" />
+      </mesh>
+      {[-0.5, 0.5].map((y) => (
+        <mesh key={y} position={[0, y, 0]}>
+          <cylinderGeometry args={[1.07, 1.07, 0.16, 32]} />
+          <Paint color="#ffd43b" />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.59, 0]}>
+        <cylinderGeometry args={[0.94, 0.94, 0.03, 32]} />
+        <Paint color="#fff4e0" />
+      </mesh>
+      {Array.from({ length: 12 }, (_, i) => {
+        const a = (i * Math.PI) / 6
+        return (
+          <mesh key={i} position={[Math.sin(a) * 1.01, 0, Math.cos(a) * 1.01]} rotation={[0, a, i % 2 ? 0.5 : -0.5]}>
+            <boxGeometry args={[0.06, 0.92, 0.05]} />
+            <Paint color="#fff4e0" />
+          </mesh>
+        )
+      })}
+      <Sticks />
+    </group>
+    {[
+      [-1.15, 1.25, '#74ccff'],
+      [1.1, 1.5, '#7bd88f'],
+    ].map(([x, y, color]) => (
+      <group key={String(color)} position={[Number(x), Number(y), 0]} rotation={[0, 0, -0.15]}>
+        <mesh scale={[1.25, 1, 1]}>
+          <sphereGeometry args={[0.17, 16, 12]} />
+          <Paint color={String(color)} />
+        </mesh>
+        <mesh position={[0.18, 0.35, 0]}>
+          <boxGeometry args={[0.06, 0.7, 0.06]} />
+          <Paint color={String(color)} />
+        </mesh>
+        <mesh position={[0.31, 0.62, 0]} rotation={[0, 0, -0.5]}>
+          <boxGeometry args={[0.32, 0.1, 0.06]} />
+          <Paint color={String(color)} />
+        </mesh>
+      </group>
+    ))}
+  </Floating>
+)
+
 const SCENES: Record<GameId, () => ReactNode> = {
   traghetto: Ferry,
   fetta: Cake,
@@ -623,6 +700,7 @@ const SCENES: Record<GameId, () => ReactNode> = {
   corsa: Runner,
   biglie: Marbles,
   gelati: Gelato,
+  banda: Band,
 }
 
 /** Un gioco senza scena sua (uno nuovo, che l'app non conosce ancora) usa quella del Traghetto. */

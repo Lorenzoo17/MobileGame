@@ -276,6 +276,37 @@ const RECIPES = {
   'gelato.lost': (out, at) => run(out, at, 'clarinetto', [63, 58], 0.13, 0.26, 0.15),
   /** Il campanello della porta. */
   'gelato.guest': (out, at) => run(out, at, 'carillon', [91], 0.05, 0.09),
+
+  // ---------------------------------------------------------------- La banda stonata
+  /** Una stecca: la tromba che stride, la fisarmonica su due tasti vicini, il tamburo di sbieco. n è il musicista. */
+  'band.flat': (out, at, n) => {
+    if (n === 0) {
+      for (const freq of [415, 446])
+        tone(out, { wave: 'sawtooth', freq, slide: freq * 0.8, glide: 0.2, at, level: 0.2, attack: 0.01, decay: 0.24, soft: 1900 })
+    } else if (n === 1) {
+      for (const freq of [294, 311, 330])
+        tone(out, { wave: 'sawtooth', freq, slide: freq * 0.93, at, level: 0.15, attack: 0.015, decay: 0.25, soft: 1700 })
+    } else {
+      knock(out, at, 330, 0.3)
+      knock(out, at + 0.05, 250, 0.22)
+    }
+  },
+  /** Una fila lunga: i punti salgono, e il pubblico si scalda. Niente note, che stonerebbero con il brano. */
+  'band.cheer': (out, at) => {
+    DRUMS.triangolo(out, at, 1.3)
+    DRUMS.triangolo(out, at + 0.09, 1.3)
+    breath(out, { filter: 'bandpass', freq: 900, slide: 1700, q: 0.8, at, level: 0.13, attack: 0.12, hold: 0.1, decay: 0.45 })
+  },
+  /** Gli applausi, più o meno forti (n da 0 a 1). */
+  'band.applause': (out, at, n) => {
+    const claps = 14 + Math.round(n * 34)
+    for (let i = 0; i < claps; i++) {
+      // Sparsi ma sempre uguali: più fitti all'inizio.
+      const t = 1.7 * ((i * 0.618) % 1) ** 1.4
+      breath(out, { filter: 'bandpass', freq: 1100 + ((i * 397) % 900), q: 1.1, at: at + t, level: 0.16, attack: 0.001, decay: 0.05 })
+    }
+    breath(out, { filter: 'bandpass', freq: 1000, slide: 1400, q: 0.6, at, level: 0.03 + n * 0.06, attack: 0.25, hold: 0.7, decay: 0.8 })
+  },
 } satisfies Record<string, Recipe>
 
 export type EffectName = keyof typeof RECIPES

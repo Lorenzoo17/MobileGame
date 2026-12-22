@@ -1,0 +1,13 @@
+.musician {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+}
+
+.musician > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}

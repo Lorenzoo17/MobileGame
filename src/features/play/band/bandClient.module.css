@@ -1,0 +1,262 @@
+/* Il palco riempie tutto lo schermo sotto il titolo. */
+.play {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+main:has(.play) {
+  min-height: 0;
+}
+
+.sign {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  justify-content: space-between;
+  min-width: 218px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.points {
+  color: #ffd43b;
+  font-size: 1.5rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.combo {
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.times {
+  display: inline-block;
+  min-width: 32px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: #7bd88f;
+  color: #1d1445;
+  font-weight: 900;
+}
+
+.single {
+  background: #4739af;
+  color: #ffffff;
+}
+
+/* A che punto è il brano. */
+.song {
+  flex: none;
+  width: min(100% - 32px, 440px);
+  height: 8px;
+  margin: 8px auto 0;
+  overflow: hidden;
+  border: 2px solid #1d1445;
+  border-radius: 999px;
+  background: #1d1445;
+}
+
+.song i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #ffd43b;
+}
+
+.over {
+  position: absolute;
+  z-index: 3;
+  top: 42%;
+  left: 50%;
+  margin: 0;
+  padding: 8px 24px;
+  border: 3px solid #1d1445;
+  border-radius: 16px;
+  background: #ffd43b;
+  color: #1d1445;
+  font-size: 1.5rem;
+  font-weight: 900;
+  white-space: nowrap;
+  translate: -50% 0;
+  rotate: -3deg;
+}
+
+.reveal {
+  margin-block: auto;
+}
+
+.reveal > svg,
+.sheet > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.players {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.players li {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  padding: 10px 4px 6px;
+  border: 3px solid;
+  border-radius: 14px;
+  background: #2a1f6e;
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.players li > span:first-child {
+  width: clamp(38px, 8.5svh, 72px);
+}
+
+.players small {
+  font-size: inherit;
+}
+
+.players b {
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 3px 18px;
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.stats div {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.stats dt {
+  color: var(--soft);
+  font-weight: 700;
+}
+
+.stats dd {
+  margin: 0;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.guide {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #2a1f6e;
+}
+
+.guide > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.guide > span {
+  position: absolute;
+  bottom: 5%;
+  left: 50%;
+  width: 34%;
+  translate: -50% 0;
+}
+
+.sheet {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0;
+  color: var(--soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.legend span::before {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  border: 1.5px solid #1d1445;
+  border-radius: 50%;
+  content: '';
+}
+
+.perfect::before {
+  background: #7bd88f;
+}
+
+.good::before {
+  background: #ffd43b;
+}
+
+.fair::before {
+  background: #ffa63d;
+}
+
+.gone::before {
+  background: #5d50a8;
+}
+
+.side {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.side > div {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+}
+
+/* Telefoni bassi: il riepilogo sta in una schermata; lo spartito resta nel confronto. */
+@media (max-height: 700px) {
+  .reveal {
+    gap: 7px;
+    padding-block: 10px;
+  }
+
+  .players li {
+    gap: 4px;
+    padding: 6px 2px 4px;
+  }
+}
+
+@media (max-height: 600px) {
+  .reveal > svg,
+  .players small {
+    display: none;
+  }
+
+  .reveal .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 12px;
+    font-size: 0.78rem;
+  }
+}

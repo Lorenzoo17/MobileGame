@@ -1,0 +1,217 @@
+/* Il palco occupa tutto lo spazio sotto il cartello: in alto i fasci di luce, in basso i musicisti sulle assi. */
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-height: 0;
+  padding: 8px 8px 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Le assi arrivano fino in fondo allo schermo, anche sotto l'area dei gesti. */
+.floor {
+  position: absolute;
+  right: 0;
+  bottom: calc(-1 * var(--safe-bottom));
+  left: 0;
+  display: flex;
+  justify-content: space-around;
+  height: calc(clamp(74px, 14svh, 124px) + var(--safe-bottom));
+  padding-top: 5px;
+  border-top: 3px solid #1d1445;
+  background:
+    linear-gradient(#e5484d 0 18px, #1d1445 18px 21px, transparent 21px),
+    repeating-linear-gradient(90deg, #c98d55 0 11%, #1d1445 11% calc(11% + 2px), #b97c46 calc(11% + 2px) 22%, #1d1445 22% calc(22% + 2px));
+}
+
+/* Le lampadine della ribalta si accendono a tempo. */
+.floor i {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid #1d1445;
+  border-radius: 50%;
+  background: #fff4b0;
+}
+
+.lanes {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 460px;
+}
+
+.lane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.lane:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: -3px;
+}
+
+/* --hit: a che altezza dal fondo sta il centro del cerchio. */
+.track {
+  --size: clamp(42px, 7.4svh, 58px);
+  --hit: calc(var(--size) * 0.5 + 12px);
+
+  position: relative;
+  display: block;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 3px solid #1d1445;
+  border-radius: 18px;
+  background: #2a1f6e;
+  container-type: size;
+  pointer-events: none;
+}
+
+.beam {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent, var(--lane));
+  clip-path: polygon(36% 0, 64% 0, 100% 100%, 0 100%);
+}
+
+.ring {
+  position: absolute;
+  bottom: calc(var(--hit) - var(--size) * 0.5 - 4px);
+  left: calc(50% - var(--size) * 0.5 - 4px);
+  width: calc(var(--size) + 8px);
+  height: calc(var(--size) + 8px);
+  border: 4px solid #ffffff;
+  border-radius: 50%;
+  background: rgb(29 20 69 / 55%);
+}
+
+.on {
+  background: rgb(255 255 255 / 45%);
+}
+
+.note {
+  position: absolute;
+  bottom: calc(var(--hit) - var(--size) * 0.5);
+  left: calc(50% - var(--size) * 0.5);
+  width: var(--size);
+  height: var(--size);
+  transform: translateY(calc(-1 * var(--ahead) * (100cqh - var(--hit))));
+}
+
+.head {
+  position: absolute;
+  inset: 0;
+  border: 3px solid #1d1445;
+  border-radius: 50%;
+  background: var(--lane);
+}
+
+.head::after {
+  position: absolute;
+  inset: 24%;
+  border-radius: 50%;
+  background: #ffffff;
+  content: '';
+}
+
+/* La coda di una nota lunga: si tiene premuto finché non è passata tutta. */
+.tail {
+  position: absolute;
+  bottom: 50%;
+  left: 24%;
+  width: 52%;
+  height: calc(var(--long) * (100cqh - var(--hit)));
+  border: 3px solid #1d1445;
+  border-radius: 999px 999px 0 0;
+  background: var(--lane);
+}
+
+.held .head,
+.held .tail {
+  background: #ffffff;
+}
+
+.lost {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.verdict {
+  position: absolute;
+  bottom: calc(var(--hit) + var(--size) * 0.5 + 8px);
+  left: 50%;
+  padding: 1px 8px 2px;
+  border: 2.5px solid #1d1445;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1d1445;
+  font-size: clamp(0.82rem, 3.9vw, 1rem);
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.great {
+  background: #7bd88f;
+}
+
+.good {
+  background: #ffd43b;
+}
+
+.fair {
+  background: #ffc078;
+}
+
+.bad {
+  background: #ff8270;
+}
+
+.player {
+  display: block;
+  width: clamp(74px, 13.5svh, 112px);
+  max-width: 92%;
+  margin: 8px auto 14px;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+
+.off {
+  filter: grayscale(0.75);
+}
+
+.count {
+  position: absolute;
+  z-index: 2;
+  top: 26%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  margin: 0 0 0 -46px;
+  border: 4px solid #1d1445;
+  border-radius: 50%;
+  background: #ffd43b;
+  color: #1d1445;
+  font-size: 3.2rem;
+  font-weight: 900;
+  line-height: 1;
+  pointer-events: none;
+}

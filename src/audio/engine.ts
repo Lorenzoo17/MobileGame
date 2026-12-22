@@ -2,7 +2,7 @@ import type { GameId } from '../../shared/games.ts'
 import { EFFECTS, type EffectName } from './effects.ts'
 import { onAudioSettings, wantsEffects, wantsMusic } from './settings.ts'
 import { scoreOf, SONGS, stepSeconds, THEME, type Song } from './songs.ts'
-import { DRUMS, INSTRUMENTS } from './synth.ts'
+import { DRUMS, INSTRUMENTS, type Out } from './synth.ts'
 
 /*
  * Il motore: accende l'audio al primo tocco (prima i telefoni non lo permettono), suona la canzone giusta
@@ -64,8 +64,11 @@ function wake() {
 
 type Player = { song: Song; stop: () => void }
 let player: Player | null = null
-/** Le canzoni chieste dalle schermate: vale l'ultima. Se non ne chiede nessuna, c'è quella dell'app. */
-const asked: { song: Song }[] = []
+/**
+ * Le canzoni chieste dalle schermate: vale l'ultima. Se non ne chiede nessuna, c'è quella dell'app.
+ * song: null = la musica la fa il gioco (askLive), e finché dura le canzoni tacciono.
+ */
+const asked: { song: Song | null }[] = []
 
 function start({ ctx, music }: Sound, song: Song): Player {
   const gain = ctx.createGain()
@@ -113,7 +116,8 @@ function start({ ctx, music }: Sound, song: Song): Player {
 
 /** Mette la canzone che ci vuole adesso, se non sta già suonando. */
 function tune() {
-  const song = wantsMusic() && sound ? (asked.at(-1)?.song ?? THEME) : null
+  const live = asked.some((request) => !request.song)
+  const song = wantsMusic() && sound && !live ? (asked.at(-1)?.song ?? THEME) : null
   if (song === (player?.song ?? null)) return
   player?.stop()
   player = song && sound ? start(sound, song) : null
@@ -129,6 +133,64 @@ export function askSong(id: GameId) {
     // Fra una schermata e l'altra passa un attimo: si aspetta, per non ripartire da capo con la stessa canzone.
     setTimeout(tune, 60)
   }
+}
+
+// ---------------------------------------------------------------- La musica a tempo con il gioco
+
+/** Qualcosa da suonare in un momento preciso del gioco, in ms. */
+export type Cue = { at: number; play: (out: Out, at: number) => void }
+
+/** Quanto ci mette un suono a uscire davvero: con le cuffie senza fili anche due decimi di secondo. */
+const delayOf = (ctx: AudioContext) => Math.min(0.3, ctx.outputLatency || ctx.baseLatency || 0)
+
+/**
+ * Suona dei pezzi di musica seguendo l'orologio del gioco (now, in ms), non quello dell'audio: così quello che si sente
+ * e quello che si vede restano insieme, anche dopo una pausa. Restituisce come smettere.
+ */
+export function askLive(cues: readonly Cue[], now: () => number) {
+  const request = { song: null }
+  asked.push(request)
+  tune()
+  let next = 0
+  let gain: GainNode | null = null
+  const pump = () => {
+    const ready = sound && wantsMusic() && sound.ctx.state === 'running' ? sound : null
+    if (ready && !gain) {
+      gain = ready.ctx.createGain()
+      gain.connect(ready.music)
+    }
+    const t = now()
+    while (next < cues.length && cues[next]!.at <= t + AHEAD * 1000) {
+      const cue = cues[next++]!
+      // Con l'audio spento le note passano lo stesso: riaccendendolo si riprende da dove è il gioco.
+      if (!ready || !gain) continue
+      const at = ready.ctx.currentTime + (cue.at - t) / 1000 - delayOf(ready.ctx)
+      if (at >= ready.ctx.currentTime - 0.03) cue.play({ ctx: ready.ctx, to: gain }, Math.max(at, ready.ctx.currentTime))
+    }
+  }
+  pump()
+  const timer = setInterval(pump, PUMP_MS)
+  return () => {
+    clearInterval(timer)
+    if (gain && sound) {
+      const old = gain
+      old.gain.setTargetAtTime(0, sound.ctx.currentTime, 0.08)
+      setTimeout(() => old.disconnect(), 1_000)
+    }
+    asked.splice(asked.indexOf(request), 1)
+    setTimeout(tune, 60)
+  }
+}
+
+/** Suona subito una nota che si può interrompere: finché si tiene premuto. Restituisce come fermarla. */
+export function hold(make: (out: Out, at: number) => void) {
+  if (!sound || !wantsEffects() || sound.ctx.state !== 'running') return () => undefined
+  const { ctx, effects } = sound
+  const gain = ctx.createGain()
+  gain.connect(effects)
+  make({ ctx, to: gain }, ctx.currentTime)
+  setTimeout(() => gain.disconnect(), 6_000)
+  return () => void gain.gain.setTargetAtTime(0, ctx.currentTime, 0.03)
 }
 
 // ---------------------------------------------------------------- I suoni brevi

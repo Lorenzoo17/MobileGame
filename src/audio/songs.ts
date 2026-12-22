@@ -356,6 +356,29 @@ export const SONGS: Record<GameId, Song> = {
       },
     },
   },
+  /** La banda che prova dietro il palco: in partita la musica la fa chi gioca. */
+  banda: {
+    bpm: 116,
+    beats: 4,
+    steps: 2,
+    lead: { with: 'trombetta', level: 0.19 },
+    comp: { with: 'fisarmonica', level: 0.07, play: '..x...x.' },
+    bass: { with: 'basso', level: 0.25, play: '1...5...' },
+    drums: { cassa: 'x...o...', rullante: '..o...oo', piatto: 'o.o.o.o.' },
+    form: 'AaBA',
+    parts: {
+      A: {
+        chords: 'F Bb F C F Bb C F',
+        tune: `F4 . A4 . C5 . A4 . | D5 - . Bb4 D5 - F5 . | C5 - A4 . F4 . A4 . | G4 - - . C5 . . . |
+               A4 . C5 . F5 . C5 . | F5 - D5 . Bb4 . D5 . | E5 . D5 . C5 . Bb4 . | A4 - F4 . F4 - . .`,
+      },
+      B: {
+        chords: 'Dm Gm C F Dm Gm C C',
+        tune: `D5 . . F5 A5 - F5 . | G5 - D5 . Bb4 - . . | E5 . . G5 C6 - G5 . | A5 - F5 . C5 - . . |
+               F5 . . D5 A4 - D5 . | Bb4 . D5 . G5 - D5 . | C5 . E5 . G5 . E5 . | C5 . Bb4 . G4 . C4 .`,
+      },
+    },
+  },
 }
 
 // ---------------------------------------------------------------- Dallo spartito alle note

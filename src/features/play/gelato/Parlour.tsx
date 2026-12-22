@@ -1,6 +1,6 @@
-import type { AvatarDto } from '../../../../shared/api.ts'
 import { EXIT_TICKS, INGREDIENTS, matching, PLACES, SPLAT_TICKS, type GelatoData, type Shop } from '../../../../shared/gelato.ts'
 import { Avatar } from '../../../components/Avatar.tsx'
+import type { Guest } from '../fair/guests.ts'
 import { Cone, INGREDIENT_NAME, orderText, Tub } from './Cone.tsx'
 import css from './Parlour.module.css'
 
@@ -8,8 +8,6 @@ import css from './Parlour.module.css'
  * La gelateria vista da chi serve: i clienti di là dal banco con la loro nuvoletta, il cono in mano,
  * e le vaschette in basso, dove stanno i pollici.
  */
-
-export type Guest = { avatar: AvatarDto; name?: string }
 
 const POINTS_TICKS = 55
 

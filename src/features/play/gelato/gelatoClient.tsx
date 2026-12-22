@@ -1,7 +1,6 @@
 import { Hand, Heart } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ChallengeEntryDto, PlayerDto } from '../../../../shared/api.ts'
-import { AVATAR_COLORS, AVATAR_SHAPES } from '../../../../shared/avatar.ts'
+import type { ChallengeEntryDto } from '../../../../shared/api.ts'
 import {
   canTap,
   countGelato,
@@ -22,8 +21,7 @@ import {
 import { Avatar } from '../../../components/Avatar.tsx'
 import { play } from '../../../audio/engine.ts'
 import { FormError } from '../../../components/FormError.tsx'
-import { useCurrentUser } from '../../auth/currentUser.ts'
-import { useMaybeOpenGroup } from '../../groups/GroupLayout.tsx'
+import { STRANGERS, useGuests } from '../fair/guests.ts'
 import { NightFair } from '../fair/NightFair.tsx'
 import type { ClientGame, VisibleResults } from '../games/types.ts'
 import card from '../rounds/card.module.css'
@@ -40,7 +38,7 @@ import {
 } from '../rounds/RoundFlow.tsx'
 import { Cone, orderText, Tub } from './Cone.tsx'
 import css from './gelatoClient.module.css'
-import { Parlour, type Guest } from './Parlour.tsx'
+import { Parlour } from './Parlour.tsx'
 
 /** Perso il terzo cliente si resta un attimo a guardare. */
 const END_PAUSE_MS = 1_500
@@ -49,25 +47,6 @@ const NO_MOVE: GelatoMove = { taps: [] }
 const pointsText = (n: number) => `${n} ${n === 1 ? 'punto' : 'punti'}`
 const servedText = (n: number) => (n === 1 ? '1 gelato servito' : `${n} gelati serviti`)
 const scoreOf = (data: GelatoData, move: GelatoMove | null) => countGelato(data, move ?? NO_MOVE)?.score ?? 0
-
-/** I passanti che completano la fila quando gli amici sono pochi. */
-const STRANGERS: Guest[] = AVATAR_SHAPES.map((shape, i) => ({
-  avatar: { shape, color: AVATAR_COLORS[(i * 3 + 1) % AVATAR_COLORS.length]! },
-}))
-const ENOUGH = 5
-
-/** I clienti sono gli amici del gruppo, a giro; con pochi amici arriva anche qualche passante. */
-function useGuests() {
-  const me = useCurrentUser()
-  const members = useMaybeOpenGroup()?.members
-  return useMemo(() => {
-    const friends: Guest[] = (members ?? []).filter((m: PlayerDto) => m.id !== me.id)
-    const known = new Set(friends.map((f) => `${f.avatar.shape}${f.avatar.color}`))
-    const extra = STRANGERS.filter((s) => !known.has(`${s.avatar.shape}${s.avatar.color}`))
-    const guests = [...friends, ...extra.slice(0, Math.max(0, ENOUGH - friends.length))]
-    return (n: number) => guests[n % guests.length]!
-  }, [members, me.id])
-}
 
 /** Si tocca un ingrediente alla volta; la giornata va avanti da sola. */
 function Play({ current, error, onMove }: RoundPlayProps<GelatoData, GelatoMove>) {

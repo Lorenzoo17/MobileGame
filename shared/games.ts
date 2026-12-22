@@ -14,6 +14,7 @@ export const GAME_IDS = [
   'corsa',
   'biglie',
   'gelati',
+  'banda',
 ] as const
 export type GameId = (typeof GAME_IDS)[number]
 
@@ -188,6 +189,18 @@ export const GAMES: Record<GameId, GameInfo> = {
       '**Gusto sbagliato**: il cono cade.',
       '**Servi in fretta** e fai più punti.',
       '**3 clienti persi** ed è finita.',
+    ],
+  },
+  banda: {
+    id: 'banda',
+    name: 'La banda stonata',
+    tagline: 'Tocca i musicisti a tempo e non far stonare la banda.',
+    duration: 'circa un minuto',
+    rules: [
+      '**Tocca** il musicista a tempo.',
+      '**Nota lunga**: tieni premuto.',
+      '**Note di fila**: punti fino al triplo.',
+      '**Nota stonata**: la fila riparte da zero.',
     ],
   },
 }
