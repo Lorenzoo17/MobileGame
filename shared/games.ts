@@ -20,6 +20,7 @@ export const GAME_IDS = [
   'filo',
   'tubi',
   'popcorn',
+  'scrigno',
 ] as const
 export type GameId = (typeof GAME_IDS)[number]
 
@@ -266,6 +267,18 @@ export const GAMES: Record<GameId, GameInfo> = {
       '**Verde** è buono, **azzurro** doppio.',
       '**Fascia chiara**: perdi tempo.',
       '**Rosso o tempo finito**: bruciati!',
+    ],
+  },
+  scrigno: {
+    id: 'scrigno',
+    name: 'Lo scrigno dei premi',
+    tagline: 'Trova il punto giusto e apri la serratura.',
+    duration: 'finché non sbagli',
+    rules: [
+      '**Trascina** intorno alla serratura.',
+      '**Tieni premuto** per aprire.',
+      '**Più gira**, più sei vicino.',
+      '**Se si blocca** lascia, o si rompe!',
     ],
   },
 }

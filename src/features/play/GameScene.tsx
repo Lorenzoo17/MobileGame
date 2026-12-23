@@ -1012,6 +1012,96 @@ const Popcorn = () => (
   </Floating>
 )
 
+/** La forcina che cerca il punto giusto, e poi torna indietro. */
+function Hairpin() {
+  const ref = useRef<Group>(null)
+  useFrame(({ clock }) => {
+    if (ref.current && !reducedMotion) ref.current.rotation.z = Math.sin(clock.elapsedTime * 1.7) * 0.9
+  })
+  return (
+    <group ref={ref} position={[0, 0, 0.2]}>
+      {[-0.05, 0.05].map((x) => (
+        <mesh key={x} position={[x, 0.42, 0]}>
+          <cylinderGeometry args={[0.035, 0.035, 0.84, 8]} />
+          <Paint color="#fff3d6" />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.9, 0]}>
+        <octahedronGeometry args={[0.16]} />
+        <Paint color="#ff8fc7" />
+      </mesh>
+    </group>
+  )
+}
+/** I gettoni in cima allo scrigno: [x, z, giro]. */
+const TOKENS: [number, number, number][] = [
+  [-0.85, 0.2, 0.3],
+  [-0.42, 0.34, -0.2],
+  [0.05, 0.18, 0.15],
+  [0.5, 0.33, -0.3],
+  [0.9, 0.15, 0.2],
+  [-0.6, -0.25, 0.1],
+  [0.3, -0.28, -0.15],
+]
+/** Uno scrigno socchiuso pieno di gettoni, con la forcina nella serratura. */
+const Chest = () => (
+  <Floating>
+    <group position={[0, -0.35, 0]}>
+      <mesh position={[0, -0.35, 0]}>
+        <boxGeometry args={[2.7, 1.4, 1.6]} />
+        <Paint color="#c9773f" />
+      </mesh>
+      {[-1.02, 1.02].map((x) => (
+        <mesh key={x} position={[x, -0.35, 0]}>
+          <boxGeometry args={[0.28, 1.44, 1.66]} />
+          <Paint color="#ffc94d" />
+        </mesh>
+      ))}
+      {/* Il fondo scuro, dove stanno i gettoni. */}
+      <mesh position={[0, 0.37, 0]}>
+        <boxGeometry args={[2.42, 0.05, 1.32]} />
+        <Paint color="#7a3f1c" />
+      </mesh>
+      {TOKENS.map(([x, z, tilt], i) => (
+        <mesh key={i} position={[x, 0.42, z]} rotation={[1.1 + tilt, 0, tilt]}>
+          <cylinderGeometry args={[0.24, 0.24, 0.07, 18]} />
+          <Paint color="#ffd43b" />
+        </mesh>
+      ))}
+      {/* Il coperchio, aperto: gira sullo spigolo di dietro. */}
+      <group position={[0, 0.43, -0.82]} rotation={[-0.85, 0, 0]}>
+        <mesh position={[0, 0, 0.8]} rotation={[0, 0, Math.PI / 2]} scale={[0.75, 1, 1]}>
+          <cylinderGeometry args={[0.8, 0.8, 2.7, 24, 1, false, 0, Math.PI]} />
+          <Paint color="#dc8a4e" />
+        </mesh>
+        <mesh position={[0, 0, 0.8]}>
+          <boxGeometry args={[2.72, 0.1, 1.62]} />
+          <Paint color="#ffc94d" />
+        </mesh>
+        <mesh position={[0, -0.05, 0.8]}>
+          <boxGeometry args={[2.4, 0.04, 1.3]} />
+          <Paint color="#a85d2c" />
+        </mesh>
+      </group>
+      <group position={[0, -0.36, 0.83]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.56, 0.56, 0.14, 32]} />
+          <Paint color="#ffc94d" />
+        </mesh>
+        <mesh position={[0, 0, 0.06]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.4, 0.4, 0.14, 28]} />
+          <Paint color="#ef4a55" />
+        </mesh>
+        <mesh position={[0, 0, 0.1]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.13, 0.13, 0.12, 16]} />
+          <Paint color="#1d1445" />
+        </mesh>
+        <Hairpin />
+      </group>
+    </group>
+  </Floating>
+)
+
 const SCENES: Record<GameId, () => ReactNode> = {
   traghetto: Ferry,
   fetta: Cake,
@@ -1032,6 +1122,7 @@ const SCENES: Record<GameId, () => ReactNode> = {
   filo: Wires,
   tubi: Pipes,
   popcorn: Popcorn,
+  scrigno: Chest,
 }
 
 /** Un gioco senza scena sua (uno nuovo, che l'app non conosce ancora) usa quella del Traghetto. */

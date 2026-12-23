@@ -471,6 +471,41 @@ const RECIPES = {
     tone(out, { wave: 'triangle', freq: 300, slide: 90, glide: 0.45, at, level: 0.26, attack: 0.005, decay: 0.5 })
     pops(out, at + 0.05, 5, 0.12)
   },
+
+  // ---------------------------------------------------------------- Lo scrigno dei premi
+  /** La forcina che striscia sui dentini della serratura. */
+  'lock.tick': (out, at) => breath(out, { filter: 'bandpass', freq: 3800, q: 3, at, level: 0.16, attack: 0.001, decay: 0.022 }),
+  /** Il cilindro comincia a girare. */
+  'lock.turn': (out, at) => {
+    knock(out, at, 340, 0.2)
+    for (let i = 0; i < 4; i++) tone(out, { freq: 1500 + i * 130, at: at + 0.04 + i * 0.05, level: 0.05, attack: 0.001, decay: 0.03 })
+  },
+  /** Bloccata: scricchiola, più acuta quando sta per rompersi (n da 0 a 8). */
+  'lock.jam': (out, at, n) => {
+    const freq = 210 + 34 * Math.min(8, n)
+    tone(out, { wave: 'sawtooth', freq, slide: freq * 1.22, glide: 0.07, at, level: 0.13, attack: 0.004, decay: 0.09, soft: 1500 })
+    knock(out, at + 0.05, freq * 1.6, 0.14)
+  },
+  /** La prima mandata. */
+  'lock.half': (out, at) => {
+    knock(out, at, 700, 0.3)
+    run(out, at + 0.04, 'carillon', [79, 83], 0.07, 0.18)
+  },
+  /** Si apre: lo scatto, e i gettoni che saltano fuori. */
+  'lock.open': (out, at, n) => {
+    knock(out, at, 460, 0.36)
+    run(out, at + 0.07, 'carillon', [rung(n), rung(n + 2), rung(n + 4), rung(n + 5)], 0.065, 0.2)
+    for (let i = 0; i < 6; i++)
+      tone(out, { freq: 2100 + ((i * 5) % 7) * 210, at: at + 0.2 + i * 0.055, level: 0.06, attack: 0.001, decay: 0.12 })
+  },
+  /** La forcina si spezza. */
+  'lock.break': (out, at) => {
+    breath(out, { filter: 'highpass', freq: 2600, at, level: 0.36, attack: 0.001, decay: 0.07 })
+    knock(out, at, 900, 0.34)
+    tone(out, { freq: 1900, slide: 700, glide: 0.2, at: at + 0.05, level: 0.12, attack: 0.002, decay: 0.26 })
+    knock(out, at + 0.3, 620, 0.14)
+    knock(out, at + 0.4, 560, 0.09)
+  },
 } satisfies Record<string, Recipe>
 
 export type EffectName = keyof typeof RECIPES

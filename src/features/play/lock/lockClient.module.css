@@ -1,0 +1,292 @@
+.play {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+main:has(.play) {
+  min-height: 0;
+}
+
+.order {
+  display: block;
+  min-width: 190px;
+  white-space: nowrap;
+}
+
+/* Lo scrigno prende tutto lo spazio fino al cartello; sotto, vicino ai pollici, la forcina e il pulsante. */
+.table {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  width: min(100% - 12px, 440px);
+  min-height: 0;
+  max-height: 780px;
+  margin: 10px auto 12px;
+}
+
+.numbers {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 8px;
+  color: #fff6df;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.numbers b {
+  font-size: 1.6rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.area {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  outline: none;
+  cursor: grab;
+  touch-action: none;
+}
+
+.flash,
+.lost {
+  position: absolute;
+  z-index: 2;
+  top: 6px;
+  left: 50%;
+  padding: 2px 16px;
+  border: 3px solid #1d1445;
+  border-radius: 12px;
+  background: #c6ee52;
+  color: #1d1445;
+  font-size: 1.3rem;
+  font-weight: 900;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: flash 1s ease-out forwards;
+  pointer-events: none;
+}
+
+.lost {
+  background: #ffd43b;
+  animation: none;
+}
+
+.panel {
+  display: grid;
+  flex: none;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border: 3px solid #1d1445;
+  border-radius: 20px;
+  background: #ff8270;
+  box-shadow:
+    inset 0 0 0 4px #ffb3a6,
+    0 6px 0 #1d1445;
+}
+
+.wear {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 0 4px;
+  color: #1d1445;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.wear > span {
+  flex: 1;
+  height: 18px;
+  overflow: hidden;
+  border: 3px solid #1d1445;
+  border-radius: 9px;
+  background: #6b2a3f;
+}
+
+.wear > span > span {
+  display: block;
+  height: 100%;
+  background: #5fd87a;
+  transform-origin: 0 50%;
+}
+
+.hold {
+  height: 60px;
+  padding-bottom: 6px;
+  border: 3px solid #1d1445;
+  border-radius: 18px;
+  background: #ffd43b;
+  box-shadow: inset 0 -7px 0 #e0a92a;
+  color: #1d1445;
+  font: inherit;
+  font-size: 1.35rem;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.hold:active {
+  padding-bottom: 0;
+  box-shadow: inset 0 -2px 0 #e0a92a;
+}
+
+.hold:disabled {
+  opacity: 0.55;
+}
+
+.alarm,
+.alarm:active {
+  background: #ff4b3a;
+  box-shadow: inset 0 -2px 0 #b92b3b;
+  color: #ffffff;
+}
+
+/* Com'è andata */
+.reveal {
+  overflow: hidden;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 14px;
+  align-items: center;
+}
+
+.final,
+.guide {
+  border-radius: 14px;
+  background: #c9773f;
+}
+
+.final {
+  padding: 8px;
+  border: 3px solid #1d1445;
+}
+
+.guide {
+  padding: 8px;
+}
+
+.final > svg,
+.guide > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0;
+}
+
+.stats {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.stats div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  justify-content: space-between;
+}
+
+.stats dt {
+  color: var(--soft);
+  font-weight: 700;
+}
+
+.stats dd {
+  margin: 0;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.side {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.side figure {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  margin: 0;
+}
+
+.side p {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+@keyframes flash {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, 14px) scale(0.6);
+  }
+
+  20%,
+  70% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+}
+
+/* Dove c'è il cartello lo dice già lui. */
+@media (height >= 770px) {
+  .lost {
+    display: none;
+  }
+}
+
+/* Telefoni bassi: il cartello lascia il posto allo scrigno. */
+@media (height < 770px) {
+  .table {
+    gap: 6px;
+    margin: 4px auto 10px;
+  }
+
+  .panel {
+    padding: 8px 10px 10px;
+  }
+
+  .hold {
+    height: 54px;
+  }
+
+  .play :has(> .order) {
+    display: none;
+  }
+
+  /* Subito sotto il tendone. */
+  .play :has(> .table) {
+    margin-top: min(15vw, 60px);
+  }
+}
+
+/* Telefoni piccolissimi: anche aperto, il coperchio non deve coprire i numeri. */
+@media (height < 610px) {
+  .hold {
+    height: 50px;
+  }
+
+  .play :has(> .table) {
+    margin-top: 32px;
+  }
+}

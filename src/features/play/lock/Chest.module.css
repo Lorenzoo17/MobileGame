@@ -1,0 +1,67 @@
+.room {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.chest {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Lo scrigno nuovo scivola dentro da destra. */
+.arrive {
+  animation: arrive 0.3s ease-out;
+}
+
+.lid {
+  transition: transform 0.22s ease-out;
+}
+
+.jump {
+  opacity: 0;
+  animation: jump 0.85s ease-out;
+}
+
+@keyframes arrive {
+  from {
+    transform: translateX(420px);
+  }
+
+  70% {
+    transform: translateX(-10px);
+  }
+}
+
+@keyframes jump {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+
+  50% {
+    opacity: 1;
+    transform: translate(calc(var(--x) * 0.6), var(--y));
+    animation-timing-function: ease-in;
+  }
+
+  90% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), 60px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrive,
+  .jump {
+    animation: none;
+  }
+}

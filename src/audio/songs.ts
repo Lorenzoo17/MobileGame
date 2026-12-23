@@ -518,6 +518,35 @@ export const SONGS: Record<GameId, Song> = {
       },
     },
   },
+  /** Uno scassinatore gentile: il clarinetto cammina piano, le corde pizzicate gli tengono il passo. */
+  scrigno: {
+    bpm: 112,
+    beats: 4,
+    steps: 2,
+    swing: 0.22,
+    lead: { with: 'clarinetto', level: 0.15 },
+    comp: { with: 'corda', level: 0.1, play: '..x...x.' },
+    bass: { with: 'basso', level: 0.23, play: '1.3.5.3.' },
+    drums: { spazzola: 'o.o.o.oo', legnetto: '...o....' },
+    form: 'ABaCB',
+    parts: {
+      A: {
+        chords: 'Am Am E7 Am Dm Am B7 E7',
+        tune: `A4 . C5 . E5 - . C5 | A4 . . E5 D5 . C5 . | B4 . D5 . G#4 - . B4 | A4 - - . . . . . |
+               D5 . F5 . A5 - . F5 | E5 . . C5 A4 . . . | F#5 . D#5 . B4 . D#5 . | E5 - - - . . . .`,
+      },
+      B: {
+        chords: 'F C Dm Am F C E7 Am',
+        tune: `A5 - . F5 . . C5 . | G5 - . E5 . . C5 . | F5 . E5 . D5 . A4 . | C5 - - . A4 . . . |
+               A5 - . F5 . . C5 . | G5 . E5 . C5 . E5 . | G#5 . E5 . B4 . D5 . | A4 - - - . . . .`,
+      },
+      C: {
+        chords: 'Dm G C Am Dm E7 Am E7',
+        tune: `F5 . . D5 . . A4 . | G5 . . D5 . . B4 . | E5 . G5 . E5 . C5 . | A4 - - . . . . . |
+               D5 . F5 . D5 . A4 . | G#4 . B4 . E5 . D5 . | C5 . A4 . E5 . C5 . | B4 - - - . . . .`,
+      },
+    },
+  },
 }
 
 // ---------------------------------------------------------------- Dallo spartito alle note
