@@ -37,6 +37,16 @@ const smash = (out: Out, at: number, level: number) => {
   for (const [i, freq] of [620, 480, 540].entries()) knock(out, at + 0.12 + i * 0.09, freq, level * (0.3 - i * 0.07))
 }
 
+/** I chicchi che scoppiano: tanti schiocchi vicini, mai alla stessa distanza. */
+const pops = (out: Out, at: number, count: number, level: number) => {
+  for (let i = 0; i < count; i++) {
+    const when = at + i * 0.045 + ((i * 7) % 5) * 0.009
+    const freq = 620 + ((i * 5) % 7) * 90
+    tone(out, { freq, slide: freq * 2.1, glide: 0.025, at: when, level, attack: 0.001, decay: 0.045 })
+    breath(out, { filter: 'bandpass', freq: 2600, q: 1, at: when, level: level * 0.5, attack: 0.001, decay: 0.025 })
+  }
+}
+
 const RECIPES = {
   // ---------------------------------------------------------------- I pulsanti dell'app
   'ui.primary': (out, at) => run(out, at, 'marimba', [72, 79], 0.055, 0.34),
@@ -306,6 +316,160 @@ const RECIPES = {
       breath(out, { filter: 'bandpass', freq: 1100 + ((i * 397) % 900), q: 1.1, at: at + t, level: 0.16, attack: 0.001, decay: 0.05 })
     }
     breath(out, { filter: 'bandpass', freq: 1000, slide: 1400, q: 0.6, at, level: 0.03 + n * 0.06, attack: 0.25, hold: 0.7, decay: 0.8 })
+  },
+
+  // ---------------------------------------------------------------- Ingorgo alla fiera
+  /** Una frenata corta. */
+  'traffic.stop': (out, at) => {
+    tone(out, { wave: 'triangle', freq: 980, slide: 720, glide: 0.12, at, level: 0.16, attack: 0.008, decay: 0.12, soft: 2600 })
+    breath(out, { filter: 'bandpass', freq: 2300, slide: 1500, q: 2, at, level: 0.1, attack: 0.006, decay: 0.13 })
+    knock(out, at + 0.07, 210, 0.2)
+  },
+  /** Via: un colpetto di gas e un «tu-tu». */
+  'traffic.go': (out, at) => {
+    tone(out, { wave: 'sawtooth', freq: 95, slide: 190, glide: 0.16, at, level: 0.16, attack: 0.02, decay: 0.16, soft: 900 })
+    run(out, at + 0.03, 'gettone', [74, 79], 0.07, 0.22)
+  },
+  /** Uno è passato. */
+  'traffic.pass': (out, at, n) => run(out, at, 'marimba', [rung(n, 76)], 0.05, 0.2),
+  /** Qualcuno si spazientisce. */
+  'traffic.horn': (out, at) => {
+    for (const start of [0, 0.17])
+      for (const freq of [349, 440])
+        tone(out, { wave: 'sawtooth', freq, at: at + start, level: 0.12, attack: 0.01, hold: start ? 0.2 : 0.06, decay: 0.06, soft: 1800 })
+  },
+  /** Arriva il trenino: la campanella e il fischio. */
+  'traffic.train': (out, at) => {
+    run(out, at, 'carillon', [84, 84, 84], 0.13, 0.16)
+    for (const freq of [523, 659])
+      tone(out, { freq: freq * 0.96, slide: freq, glide: 0.06, at: at + 0.1, level: 0.09, attack: 0.03, hold: 0.22, decay: 0.12 })
+  },
+  'traffic.crash': (out, at) => {
+    smash(out, at, 0.6)
+    tone(out, { wave: 'square', freq: 640, slide: 300, glide: 0.2, at: at + 0.03, level: 0.07, attack: 0.002, decay: 0.24, soft: 2200 })
+  },
+
+  // ---------------------------------------------------------------- La pesca magnetica
+  /** Il filo che si srotola. */
+  'fishing.drop': (out, at) => {
+    tone(out, { wave: 'triangle', freq: 880, slide: 330, glide: 0.42, at, level: 0.13, attack: 0.01, decay: 0.44, soft: 2400 })
+    for (let i = 0; i < 6; i++) knock(out, at + i * 0.07, 700 - i * 50, 0.05)
+  },
+  /** Una corrente si ferma e riparte dall'altra parte. */
+  'fishing.turn': (out, at) => {
+    breath(out, { filter: 'bandpass', freq: 500, slide: 1500, q: 1.2, at, level: 0.2, attack: 0.25, decay: 0.5 })
+    run(out, at, 'marimba', [79, 74, 79], 0.14, 0.2)
+  },
+  'fishing.splash': (out, at) => splash(out, at, 0.32, 0.8),
+  /** Attaccato: un «clac» di ferro e una nota più alta se vale di più. */
+  'fishing.catch': (out, at, n) => {
+    knock(out, at, 900, 0.22)
+    run(out, at + 0.04, 'marimba', [rung(n + 2), rung(n + 4)], 0.08, 0.28)
+  },
+  /** Preso in pieno. */
+  'fishing.centre': (out, at, n) => {
+    knock(out, at, 900, 0.22)
+    run(out, at + 0.04, 'carillon', [rung(n), rung(n + 2), rung(n + 4)], 0.07, 0.22)
+  },
+  /** Uno scarto: un barattolo che rimbomba. */
+  'fishing.junk': (out, at) => {
+    for (const [i, freq] of [310, 240].entries()) {
+      knock(out, at + i * 0.13, freq, 0.26)
+      tone(out, { wave: 'square', freq: freq * 2.7, at: at + i * 0.13, level: 0.05, attack: 0.002, decay: 0.16, soft: 1900 })
+    }
+  },
+
+  // ---------------------------------------------------------------- Taglia il filo
+  /** Le forbici: due colpetti di ferro. */
+  'wires.snip': (out, at) => {
+    for (const [i, freq] of [2600, 3500].entries()) {
+      breath(out, { filter: 'bandpass', freq, q: 3, at: at + i * 0.055, level: 0.34, attack: 0.001, decay: 0.05 })
+      tone(out, { wave: 'triangle', freq: freq * 0.6, at: at + i * 0.055, level: 0.08, attack: 0.001, decay: 0.07 })
+    }
+  },
+  /** Il pezzo che si spegne: la corrente cala, e una nota più alta a ogni livello. */
+  'wires.off': (out, at, n) => {
+    tone(out, { wave: 'sawtooth', freq: 330, slide: 70, glide: 0.3, at: at + 0.08, level: 0.1, attack: 0.005, decay: 0.32, soft: 1300 })
+    run(out, at + 0.1, 'carillon', [rung(n), rung(n + 2)], 0.08, 0.2)
+  },
+  /** Un interruttore si sposta. */
+  'wires.flip': (out, at) => {
+    knock(out, at, 620, 0.3)
+    knock(out, at + 0.07, 380, 0.26)
+  },
+  /** La bomba di coriandoli: un botto allegro, un fischio che sale e i coriandoli che ricadono. */
+  'wires.boom': (out, at) => {
+    smash(out, at, 0.55)
+    tone(out, { freq: 420, slide: 1500, glide: 0.35, at: at + 0.06, level: 0.12, attack: 0.01, decay: 0.38 })
+    run(out, at + 0.22, 'carillon', [96, 91, 88, 93, 86, 84, 88, 79], 0.075, 0.1)
+  },
+
+  // ---------------------------------------------------------------- Sciroppo nei tubi
+  /** Una casella che si scopre. */
+  'pipes.reveal': (out, at) => run(out, at, 'marimba', [76, 81], 0.04, 0.2),
+  /** Un tubo preso in mano, e due tubi che si scambiano: vetro e ferro. */
+  'pipes.pick': (out, at) => knock(out, at, 760, 0.2),
+  'pipes.swap': (out, at) => {
+    knock(out, at, 520, 0.24)
+    knock(out, at + 0.06, 780, 0.22)
+  },
+  /** Quello non si sposta. */
+  'pipes.no': (out, at) => knock(out, at, 190, 0.3),
+  /** Lo sciroppo entra in un tubo: una bollicina, un po' più acuta ogni volta. */
+  'pipes.flow': (out, at, n) => {
+    const freq = 300 + 28 * Math.min(n, 16)
+    tone(out, { freq, slide: freq * 1.9, glide: 0.07, at, level: 0.16, attack: 0.004, decay: 0.09 })
+    tone(out, { freq: freq * 1.3, slide: freq * 2.3, glide: 0.06, at: at + 0.08, level: 0.1, attack: 0.004, decay: 0.07 })
+  },
+  /** La strada è pronta. */
+  'pipes.ready': (out, at) => run(out, at, 'carillon', [79, 84, 88], 0.06, 0.16),
+  /** Il rubinetto tutto aperto. */
+  'pipes.gush': (out, at) => {
+    knock(out, at, 430, 0.24)
+    breath(out, { filter: 'bandpass', freq: 600, slide: 2400, q: 0.9, at, level: 0.24, attack: 0.05, decay: 0.45 })
+  },
+  /** La granita è pronta: il bicchiere si riempie. */
+  'pipes.full': (out, at, n) => {
+    splash(out, at, 0.26, 0.9)
+    run(out, at + 0.08, 'carillon', [rung(n), rung(n + 2), rung(n + 4)], 0.08, 0.2)
+  },
+  'pipes.spill': (out, at) => {
+    splash(out, at, 0.42, 0.7)
+    splash(out, at + 0.16, 0.26, 1.1)
+  },
+  /** Il peperoncino: uno sfrigolio e un «ahi» che sale. */
+  'pipes.hot': (out, at) => {
+    breath(out, { filter: 'highpass', freq: 3200, at, level: 0.24, attack: 0.02, decay: 0.55 })
+    tone(out, { wave: 'triangle', freq: 340, slide: 980, glide: 0.25, at: at + 0.05, level: 0.18, attack: 0.01, decay: 0.32 })
+  },
+
+  // ---------------------------------------------------------------- Popcorn al volo
+  /** L'ago si ferma e i chicchi scoppiano: più si è al centro, più scoppi e più in alto (n da 0 a 10). */
+  'popcorn.pop': (out, at, n) => {
+    knock(out, at, 520, 0.26)
+    INSTRUMENTS.carillon(out, { midi: rung(n / 2 + 2), at: at + 0.03, seconds: 0.2, level: 0.2 })
+    pops(out, at + 0.04, 3 + Math.round(n / 2), 0.2)
+  },
+  'popcorn.blue': (out, at, n) => {
+    knock(out, at, 640, 0.26)
+    run(out, at + 0.03, 'carillon', [rung(n / 2 + 3), rung(n / 2 + 5)], 0.07, 0.2)
+    pops(out, at + 0.04, 6 + Math.round(n / 2), 0.2)
+  },
+  /** A vuoto: una scossetta. */
+  'popcorn.miss': (out, at) => {
+    for (const freq of [118, 125]) tone(out, { wave: 'square', freq, at, level: 0.12, attack: 0.003, hold: 0.09, decay: 0.09, soft: 1100 })
+    breath(out, { filter: 'highpass', freq: 4200, at, level: 0.1, attack: 0.002, decay: 0.1 })
+  },
+  /** Il secchiello è pieno. */
+  'popcorn.full': (out, at, n) => {
+    run(out, at, 'trombetta', [rung(n), rung(n + 2)], 0.09, 0.15)
+    run(out, at + 0.18, 'carillon', [rung(n + 3), rung(n + 5)], 0.08, 0.18)
+  },
+  /** Bruciati: sfrigolano, e la macchina si spegne con uno sbuffo. */
+  'popcorn.burn': (out, at) => {
+    breath(out, { filter: 'highpass', freq: 3000, at, level: 0.24, attack: 0.01, decay: 0.6 })
+    tone(out, { wave: 'triangle', freq: 300, slide: 90, glide: 0.45, at, level: 0.26, attack: 0.005, decay: 0.5 })
+    pops(out, at + 0.05, 5, 0.12)
   },
 } satisfies Record<string, Recipe>
 

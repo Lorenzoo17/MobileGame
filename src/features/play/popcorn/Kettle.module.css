@@ -1,0 +1,84 @@
+.box {
+  position: absolute;
+  inset: 0;
+}
+
+.kettle {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Il pentolino gira intorno al suo gancio. */
+.tilt {
+  transform-origin: 0 -27px;
+  animation: tilt 0.5s ease-out;
+}
+
+.bump {
+  transform-origin: 0 29px;
+  animation: bump 0.26s ease-out;
+}
+
+.jump {
+  opacity: 0;
+  animation: jump 0.62s ease-out;
+}
+
+.smoke {
+  animation: smoke 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes bump {
+  35% {
+    transform: scale(1.12, 0.88);
+  }
+}
+
+@keyframes tilt {
+  20% {
+    transform: rotate(-9deg);
+  }
+
+  50% {
+    transform: rotate(7deg);
+  }
+
+  75% {
+    transform: rotate(-3deg);
+  }
+}
+
+@keyframes jump {
+  0% {
+    opacity: 1;
+    transform: translate(0, var(--from)) scale(0.4);
+  }
+
+  55% {
+    opacity: 1;
+    transform: translate(calc(var(--x) * 0.7), var(--y)) rotate(calc(var(--turn) * 0.6));
+    animation-timing-function: ease-in;
+  }
+
+  100% {
+    opacity: 1;
+    transform: translate(var(--x), 6px) rotate(var(--turn));
+  }
+}
+
+@keyframes smoke {
+  to {
+    transform: translateY(-5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bump,
+  .tilt,
+  .jump,
+  .smoke {
+    animation: none;
+  }
+}

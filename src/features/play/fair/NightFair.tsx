@@ -29,6 +29,8 @@ type Props = {
    * Sotto la fiera lo schermo resta libero: le giostre sfumano nel viola del fondo, senza una riga di taglio.
    */
   fill?: boolean
+  /** false: dietro resta solo il cielo, senza giostre né tende, per i giochi che riempiono lo schermo da soli. */
+  rides?: boolean
 }
 
 /** Quanto è grande lo spazio, in unità del disegno (100 di larghezza). */
@@ -195,7 +197,8 @@ const DUSK = '#4739af'
 const FADE = 18
 
 /** Il cielo della fiera fra il tendone (in cima) e il terreno (dove comincia il gioco). */
-function Sky({ height, horizon, reach, floor, open }: { height: number; horizon: number; reach: number; floor: number; open: boolean }) {
+type SkyProps = { height: number; horizon: number; reach: number; floor: number; open: boolean; rides: boolean }
+function Sky({ height, horizon, reach, floor, open, rides }: SkyProps) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const glow = `glow${id}`
   const top = -height
@@ -251,69 +254,73 @@ function Sky({ height, horizon, reach, floor, open }: { height: number; horizon:
         <circle cx={86} cy={at(0.16)} r={5} className={styles.moon} />
         <circle cx={84.3} cy={at(0.16) - 1.3} r={1} className={styles.crater} />
         <circle cx={87.8} cy={at(0.16) + 1.5} r={0.7} className={styles.crater} />
-        {[
-          { x: 14, w: 24, peak: floor - 14, flag: '#ffd43b' },
-          { x: 52, w: 26, peak: floor - 12, flag: '#74ccff' },
-          { x: 92, w: 22, peak: floor - 11, flag: '#ff8270' },
-        ].map((t) => (
-          <g key={t.x}>
-            <path d={`M ${t.x} ${t.peak - 3.5} L ${t.x} ${t.peak}`} className={styles.flagPole} />
-            <path
-              d={`M ${t.x} ${t.peak - 3.5} L ${t.x + 3} ${t.peak - 2.6} L ${t.x} ${t.peak - 1.7} Z`}
-              fill={t.flag}
-              className={`${styles.flag} ${styles.wave}`}
-            />
-            <path d={`M ${t.x - t.w / 2} ${floor + 2} L ${t.x} ${t.peak} L ${t.x + t.w / 2} ${floor + 2} Z`} className={styles.tent} />
-            <path
-              d={`M ${t.x} ${t.peak} L ${t.x - 3} ${floor + 2} M ${t.x} ${t.peak} L ${t.x + 3} ${floor + 2}`}
-              className={styles.tentSeam}
-            />
-          </g>
-        ))}
-        <Wheel x={wheel.x} y={wheel.y} r={r} ground={floor + 2} />
-        <Carousel x={100 - carouselW / 2 - 3} base={horizon + 1} w={carouselW} glow={glow} />
-        {/* Le bandierine fra la ruota e la giostra. */}
-        {(() => {
-          const x0 = wheel.x + r * 0.5
-          const y0 = wheel.y - r * 0.55
-          const x1 = 99
-          const y1 = horizon - carouselW * 0.75 - 4
-          const n = 9
-          return (
-            <g>
-              <path d={`M ${x0} ${y0} Q ${(x0 + x1) / 2} ${Math.max(y0, y1) + 6} ${x1} ${y1}`} className={styles.wire} />
-              {Array.from({ length: n }, (_, i) => {
-                const t = (i + 0.5) / n
-                const qx = (1 - t) * (1 - t) * x0 + 2 * t * (1 - t) * ((x0 + x1) / 2) + t * t * x1
-                const qy = (1 - t) * (1 - t) * y0 + 2 * t * (1 - t) * (Math.max(y0, y1) + 6) + t * t * y1
-                return (
-                  <path
-                    key={i}
-                    d={`M ${qx - 1.4} ${qy - 0.3} L ${qx + 1.4} ${qy - 0.3} L ${qx} ${qy + 2.6} Z`}
-                    fill={BUNTING[i % BUNTING.length]}
-                    className={styles.flag}
-                  />
-                )
-              })}
-            </g>
-          )
-        })()}
-        {[
-          { x: 60, y: at(0.42), color: '#ff8270', delay: 0 },
-          { x: 70, y: at(0.5), color: '#ffd43b', delay: -1.4 },
-          { x: 8, y: at(0.05), color: '#74ccff', delay: -2.6 },
-        ].map((b) => (
-          <g key={b.x} className={styles.balloon} style={{ animationDelay: `${b.delay}s` }}>
-            <path d={`M ${b.x} ${b.y + 4.2} q -1.2 3 0.4 5.5 t -0.4 5`} className={styles.string} />
-            <ellipse cx={b.x} cy={b.y} rx={3.4} ry={4.2} fill={b.color} className={styles.balloonBody} />
-            <path
-              d={`M ${b.x - 0.7} ${b.y + 4.1} L ${b.x + 0.7} ${b.y + 4.1} L ${b.x} ${b.y + 5} Z`}
-              fill={b.color}
-              className={styles.balloonBody}
-            />
-            <ellipse cx={b.x - 1.2} cy={b.y - 1.6} rx={0.8} ry={1.3} className={styles.balloonGloss} />
-          </g>
-        ))}
+        {rides && (
+          <>
+            {[
+              { x: 14, w: 24, peak: floor - 14, flag: '#ffd43b' },
+              { x: 52, w: 26, peak: floor - 12, flag: '#74ccff' },
+              { x: 92, w: 22, peak: floor - 11, flag: '#ff8270' },
+            ].map((t) => (
+              <g key={t.x}>
+                <path d={`M ${t.x} ${t.peak - 3.5} L ${t.x} ${t.peak}`} className={styles.flagPole} />
+                <path
+                  d={`M ${t.x} ${t.peak - 3.5} L ${t.x + 3} ${t.peak - 2.6} L ${t.x} ${t.peak - 1.7} Z`}
+                  fill={t.flag}
+                  className={`${styles.flag} ${styles.wave}`}
+                />
+                <path d={`M ${t.x - t.w / 2} ${floor + 2} L ${t.x} ${t.peak} L ${t.x + t.w / 2} ${floor + 2} Z`} className={styles.tent} />
+                <path
+                  d={`M ${t.x} ${t.peak} L ${t.x - 3} ${floor + 2} M ${t.x} ${t.peak} L ${t.x + 3} ${floor + 2}`}
+                  className={styles.tentSeam}
+                />
+              </g>
+            ))}
+            <Wheel x={wheel.x} y={wheel.y} r={r} ground={floor + 2} />
+            <Carousel x={100 - carouselW / 2 - 3} base={horizon + 1} w={carouselW} glow={glow} />
+            {/* Le bandierine fra la ruota e la giostra. */}
+            {(() => {
+              const x0 = wheel.x + r * 0.5
+              const y0 = wheel.y - r * 0.55
+              const x1 = 99
+              const y1 = horizon - carouselW * 0.75 - 4
+              const n = 9
+              return (
+                <g>
+                  <path d={`M ${x0} ${y0} Q ${(x0 + x1) / 2} ${Math.max(y0, y1) + 6} ${x1} ${y1}`} className={styles.wire} />
+                  {Array.from({ length: n }, (_, i) => {
+                    const t = (i + 0.5) / n
+                    const qx = (1 - t) * (1 - t) * x0 + 2 * t * (1 - t) * ((x0 + x1) / 2) + t * t * x1
+                    const qy = (1 - t) * (1 - t) * y0 + 2 * t * (1 - t) * (Math.max(y0, y1) + 6) + t * t * y1
+                    return (
+                      <path
+                        key={i}
+                        d={`M ${qx - 1.4} ${qy - 0.3} L ${qx + 1.4} ${qy - 0.3} L ${qx} ${qy + 2.6} Z`}
+                        fill={BUNTING[i % BUNTING.length]}
+                        className={styles.flag}
+                      />
+                    )
+                  })}
+                </g>
+              )
+            })()}
+            {[
+              { x: 60, y: at(0.42), color: '#ff8270', delay: 0 },
+              { x: 70, y: at(0.5), color: '#ffd43b', delay: -1.4 },
+              { x: 8, y: at(0.05), color: '#74ccff', delay: -2.6 },
+            ].map((b) => (
+              <g key={b.x} className={styles.balloon} style={{ animationDelay: `${b.delay}s` }}>
+                <path d={`M ${b.x} ${b.y + 4.2} q -1.2 3 0.4 5.5 t -0.4 5`} className={styles.string} />
+                <ellipse cx={b.x} cy={b.y} rx={3.4} ry={4.2} fill={b.color} className={styles.balloonBody} />
+                <path
+                  d={`M ${b.x - 0.7} ${b.y + 4.1} L ${b.x + 0.7} ${b.y + 4.1} L ${b.x} ${b.y + 5} Z`}
+                  fill={b.color}
+                  className={styles.balloonBody}
+                />
+                <ellipse cx={b.x - 1.2} cy={b.y - 1.6} rx={0.8} ry={1.3} className={styles.balloonGloss} />
+              </g>
+            ))}
+          </>
+        )}
       </g>
       {open && <rect x={0} y={floor - FADE} width={100} height={FADE + 0.5} fill={`url(#fade${id})`} />}
       <rect x={0} y={floor} width={100} height={-floor + 1} className={open ? styles.open : styles.soil} />
@@ -323,12 +330,19 @@ function Sky({ height, horizon, reach, floor, open }: { height: number; horizon:
 }
 
 /** La fiera di sera a tutto schermo, con il cartello delle istruzioni e il gioco in basso. */
-export function NightFair({ children, sign, groundInset = 4, reach = 0, floor, fill = false }: Props) {
+export function NightFair({ children, sign, groundInset = 4, reach = 0, floor, fill = false, rides = true }: Props) {
   const { ref, ground, height, foot, pad, unit } = useUnits()
   const horizon = -(foot - groundInset)
   return (
     <div ref={ref} className={styles.stage} style={{ '--u': `${unit}px` } as CSSProperties}>
-      <Sky height={height} horizon={horizon} reach={reach} floor={floor === undefined ? horizon : -(pad + floor)} open={fill} />
+      <Sky
+        height={height}
+        horizon={horizon}
+        reach={reach}
+        floor={floor === undefined ? horizon : -(pad + floor)}
+        open={fill}
+        rides={rides}
+      />
       <div className={styles.sign} aria-live="polite">
         {sign}
       </div>

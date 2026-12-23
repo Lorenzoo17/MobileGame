@@ -1,0 +1,119 @@
+.board {
+  --tank: 1;
+  --fill: 1;
+
+  display: block;
+  overflow: visible;
+}
+
+/* I tubi scivolano al loro posto nuovo. */
+.tile {
+  transition: transform 0.16s ease-out;
+}
+
+.tank {
+  transform: translateY(calc((1 - var(--tank)) * 50px));
+}
+
+.head {
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: calc((1 - var(--fill)) * 1px);
+}
+
+/* Bollicine nello sciroppo: finché scorre, vanno con lui. */
+.bubbles {
+  stroke-dasharray: 0.1 23;
+  opacity: 0.85;
+}
+
+.running {
+  animation: run 0.5s linear infinite;
+}
+
+.cover {
+  transition:
+    transform 0.16s ease-in,
+    opacity 0.16s ease-in;
+  transform-origin: 50px 50px;
+}
+
+.open {
+  opacity: 0;
+  transform: scaleX(0);
+}
+
+.chosen {
+  animation: chosen 0.5s ease-in-out infinite alternate;
+}
+
+.ghost {
+  filter: drop-shadow(0 8px 0 rgb(18 10 51 / 45%));
+}
+
+/* Il bicchiere: prima cade il getto, poi il livello sale, poi spunta la neve. */
+.liquid {
+  transform: translateY(62px);
+  transition: transform 0.42s 0.08s linear;
+}
+
+.snow {
+  opacity: 0;
+  transform: scaleY(0);
+  transform-origin: 50px 35px;
+  transition:
+    transform 0.18s 0.46s ease-out,
+    opacity 0.01s 0.46s;
+}
+
+.full .liquid {
+  transform: none;
+}
+
+.full .snow {
+  opacity: 1;
+  transform: none;
+}
+
+.jet {
+  transform-origin: 50px 6px;
+  animation: pour 0.52s linear forwards;
+}
+
+.spill > * {
+  animation: splash 0.25s ease-out;
+}
+
+@keyframes run {
+  to {
+    stroke-dashoffset: -23.1px;
+  }
+}
+
+@keyframes pour {
+  0% {
+    transform: scaleY(0);
+  }
+
+  15%,
+  80% {
+    transform: none;
+    opacity: 1;
+  }
+
+  100% {
+    transform: scaleX(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes chosen {
+  to {
+    stroke-opacity: 0.45;
+  }
+}
+
+@keyframes splash {
+  from {
+    transform: scale(0.2);
+  }
+}

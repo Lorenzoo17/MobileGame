@@ -15,6 +15,11 @@ export const GAME_IDS = [
   'biglie',
   'gelati',
   'banda',
+  'ingorgo',
+  'pesca',
+  'filo',
+  'tubi',
+  'popcorn',
 ] as const
 export type GameId = (typeof GAME_IDS)[number]
 
@@ -201,6 +206,66 @@ export const GAMES: Record<GameId, GameInfo> = {
       '**Nota lunga**: tieni premuto.',
       '**Note di fila**: punti fino al triplo.',
       '**Nota stonata**: la fila riparte da zero.',
+    ],
+  },
+  ingorgo: {
+    id: 'ingorgo',
+    name: 'Ingorgo alla fiera',
+    tagline: 'Dirigi il traffico ed evita gli scontri.',
+    duration: 'finché non c’è uno scontro',
+    rules: [
+      '**Tocca** un veicolo: si ferma o va.',
+      '**Ogni veicolo passato** è un punto.',
+      '**Primo scontro**: è finita.',
+      '**3 in coda** a una tenda: è finita.',
+    ],
+  },
+  pesca: {
+    id: 'pesca',
+    name: 'La pesca magnetica',
+    tagline: 'Cala il magnete al momento giusto e svuota la vasca.',
+    duration: 'circa un minuto',
+    rules: [
+      '**Trascina** il magnete e **rilascia**.',
+      '**Preso al centro**: vale doppio.',
+      '**Stivali e lattine**: −15 punti.',
+      '**Sott’acqua** non si prende.',
+    ],
+  },
+  filo: {
+    id: 'filo',
+    name: 'Taglia il filo',
+    tagline: 'Trova il filo giusto prima che la miccia finisca.',
+    duration: 'finché non sbagli',
+    rules: [
+      '**Segui il filo** del pezzo giallo.',
+      '**Taglialo** con le forbici.',
+      '**Interruttori**: scambiano i fili.',
+      '**Errore o tempo finito**: bum!',
+    ],
+  },
+  tubi: {
+    id: 'tubi',
+    name: 'Sciroppo nei tubi',
+    tagline: 'Collega i tubi e riempi il bicchiere.',
+    duration: 'finché non sbagli',
+    rules: [
+      '**Scopri** le caselle toccandole.',
+      '**Scambia** due tubi, anche trascinando.',
+      '**Porta lo sciroppo** al bicchiere.',
+      '**Perdita o peperoncino**: è finita.',
+    ],
+  },
+  popcorn: {
+    id: 'popcorn',
+    name: 'Popcorn al volo',
+    tagline: 'Ferma l’ago e fai scoppiare i popcorn.',
+    duration: 'finché non sbagli',
+    rules: [
+      '**Tocca** per fermare l’ago.',
+      '**Verde** è buono, **azzurro** doppio.',
+      '**Fascia chiara**: perdi tempo.',
+      '**Rosso o tempo finito**: bruciati!',
     ],
   },
 }

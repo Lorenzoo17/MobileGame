@@ -1,9 +1,12 @@
 import { Canvas, useFrame } from '@react-three/fiber'
 import { useRef, type ReactNode } from 'react'
-import type { Group } from 'three'
+import { CatmullRomCurve3, Vector3, type Group } from 'three'
 import type { GameId } from '../../../shared/games.ts'
+import { Magnet, MODELS } from './fishing/prizes.tsx'
 import { Boat } from './scene/Boat.tsx'
 import { Paint } from './scene/Paint.tsx'
+
+const DuckPrize = MODELS.papera
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -686,6 +689,329 @@ const Band = () => (
   </Floating>
 )
 
+/** Una macchinina che gira attorno al semaforo della fiera. */
+function Lap({ from, color }: { from: number; color: string }) {
+  const ref = useRef<Group>(null)
+  useFrame(({ clock }) => {
+    if (ref.current && !reducedMotion) ref.current.rotation.y = from + clock.elapsedTime * 1.1
+  })
+  return (
+    <group ref={ref} rotation={[0, from, 0]}>
+      <group position={[1.32, -0.5, 0]} rotation={[0, Math.PI / 2, 0]} scale={0.85}>
+        <mesh position={[0, 0.3, 0]}>
+          <boxGeometry args={[1.1, 0.32, 0.62]} />
+          <Paint color={color} />
+        </mesh>
+        <mesh position={[-0.08, 0.58, 0]}>
+          <boxGeometry args={[0.56, 0.3, 0.52]} />
+          <Paint color="#e4f6ff" />
+        </mesh>
+        {[-0.34, 0.34].flatMap((x) =>
+          [-0.3, 0.3].map((z) => (
+            <mesh key={`${x}${z}`} position={[x, 0.15, z]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.15, 0.15, 0.12, 14]} />
+              <Paint color="#33295c" />
+            </mesh>
+          )),
+        )}
+        {[-0.18, 0.18].map((z) => (
+          <mesh key={z} position={[0.56, 0.32, z]}>
+            <sphereGeometry args={[0.07, 10, 8]} />
+            <Paint color="#fff4b0" />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  )
+}
+const Traffic = () => (
+  <Floating>
+    <group rotation={[0.22, 0, 0]} position={[0, -0.25, 0]}>
+      <mesh position={[0, 0.1, 0]}>
+        <cylinderGeometry args={[0.07, 0.09, 1.3, 12]} />
+        <Paint color="#33295c" />
+      </mesh>
+      <mesh position={[0, 1.25, 0]}>
+        <boxGeometry args={[0.56, 1.4, 0.44]} />
+        <Paint color="#33295c" />
+      </mesh>
+      {['#ff4d5e', '#ffd43b', '#5fd07a'].map((color, i) => (
+        <mesh key={color} position={[0, 1.68 - i * 0.43, 0.2]}>
+          <sphereGeometry args={[0.17, 16, 12]} />
+          <Paint color={color} />
+        </mesh>
+      ))}
+      <Lap from={0.4} color="#ff8270" />
+      <Lap from={0.4 + (Math.PI * 2) / 3} color="#74ccff" />
+      <Lap from={0.4 + (Math.PI * 4) / 3} color="#ffd43b" />
+    </group>
+  </Floating>
+)
+
+/** Il magnete appeso al suo filo, con una papera appena pescata. */
+const Fishing = () => (
+  <Floating>
+    <group position={[0, -1.25, 0]} scale={1.7}>
+      <group position={[0, 0.62, 0]} scale={1.15}>
+        <Magnet />
+        <mesh position={[0, 1.35, 0]}>
+          <cylinderGeometry args={[0.03, 0.03, 1.2, 8]} />
+          <Paint color="#33295c" />
+        </mesh>
+      </group>
+      <group position={[-0.06, -0.02, 0]}>
+        <DuckPrize />
+      </group>
+    </group>
+  </Floating>
+)
+
+/** La miccia: una curva che esce dal tappo della bomba. */
+const FUSE = new CatmullRomCurve3([
+  new Vector3(0, 1.42, 0),
+  new Vector3(0.08, 1.75, 0),
+  new Vector3(0.42, 1.95, 0),
+  new Vector3(0.8, 1.86, 0),
+])
+/** La scintilla in cima alla miccia: trema e gira. */
+function Spark() {
+  const ref = useRef<Group>(null)
+  useFrame(({ clock }) => {
+    if (!ref.current || reducedMotion) return
+    const t = clock.elapsedTime
+    ref.current.rotation.set(t * 3, t * 5, 0)
+    ref.current.scale.setScalar(1 + Math.sin(t * 23) * 0.16)
+  })
+  return (
+    <group position={[0.96, 1.82, 0]}>
+      <group ref={ref}>
+        <mesh>
+          <octahedronGeometry args={[0.2]} />
+          <meshStandardMaterial color="#ffd43b" emissive="#ff9f1c" emissiveIntensity={0.7} flatShading />
+        </mesh>
+      </group>
+    </group>
+  )
+}
+/** I coriandoli che le stanno intorno: [x, y, z, colore]. */
+const BITS: [number, number, number, string][] = [
+  [-1.65, 0.9, 0.3, '#ffd43b'],
+  [1.6, 0.55, 0.5, '#74ccff'],
+  [-1.5, -0.75, 0.7, '#ffa6d5'],
+  [1.55, -0.7, 0.2, '#c6ee52'],
+  [-0.95, 1.65, -0.2, '#74ccff'],
+]
+
+/** La bomba di coriandoli, con la faccina e la miccia accesa. */
+const Wires = () => (
+  <Floating>
+    <group position={[0, -0.35, 0]}>
+      <mesh>
+        <sphereGeometry args={[1.15, 28, 20]} />
+        <Paint color="#4a3aa8" />
+      </mesh>
+      <mesh position={[0, 1.24, 0]}>
+        <cylinderGeometry args={[0.4, 0.46, 0.34, 20]} />
+        <Paint color="#ffd43b" />
+      </mesh>
+      <mesh>
+        <tubeGeometry args={[FUSE, 20, 0.07, 8]} />
+        <Paint color="#f2dfae" />
+      </mesh>
+      <Spark />
+      {[-0.38, 0.38].map((x) => (
+        <group key={x} position={[x, 0.2, 1.04]}>
+          <mesh>
+            <sphereGeometry args={[0.2, 16, 12]} />
+            <Paint color="#ffffff" />
+          </mesh>
+          <mesh position={[0, 0, 0.15]}>
+            <sphereGeometry args={[0.1, 12, 10]} />
+            <Paint color="#1d1445" />
+          </mesh>
+        </group>
+      ))}
+      <mesh position={[0, -0.12, 1.11]} rotation={[0.1, 0, Math.PI]}>
+        <torusGeometry args={[0.2, 0.045, 8, 16, Math.PI]} />
+        <Paint color="#ffffff" />
+      </mesh>
+      {BITS.map(([x, y, z, color], i) => (
+        <mesh key={i} position={[x, y, z]} rotation={[i, i * 1.7, i * 0.6]}>
+          <boxGeometry args={[0.24, 0.34, 0.04]} />
+          <Paint color={color} />
+        </mesh>
+      ))}
+    </group>
+  </Floating>
+)
+
+/** Un tubo di vetro che fa una curva sopra al bicchiere: dalla sinistra viene avanti e poi scende. */
+const PIPE = new CatmullRomCurve3([
+  new Vector3(-1.6, 1.82, 0),
+  new Vector3(-0.75, 1.82, 0),
+  new Vector3(-0.2, 1.7, 0),
+  new Vector3(0, 1.3, 0),
+  new Vector3(0, 1, 0),
+])
+/** La goccia che cade dal tubo nella granita. */
+function Drop() {
+  const ref = useRef<Group>(null)
+  useFrame(({ clock }) => {
+    if (!ref.current || reducedMotion) return
+    const part = (clock.elapsedTime * 1.4) % 1
+    ref.current.position.y = 0.74 - part * part * 0.4
+    ref.current.scale.setScalar(Math.min(1, part * 5))
+  })
+  return (
+    <group ref={ref} position={[0, 0.6, 0]}>
+      <mesh>
+        <sphereGeometry args={[0.13, 12, 10]} />
+        <Paint color="#ff5a72" />
+      </mesh>
+    </group>
+  )
+}
+/** Una granita alla fragola sotto al suo tubo. */
+const Pipes = () => (
+  <Floating>
+    <group position={[0.15, -0.35, 0]}>
+      <mesh>
+        <tubeGeometry args={[PIPE, 28, 0.23, 14]} />
+        <Paint color="#ff5a72" />
+      </mesh>
+      {[
+        { at: [-1.6, 1.82, 0], turn: Math.PI / 2 },
+        { at: [0, 1, 0], turn: 0 },
+      ].map(({ at: [x, y, z], turn }) => (
+        <mesh key={x} position={[x!, y!, z!]} rotation={[0, 0, turn]}>
+          <cylinderGeometry args={[0.34, 0.34, 0.22, 18]} />
+          <Paint color="#ffc94d" />
+        </mesh>
+      ))}
+      <mesh position={[0, -0.92, 0]}>
+        <cylinderGeometry args={[0.82, 0.58, 1.3, 24]} />
+        <Paint color="#74ccff" />
+      </mesh>
+      <mesh position={[0, -0.25, 0]}>
+        <cylinderGeometry args={[0.9, 0.9, 0.12, 24]} />
+        <Paint color="#ffffff" />
+      </mesh>
+      <mesh position={[0, -0.19, 0]} scale={[1, 0.5, 1]}>
+        <sphereGeometry args={[0.76, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <Paint color="#ff8fa0" />
+      </mesh>
+      <mesh position={[0.62, 0.3, 0.1]} rotation={[0, 0, -0.35]}>
+        <cylinderGeometry args={[0.07, 0.07, 1.1, 10]} />
+        <Paint color="#ffd43b" />
+      </mesh>
+      <Drop />
+    </group>
+  </Floating>
+)
+
+/** Dove stanno i popcorn in cima al secchiello: [x, y, z, grandezza]. */
+const CORNS: [number, number, number, number][] = [
+  [-0.62, 0.78, 0.3, 0.34],
+  [0, 0.76, 0.62, 0.36],
+  [0.62, 0.78, 0.25, 0.34],
+  [-0.4, 0.8, -0.5, 0.35],
+  [0.4, 0.8, -0.5, 0.35],
+  [-0.22, 1.12, 0.08, 0.36],
+  [0.3, 1.1, 0.1, 0.33],
+  [0.02, 1.4, -0.1, 0.32],
+]
+/** Un popcorn: tre pallette bianche attaccate e il cuore giallo. */
+const Corn = ({ size = 0.34 }: { size?: number }) => (
+  <group scale={size}>
+    {[
+      [-0.45, 0.1, 0],
+      [0.45, 0.15, 0.1],
+      [0, -0.3, 0.35],
+      [0, 0.45, -0.2],
+    ].map(([x, y, z], i) => (
+      <mesh key={i} position={[x!, y!, z!]}>
+        <sphereGeometry args={[0.62, 12, 10]} />
+        <Paint color={i === 2 ? '#ffe08a' : '#fffaf0'} />
+      </mesh>
+    ))}
+  </group>
+)
+/** Un popcorn che salta su e ricade nel secchiello. */
+function Jumping({ x, delay }: { x: number; delay: number }) {
+  const ref = useRef<Group>(null)
+  useFrame(({ clock }) => {
+    if (!ref.current || reducedMotion) return
+    const part = (clock.elapsedTime * 0.75 + delay) % 1
+    ref.current.position.y = 1.35 + 3 * part * (1 - part)
+    ref.current.rotation.z = part * 5
+  })
+  return (
+    <group ref={ref} position={[x, 1.9, 0]}>
+      <Corn size={0.24} />
+    </group>
+  )
+}
+/** Lo spicchio di quadrante di un colore, da un angolo a un altro (0 = a destra, si gira in senso antiorario). */
+const Wedge = ({ from, to, color }: { from: number; to: number; color: string }) => (
+  <mesh position={[0, 0, 0.07]}>
+    <ringGeometry args={[0.36, 0.56, 24, 1, from, to - from]} />
+    <Paint color={color} />
+  </mesh>
+)
+function Needle() {
+  const ref = useRef<Group>(null)
+  useFrame(({ clock }) => {
+    if (ref.current && !reducedMotion) ref.current.rotation.z = Math.sin(clock.elapsedTime * 2.6) * 1.05
+  })
+  return (
+    <group ref={ref} position={[0, 0, 0.12]}>
+      <mesh position={[0, 0.27, 0]}>
+        <boxGeometry args={[0.07, 0.54, 0.04]} />
+        <Paint color="#1d1445" />
+      </mesh>
+    </group>
+  )
+}
+const STRIPES = 14
+/** Un secchiello a righe pieno di popcorn, con il suo quadrante davanti. */
+const Popcorn = () => (
+  <Floating>
+    <group position={[0, -0.6, 0]}>
+      {Array.from({ length: STRIPES }, (_, i) => (
+        <mesh key={i} position={[0, -0.2, 0]}>
+          <cylinderGeometry args={[1.12, 0.82, 1.9, 4, 1, false, (i * 2 * Math.PI) / STRIPES, (2 * Math.PI) / STRIPES]} />
+          <Paint color={i % 2 ? '#ffffff' : '#ef4a55'} />
+        </mesh>
+      ))}
+      {CORNS.map(([x, y, z, size]) => (
+        <group key={`${x},${z}`} position={[x, y, z]} rotation={[x * 3, z * 4, x * 2]}>
+          <Corn size={size} />
+        </group>
+      ))}
+      <Jumping x={-0.35} delay={0} />
+      <Jumping x={0.4} delay={0.5} />
+      <group position={[0, -0.12, 1.13]} rotation={[-0.156, 0, 0]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.74, 0.74, 0.1, 32]} />
+          <Paint color="#ffc94d" />
+        </mesh>
+        <mesh position={[0, 0, 0.06]}>
+          <circleGeometry args={[0.62, 32]} />
+          <Paint color="#fff3d6" />
+        </mesh>
+        <Wedge from={0.35} to={0.95} color="#ef4a55" />
+        <Wedge from={1.2} to={1.95} color="#4cc96a" />
+        <Wedge from={2.25} to={2.75} color="#4aa8ff" />
+        <Needle />
+        <mesh position={[0, 0, 0.12]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.11, 0.11, 0.1, 16]} />
+          <Paint color="#ef4a55" />
+        </mesh>
+      </group>
+    </group>
+  </Floating>
+)
+
 const SCENES: Record<GameId, () => ReactNode> = {
   traghetto: Ferry,
   fetta: Cake,
@@ -701,6 +1027,11 @@ const SCENES: Record<GameId, () => ReactNode> = {
   biglie: Marbles,
   gelati: Gelato,
   banda: Band,
+  ingorgo: Traffic,
+  pesca: Fishing,
+  filo: Wires,
+  tubi: Pipes,
+  popcorn: Popcorn,
 }
 
 /** Un gioco senza scena sua (uno nuovo, che l'app non conosce ancora) usa quella del Traghetto. */

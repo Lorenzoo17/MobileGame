@@ -379,6 +379,145 @@ export const SONGS: Record<GameId, Song> = {
       },
     },
   },
+  /** Ora di punta: il basso cammina svelto e la melodia salta da una corsia all'altra. */
+  ingorgo: {
+    bpm: 134,
+    beats: 4,
+    steps: 2,
+    swing: 0.18,
+    lead: { with: 'clarinetto', level: 0.2 },
+    comp: { with: 'corda', level: 0.09, play: '..x...x.' },
+    bass: { with: 'basso', level: 0.26, play: '1.3.5.3.' },
+    drums: { cassa: 'x...x...', rullante: '..o...o.', piatto: 'oooooooo' },
+    form: 'AaBA',
+    parts: {
+      A: {
+        chords: 'G G C C D D G D',
+        tune: `G4 . B4 D5 . B4 G4 . | D5 - - . B4 . . . | E5 . C5 G4 . C5 E5 . | G5 - - . E5 . . . |
+               F#5 . D5 A4 . D5 F#5 . | A5 - F#5 . D5 . . . | B4 . D5 G5 . F#5 G5 . | A5 - F#5 . D5 . . .`,
+      },
+      B: {
+        chords: 'Em Em Am Am D D G D',
+        tune: `G5 - E5 . B4 . E5 . | G5 . F#5 . E5 - . . | E5 - C5 . A4 . C5 . | E5 . D5 . C5 - . . |
+               A4 . D5 . F#5 . A5 . | F#5 . D5 . A4 - . . | B4 D5 G5 . B4 D5 G5 . | A5 . F#5 . D5 - . .`,
+      },
+    },
+  },
+  /** Un valzerino d'acqua: gira in tondo come i premi nella vasca. */
+  pesca: {
+    bpm: 168,
+    beats: 3,
+    steps: 2,
+    lead: { with: 'organetto', level: 0.17 },
+    comp: { with: 'carillon', level: 0.07, play: '..x.x.' },
+    bass: { with: 'basso', level: 0.22, play: '1.....' },
+    drums: { spazzola: '..o.o.', triangolo: 'o.....' },
+    form: 'ABaCAB',
+    parts: {
+      A: {
+        chords: 'Bb Gm Eb F Bb Gm Cm F',
+        tune: `Bb4 - D5 - F5 - | G5 - F5 - D5 - | Eb5 - G5 - Bb5 - | A5 - - - F5 . |
+               D5 - F5 - Bb5 - | G5 - D5 - Bb4 - | C5 - Eb5 - G5 - | F5 - - - - .`,
+      },
+      B: {
+        chords: 'Eb F Dm Gm Eb F Bb Bb',
+        tune: `G5 - Bb5 - G5 - | A5 - F5 - C5 - | F5 - A5 - F5 - | D5 - - - Bb4 . |
+               Eb5 - G5 - Eb5 - | C5 - F5 - A5 - | Bb5 - F5 - D5 - | Bb4 - - - - .`,
+      },
+      C: {
+        chords: 'Gm Dm Eb Bb Cm Gm F F',
+        tune: `D5 - - - G5 - | F5 - D5 - A4 - | Bb4 - - - Eb5 - | D5 - - - - . |
+               Eb5 - C5 - G4 - | Bb4 - D5 - G5 - | F5 - C5 - A4 - | C5 - - - - .`,
+      },
+    },
+  },
+  /** In punta di piedi: note corte, un ticchettio di orologio e il basso che cammina. */
+  filo: {
+    bpm: 128,
+    beats: 4,
+    steps: 2,
+    swing: 0.14,
+    lead: { with: 'marimba', level: 0.24 },
+    comp: { with: 'corda', level: 0.08, play: '..x...x.' },
+    bass: { with: 'basso', level: 0.22, play: '1..5.1..' },
+    drums: { legnetto: 'x.o.x.o.', spazzola: '..o...o.' },
+    form: 'ABaC',
+    parts: {
+      A: {
+        chords: 'Dm Dm Gm A7 Dm Bb Gm A7',
+        tune: `D5 . F5 . A5 - . . | D5 . F5 . D5 . A4 . | Bb4 . D5 . G5 - . . | E5 . C#5 . A4 - . . |
+               D5 . F5 . A5 . F5 . | Bb5 - A5 . F5 . D5 . | G5 . F5 . E5 . D5 . | C#5 - - . A4 . . .`,
+      },
+      B: {
+        chords: 'Gm Dm A7 Dm Gm Dm A7 A7',
+        tune: `Bb5 - . G5 . . D5 . | A5 - . F5 . . D5 . | G5 . E5 . C#5 . E5 . | F5 - . . D5 . . . |
+               G5 . Bb5 . G5 . D5 . | F5 . A5 . F5 . D5 . | E5 . F5 . E5 . C#5 . | A4 - - - . . . .`,
+      },
+      C: {
+        chords: 'Bb F Gm A7 Bb F A7 Dm',
+        tune: `F5 . . Bb5 . . F5 . | C5 . . F5 . . A5 . | D5 . . G5 . . Bb5 . | A5 - . E5 . . C#5 . |
+               D5 . F5 . Bb5 . A5 . | A5 . F5 . C5 . F5 . | E5 . G5 . A5 . C#5 . | D5 - - - . . . .`,
+      },
+    },
+  },
+  /** Bollicine: note tonde che saltano su e giù come lo sciroppo nella macchina. */
+  tubi: {
+    bpm: 138,
+    beats: 4,
+    steps: 2,
+    swing: 0.1,
+    lead: { with: 'gettone', level: 0.13 },
+    comp: { with: 'marimba', level: 0.1, play: '..x..x.x' },
+    bass: { with: 'basso', level: 0.22, play: '1..15...' },
+    drums: { cassa: 'o...o...', spazzola: '..o...o.' },
+    form: 'ABaC',
+    parts: {
+      A: {
+        chords: 'F Dm Bb C F Am Bb C',
+        tune: `F5 - . A5 . C6 . A5 | D5 - . F5 . A5 . F5 | Bb4 . D5 . F5 . D5 . | E5 - - . G5 - . . |
+               F5 . A5 . C6 . F5 . | E5 . A5 . C6 . A5 . | Bb5 . A5 . G5 . F5 . | G5 - - - . . . .`,
+      },
+      B: {
+        chords: 'Bb F C Dm Bb F G7 C',
+        tune: `D5 . F5 . Bb5 - . . | C5 . F5 . A5 - . . | E5 . G5 . C6 . G5 . | A5 - . F5 . . D5 . |
+               Bb5 . F5 . D5 . F5 . | A5 . C6 . A5 . F5 . | B4 . D5 . G5 . F5 . | E5 - - - . . . .`,
+      },
+      C: {
+        chords: 'Dm Am Bb F Gm Dm Bb C',
+        tune: `A5 . . F5 . . D5 . | C5 . . E5 . . A5 . | D5 . . F5 . . Bb5 . | A5 - - - . . . . |
+               G5 . Bb5 . G5 . D5 . | F5 . A5 . F5 . D5 . | D5 . F5 . Bb5 . D6 . | C6 - - . G5 . . .`,
+      },
+    },
+  },
+  /** Un ragtime che scoppietta: note staccate che rimbalzano, con la trombetta che risponde. */
+  popcorn: {
+    bpm: 152,
+    beats: 4,
+    steps: 2,
+    swing: 0.18,
+    lead: { with: 'marimba', level: 0.23 },
+    comp: { with: 'corda', level: 0.09, play: '..x...x.' },
+    bass: { with: 'basso', level: 0.22, play: '1...5...' },
+    drums: { cassa: 'o...o...', spazzola: '..o...o.', legnetto: '.....o.o' },
+    form: 'ABaCB',
+    parts: {
+      A: {
+        chords: 'G E7 A7 D7 G E7 A7 D7',
+        tune: `B4 . D5 G5 . D5 B4 . | G#4 . B4 E5 . . D5 . | C#5 . E5 A5 . E5 C#5 . | F#5 - . D5 . . C5 . |
+               B4 . D5 G5 . B5 G5 . | E5 . G#5 B5 . . G#5 . | A5 . G5 E5 . C#5 . E5 | D5 - - . A4 . . .`,
+      },
+      B: {
+        chords: 'C G D7 G C G A7 D7',
+        tune: `E5 . G5 . C6 . G5 . | D5 . G5 . B5 - . . | A5 . F#5 . D5 . F#5 . | G5 - . D5 . . B4 . |
+               C5 . E5 . G5 . E5 . | B4 . D5 . G5 . D5 . | C#5 . E5 . G5 . A5 . | F#5 - - - . . . .`,
+      },
+      C: {
+        chords: 'Em Bm C G Em A7 D7 D7',
+        tune: `G5 . . E5 . . B4 . | F#5 . . D5 . . B4 . | E5 . G5 . C6 . B5 . | D5 - - . B4 . . . |
+               E5 . G5 . B5 . G5 . | A5 . G5 . E5 . C#5 . | D5 . F#5 . A5 . C6 . | A5 - - . F#5 . . .`,
+      },
+    },
+  },
 }
 
 // ---------------------------------------------------------------- Dallo spartito alle note

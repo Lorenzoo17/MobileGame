@@ -2,6 +2,11 @@ import type { GameId } from '../../../../shared/games.ts'
 import { canoeClient } from '../canoe/canoeClient.tsx'
 import { marblesClient } from '../marbles/marblesClient.tsx'
 import { bandClient } from '../band/bandClient.tsx'
+import { trafficClient } from '../traffic/trafficClient.tsx'
+import { fishingClient } from '../fishing/fishingClient.tsx'
+import { wiresClient } from '../wires/wiresClient.tsx'
+import { pipesClient } from '../pipes/pipesClient.tsx'
+import { popcornClient } from '../popcorn/popcornClient.tsx'
 import { gelatoClient } from '../gelato/gelatoClient.tsx'
 import { runnerClient } from '../runner/runnerClient.tsx'
 import { ferryClient } from '../ferry/ferryClient.tsx'
@@ -34,6 +39,11 @@ const CLIENT_GAMES: Partial<Record<GameId, AnyClientGame>> = {
   biglie: marblesClient,
   gelati: gelatoClient,
   banda: bandClient,
+  ingorgo: trafficClient,
+  pesca: fishingClient,
+  filo: wiresClient,
+  tubi: pipesClient,
+  popcorn: popcornClient,
 }
 
 /** Il punteggio a parole; chi ha abbandonato una partita a tempo ha perso la sfida. */

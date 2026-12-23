@@ -1,0 +1,272 @@
+/* Si tocca dove si vuole: tutto lo schermo ferma l'ago. */
+.play {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+main:has(.play) {
+  min-height: 0;
+}
+
+.order {
+  display: block;
+  min-width: 170px;
+  white-space: nowrap;
+}
+
+/* La macchina prende tutto lo spazio fino al cartello: quello che avanza va alla teca dei popcorn. */
+.machine {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100% - 12px, 440px);
+  min-height: 0;
+  max-height: 780px;
+  margin: 10px auto 12px;
+  padding: 10px 12px 14px;
+  border: 3px solid #1d1445;
+  border-radius: 24px;
+  background: #ff8270;
+  box-shadow:
+    inset 0 0 0 4px #ffb3a6,
+    0 6px 0 #1d1445;
+}
+
+.numbers {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 6px;
+  color: #1d1445;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.numbers b {
+  font-size: 1.6rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.kettle {
+  position: relative;
+  flex: 1;
+  width: 92%;
+  min-height: 78px;
+  margin: 0 auto;
+}
+
+.flash {
+  position: absolute;
+  z-index: 2;
+  top: -4px;
+  left: 50%;
+  padding: 2px 14px;
+  border: 3px solid #1d1445;
+  border-radius: 12px;
+  background: #c6ee52;
+  color: #1d1445;
+  font-size: 1.15rem;
+  font-weight: 900;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: flash 0.85s ease-out forwards;
+  pointer-events: none;
+}
+
+.vuoto {
+  background: #fff6df;
+}
+
+.flash.bruciato {
+  top: 22px;
+  background: #ffd43b;
+  animation-name: stay;
+}
+
+.shake {
+  animation: shake 0.24s linear;
+}
+
+.stop {
+  flex: none;
+  height: 58px;
+  margin: 0 4px;
+  padding-bottom: 6px;
+  border: 3px solid #1d1445;
+  border-radius: 18px;
+  background: #ffd43b;
+  box-shadow: inset 0 -7px 0 #e0a92a;
+  color: #1d1445;
+  font: inherit;
+  font-size: 1.35rem;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.stop:active {
+  padding-bottom: 0;
+  box-shadow: inset 0 -2px 0 #e0a92a;
+}
+
+.stop:disabled {
+  opacity: 0.55;
+}
+
+/* Com'è andata */
+.reveal {
+  overflow: hidden;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+
+.final,
+.guide {
+  overflow: hidden;
+  border-radius: 14px;
+  background: #ff8270;
+}
+
+.final {
+  padding: 8px 8px 0;
+  border: 3px solid #1d1445;
+}
+
+.guide {
+  padding: 14px 6px 0;
+}
+
+.guide > svg {
+  border-radius: 0;
+}
+
+.aim {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.stats {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.stats div {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.stats dt {
+  color: var(--soft);
+  font-weight: 700;
+}
+
+.stats dd {
+  margin: 0;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.side {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.side figure {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  margin: 0;
+}
+
+.side p {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+@keyframes flash {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, 14px) scale(0.6);
+  }
+
+  20%,
+  70% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+}
+
+@keyframes stay {
+  0% {
+    transform: translate(-50%, 14px) scale(0.6);
+  }
+
+  30%,
+  100% {
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes shake {
+  25% {
+    transform: translateX(-6px);
+  }
+
+  50% {
+    transform: translateX(6px);
+  }
+
+  75% {
+    transform: translateX(-4px);
+  }
+}
+
+/* Telefoni bassi: il cartello lascia il posto alla macchina. */
+@media (height < 720px) {
+  .machine {
+    gap: 6px;
+    margin: 0 auto 10px;
+    padding: 8px 10px 10px;
+  }
+
+  .kettle {
+    width: 82%;
+  }
+
+  .stop {
+    height: 54px;
+  }
+
+  .play :has(> .order) {
+    display: none;
+  }
+
+  /* Subito sotto il tendone. */
+  .play :has(> .machine) {
+    margin-top: min(11vw, 48px);
+  }
+}

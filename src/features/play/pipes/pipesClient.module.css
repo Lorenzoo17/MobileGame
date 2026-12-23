@@ -1,0 +1,247 @@
+/* La macchina riempie tutto lo schermo sotto il cartello. */
+.play {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+main:has(.play) {
+  min-height: 0;
+}
+
+.order {
+  display: block;
+  min-width: 170px;
+  white-space: nowrap;
+}
+
+.machine {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: min(100% - 12px, 500px);
+  /* Alta quanto serve alla griglia: sui telefoni alti resta più cielo, e i tubi stanno vicino ai pollici. */
+  max-height: min((min(100vw, 512px) - 40px) * 1.48 + 24px, 100% - 22px);
+  min-height: 0;
+  margin: auto auto 12px;
+  border: 3px solid #1d1445;
+  border-radius: 24px;
+  background: #3fb8a4;
+  box-shadow:
+    inset 0 0 0 4px #8fe3d4,
+    0 6px 0 #1d1445;
+}
+
+/* Tutta la macchina si tocca: i tubi si prendono anche partendo appena fuori. */
+.window {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 0;
+  margin: 8px;
+  overflow: hidden;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.board {
+  position: relative;
+}
+
+.level {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  display: grid;
+  align-items: center;
+  color: #1d1445;
+  font-size: 1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.level b {
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+
+/* Il rubinetto: sempre in basso a sinistra; si accende quando la strada è pronta. */
+.tap {
+  position: absolute;
+  left: 1px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  width: calc(50% - 6px);
+  height: 48px;
+  padding: 0 4px 4px;
+  border: 3px solid #1d1445;
+  border-radius: 14px;
+  background: #fff6df;
+  box-shadow: inset 0 -5px 0 #e6d5a8;
+  color: #1d1445;
+  font: inherit;
+  font-size: 0.98rem;
+  font-weight: 900;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.tap:disabled {
+  opacity: 0.55;
+}
+
+.lit {
+  background: #ffd43b;
+  box-shadow: inset 0 -5px 0 #e0a92a;
+  animation: invite 0.45s ease-in-out infinite alternate;
+}
+
+.shutter {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: repeating-linear-gradient(#8f84d8 0 16px, #7467c4 16px 19px, #a79ee6 19px 22px);
+  transform: translateY(-101%);
+  transition: transform 0.2s ease-in;
+}
+
+.shut {
+  transform: none;
+}
+
+.lost {
+  position: absolute;
+  z-index: 2;
+  top: -14px;
+  right: 0;
+  left: 0;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 3px 20px;
+  border: 3px solid #1d1445;
+  border-radius: 14px;
+  background: #ffd43b;
+  color: #1d1445;
+  font-size: 1.3rem;
+  font-weight: 900;
+  pointer-events: none;
+}
+
+/* Com'è andata */
+.reveal {
+  overflow: hidden;
+}
+
+.summary {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.summary > :last-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.final {
+  flex: none;
+  width: fit-content;
+  padding: 6px;
+  border: 3px solid #1d1445;
+  border-radius: 14px;
+  background: #3fb8a4;
+}
+
+.stats {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.stats div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  justify-content: space-between;
+}
+
+.stats dt {
+  color: var(--soft);
+  font-weight: 700;
+}
+
+.stats dd {
+  margin: 0;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.side {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.side figure {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  margin: 0;
+}
+
+.side figcaption {
+  display: grid;
+  gap: 2px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.guide {
+  display: grid;
+  justify-items: center;
+  padding: 8px 0;
+  border-radius: 16px;
+  background: #3fb8a4;
+}
+
+.guide > svg {
+  border-radius: 0;
+}
+
+@keyframes invite {
+  to {
+    transform: scale(1.05);
+  }
+}
+
+/* Telefoni bassi: il cartello lascia il posto alla macchina. */
+@media (height < 620px) {
+  .machine {
+    max-height: none;
+    margin-top: -48px;
+    margin-bottom: 8px;
+  }
+
+  .play :has(> .order) {
+    display: none;
+  }
+}
+
+/* Dove c'è il cartello lo dice già lui. */
+@media (height >= 620px) {
+  .lost {
+    display: none;
+  }
+}

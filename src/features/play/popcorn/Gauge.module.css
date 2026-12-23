@@ -1,0 +1,58 @@
+.gauge {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.count {
+  fill: #ffe9b0;
+  font-size: 50px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+}
+
+.twice {
+  fill: #ffffff;
+  font-size: 15px;
+  font-weight: 900;
+  text-anchor: middle;
+}
+
+/* Da pieno a vuoto: verso la fine diventa rosso. */
+.heat {
+  stroke: color-mix(in srgb, #ffd43b calc((var(--heat) - 0.15) * 250%), #ff4b3a);
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: calc((1 - var(--heat)) * 1px);
+  opacity: min(1, calc(var(--heat) * 40));
+}
+
+.lit {
+  animation: flash 0.16s steps(2) 3;
+}
+
+.puff {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: puff 1.5s ease-in-out infinite alternate;
+}
+
+@keyframes flash {
+  50% {
+    filter: brightness(1.7);
+  }
+}
+
+@keyframes puff {
+  to {
+    transform: scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .puff,
+  .lit {
+    animation: none;
+  }
+}
