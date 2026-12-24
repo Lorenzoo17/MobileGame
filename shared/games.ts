@@ -21,6 +21,9 @@ export const GAME_IDS = [
   'tubi',
   'popcorn',
   'scrigno',
+  'biglietto',
+  'pannello',
+  'ladro',
 ] as const
 export type GameId = (typeof GAME_IDS)[number]
 
@@ -279,6 +282,42 @@ export const GAMES: Record<GameId, GameInfo> = {
       '**Tieni premuto** per aprire.',
       '**Più gira**, più sei vicino.',
       '**Se si blocca** lascia, o si rompe!',
+    ],
+  },
+  biglietto: {
+    id: 'biglietto',
+    name: 'Il biglietto segreto',
+    tagline: 'Scarta i biglietti sbagliati e trova il vincente.',
+    duration: 'finché non sbagli',
+    rules: [
+      '**Uno solo** vince: tocca e prova.',
+      '**Il numero**: figure allo stesso posto del vincente.',
+      '**Non dice quali**: lo devi capire tu.',
+      '**4 prove**, 1 indizio e poco tempo!',
+    ],
+  },
+  pannello: {
+    id: 'pannello',
+    name: 'Il pannello dei premi',
+    tagline: 'Una riga, una colonna: componi più premi che puoi.',
+    duration: 'finché non sbagli',
+    rules: [
+      'Comincia dalla **riga in alto**.',
+      'Continua nella sua **colonna**, poi nella nuova **riga**, e così via.',
+      'Se prendi di fila le figure di un **premio**, lo vinci.',
+      'Vinci **almeno un premio** prima che scada il tempo.',
+    ],
+  },
+  ladro: {
+    id: 'ladro',
+    name: 'Il ladro di caramelle',
+    tagline: 'Riempi il sacco senza farti vedere dai guardiani.',
+    duration: 'finché non ti prendono',
+    rules: [
+      'Tocca **dove vuoi andare**.',
+      'Resta fuori dalla **luce delle torce**: se ti prendono, è finita.',
+      '**Casse e banchi** ti nascondono.',
+      'Presa una caramella puoi **scappare**, o **rischiare** per altre.',
     ],
   },
 }

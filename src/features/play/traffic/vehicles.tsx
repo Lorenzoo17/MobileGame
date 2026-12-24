@@ -43,8 +43,23 @@ const Wheels = ({ xs, z, r }: { xs: number[]; z: number; r?: number }) =>
   xs.flatMap((x) => [-z, z].map((side) => <Wheel key={`${x}${side}`} x={x} z={side} r={r} />))
 
 /** Un amico della fiera: la testa con gli occhi verso dove si va. */
-export function Friend({ at, size = 0.27, color, shape }: { at: XYZ; size?: number; color: string; shape: AvatarShape }) {
-  const eyes = [-0.36, 0.36].map((z) => <Ball key={z} at={[size * 0.86, size * 0.18, z * size]} r={size * 0.17} color={INK} />)
+export function Friend({
+  at,
+  size = 0.27,
+  color,
+  shape,
+  mask,
+}: {
+  at: XYZ
+  size?: number
+  color: string
+  shape: AvatarShape
+  mask?: boolean
+}) {
+  // Con la mascherina gli occhi stanno sulla stoffa; la goccia in alto è stretta, e la porta più giù.
+  const low = mask && shape === 'goccia'
+  const [x, y] = [mask ? 0.98 : 0.86, low ? -0.3 : 0.18]
+  const eyes = [-0.36, 0.36].map((z) => <Ball key={z} at={[size * x, size * y, z * size]} r={size * 0.17} color={mask ? '#ffffff' : INK} />)
   return (
     // Il viso un po' all'insù: chi gioca guarda dall'alto.
     <group position={at} rotation={[0, 0, shape === 'goccia' ? 0.3 : 0.65]}>
@@ -65,6 +80,14 @@ export function Friend({ at, size = 0.27, color, shape }: { at: XYZ; size?: numb
         [-1, 0, 1].map((i) => (
           <Ball key={i} at={[-size * 0.25, size * (0.55 - Math.abs(i) * 0.2), i * size * 0.7]} r={size * 0.5} color={color} />
         ))}
+      {/* La mascherina del Ladro di caramelle. */}
+      {mask && (
+        <Box
+          at={[size * (low ? 0.54 : 0.6), size * y, 0]}
+          size={[size * (low ? 0.86 : 0.74), size * 0.5, size * (low ? 1.5 : 1.8)]}
+          color={INK}
+        />
+      )}
       {eyes}
     </group>
   )

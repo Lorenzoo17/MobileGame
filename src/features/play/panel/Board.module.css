@@ -1,0 +1,279 @@
+.board {
+  position: relative;
+  display: grid;
+  grid-template: repeat(var(--size), minmax(0, 1fr)) / repeat(var(--size), minmax(0, 1fr));
+  gap: var(--gap, 6px);
+  width: 100%;
+  height: 100%;
+}
+
+/* La riga o la colonna da cui si prende la prossima figura. */
+.strip {
+  margin: -4px;
+  border-radius: 14px;
+  background: #ffd43b;
+  animation: strip 0.18s ease-out;
+}
+
+.way {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.way polyline {
+  fill: none;
+  stroke: #1d1445;
+  stroke-width: 15px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.way polyline + polyline {
+  stroke: #ff8fc7;
+  stroke-width: 9px;
+}
+
+.cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 3px solid #1d1445;
+  border-radius: 12px;
+  background: #fff6df;
+  color: #1d1445;
+  font: inherit;
+}
+
+.figure {
+  display: block;
+  width: 76%;
+  height: 76%;
+  min-height: 0;
+  max-width: 52px;
+  max-height: 52px;
+}
+
+.open {
+  cursor: pointer;
+}
+
+.open:active {
+  transform: scale(0.93);
+}
+
+/* Fuori dalla riga giusta: si vede bene lo stesso, perché serve per pensare alle mosse dopo. */
+.shut {
+  background: #cfc3ee;
+}
+
+.taken {
+  background: #ff8fc7;
+}
+
+.taken .figure {
+  opacity: 0.45;
+}
+
+.taken b {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 3px solid #1d1445;
+  border-radius: 50%;
+  background: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+/* Quando si fa vedere la strada giusta si devono leggere anche le figure. */
+.answer .taken {
+  background: #7dff8a;
+}
+
+.answer .taken .figure {
+  opacity: 1;
+}
+
+.answer .taken b {
+  top: -9px;
+  left: -8px;
+  width: 21px;
+  height: 21px;
+  border-width: 2.5px;
+  font-size: 0.75rem;
+}
+
+.answer .way polyline + polyline {
+  stroke: #7dff8a;
+}
+
+.wrong {
+  animation: wrong 0.24s ease-out;
+}
+
+.card {
+  display: grid;
+  gap: 3px;
+  align-content: center;
+  justify-items: center;
+  min-width: 0;
+  padding: 5px 4px;
+  border: 3px solid #1d1445;
+  border-radius: 12px;
+  background: #fff6df;
+  color: #1d1445;
+  line-height: 1;
+  list-style: none;
+}
+
+.card > b {
+  font-size: 1rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.combo {
+  display: flex;
+  gap: 2px;
+  justify-content: center;
+  width: 100%;
+}
+
+.combo > span {
+  display: grid;
+  flex: 0 1 30px;
+  place-items: center;
+  min-width: 0;
+  aspect-ratio: 1;
+  border-radius: 7px;
+}
+
+.combo .figure {
+  width: 86%;
+  height: 86%;
+}
+
+.combo .got {
+  background: #ff8fc7;
+}
+
+.won {
+  background: #7dff8a;
+  animation: won 0.4s ease-out;
+}
+
+.won .got {
+  background: none;
+}
+
+.lost {
+  opacity: 0.45;
+}
+
+@keyframes strip {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes wrong {
+  25%,
+  75% {
+    transform: translateX(-4px);
+  }
+
+  50% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes won {
+  40% {
+    transform: scale(1.12);
+  }
+}
+
+/* Fianco a fianco nel confronto: tutto più sottile. */
+.small .cell {
+  border-width: 1.5px;
+  border-radius: 6px;
+}
+
+.small .cell .figure {
+  width: 92%;
+  height: 92%;
+}
+
+.small:not(.answer) .taken .figure {
+  opacity: 0.3;
+}
+
+.small.answer .taken b {
+  top: -6px;
+  left: -5px;
+  width: 15px;
+  height: 15px;
+  border-width: 1.5px;
+  font-size: 0.62rem;
+}
+
+.small:not(.answer) .taken b {
+  width: auto;
+  height: auto;
+  border: 0;
+  background: none;
+  font-size: 0.85rem;
+}
+
+.small .way polyline {
+  stroke-width: 8px;
+}
+
+.small .way polyline + polyline {
+  stroke-width: 5px;
+}
+
+/* Telefoni piccoli: la figura prende quasi tutta la casella. */
+@media (height < 700px) {
+  .cell {
+    border-width: 2.5px;
+    border-radius: 10px;
+  }
+
+  .cell .figure {
+    width: 90%;
+    height: 90%;
+  }
+
+  .card {
+    padding: 4px 1px;
+  }
+
+  .combo {
+    gap: 0;
+  }
+
+  .combo .figure {
+    width: 94%;
+    height: 94%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip,
+  .wrong,
+  .won {
+    animation: none;
+  }
+}

@@ -1,0 +1,417 @@
+.play {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+main:has(.play) {
+  min-height: 0;
+}
+
+.order {
+  display: block;
+  min-width: 190px;
+  white-space: nowrap;
+}
+
+/* Il botteghino con i biglietti prende tutto lo spazio fino al cartello. */
+.table {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100% - 12px, 440px);
+  min-height: 0;
+  max-height: 780px;
+  margin: 10px auto 14px;
+}
+
+.numbers {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 8px;
+  color: #fff6df;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.numbers b {
+  font-size: 1.6rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.booth,
+.panel {
+  border: 3px solid #1d1445;
+  border-radius: 20px;
+  background: #ff8270;
+  box-shadow:
+    inset 0 0 0 4px #ffb3a6,
+    0 6px 0 #1d1445;
+}
+
+.booth {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Misura quanto il botteghino, non quanto le figure: così sta sempre tutto in uno schermo. */
+.tickets {
+  position: absolute;
+  inset: 11px;
+  display: grid;
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  gap: 7px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pick {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  animation: deal 0.24s calc(var(--i) * 22ms) ease-out backwards;
+}
+
+.pick:active {
+  transform: scale(0.96);
+}
+
+.stamped {
+  cursor: default;
+  animation: stamp 0.26s ease-out;
+}
+
+.faded {
+  cursor: default;
+  opacity: 0.55;
+  animation: none;
+}
+
+.winner {
+  z-index: 1;
+  box-shadow: 0 0 0 4px #ffd43b;
+  animation: winner 0.5s ease-in-out 2 alternate;
+}
+
+.flash {
+  position: absolute;
+  z-index: 2;
+  top: -20px;
+  left: 50%;
+  padding: 2px 16px;
+  border: 3px solid #1d1445;
+  border-radius: 12px;
+  background: #c6ee52;
+  color: #1d1445;
+  font-size: 1.3rem;
+  font-weight: 900;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: flash 0.25s ease-out;
+  pointer-events: none;
+}
+
+/* Alla fine il pannello dice perché. */
+.lost {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 17px;
+  background: #ffd43b;
+  color: #1d1445;
+  font-size: 1.3rem;
+  font-weight: 900;
+  line-height: 1;
+  animation: lost 0.25s ease-out;
+}
+
+.panel {
+  position: relative;
+  display: flex;
+  flex: none;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 16px;
+}
+
+.tries,
+.time {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: #1d1445;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.token {
+  width: 18px;
+  height: 18px;
+  border: 3px solid #1d1445;
+  border-radius: 50%;
+  background: #ffd43b;
+}
+
+.tries .token:first-of-type {
+  margin-left: 4px;
+}
+
+.spent {
+  background: #6b2a3f;
+}
+
+.time {
+  flex: 1;
+  gap: 8px;
+}
+
+.time > span {
+  flex: 1;
+  height: 18px;
+  overflow: hidden;
+  border: 3px solid #1d1445;
+  border-radius: 9px;
+  background: #6b2a3f;
+}
+
+.time > span > span {
+  display: block;
+  height: 100%;
+  background: #5fd87a;
+  transform-origin: 0 50%;
+}
+
+/* Com'è andata */
+.summary {
+  display: grid;
+  gap: 10px;
+}
+
+.summary .trail {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Da solo sull'ultima riga: il vincente la prende tutta. */
+.summary li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.summary .stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.summary .stats div {
+  display: grid;
+  gap: 1px;
+  justify-content: center;
+  text-align: center;
+}
+
+.summary dt {
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
+.trail {
+  --behind: var(--panel);
+
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trail li {
+  height: 58px;
+}
+
+.guide {
+  --behind: #ff8270;
+
+  display: grid;
+  grid-auto-rows: 54px;
+  gap: 6px;
+  padding: 9px;
+  border-radius: 16px;
+  background: #ff8270;
+}
+
+.caption {
+  margin-top: 8px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.stats {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.stats div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  justify-content: space-between;
+}
+
+.stats dt {
+  color: var(--soft);
+  font-weight: 700;
+}
+
+.stats dd {
+  margin: 0;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.side {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.side figure {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  margin: 0;
+}
+
+.side p {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateY(26px) rotate(2deg);
+  }
+}
+
+@keyframes stamp {
+  40% {
+    transform: scale(0.93) rotate(-1.5deg);
+  }
+}
+
+@keyframes winner {
+  to {
+    transform: scale(1.04);
+  }
+}
+
+@keyframes lost {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes flash {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px) scale(0.6);
+  }
+}
+
+/* Telefoni bassi: il cartello lascia il posto ai biglietti. */
+@media (height < 770px) {
+  .table {
+    gap: 8px;
+    margin: 4px auto 12px;
+  }
+
+  .tickets {
+    --stub: 23px;
+
+    inset: 9px;
+    gap: 6px;
+  }
+
+  .panel {
+    padding: 9px 14px;
+  }
+
+  .play :has(> .order) {
+    display: none;
+  }
+
+  /* Subito sotto il tendone. */
+  .play :has(> .table) {
+    margin-top: min(15vw, 60px);
+  }
+}
+
+@media (height < 610px) {
+  .guide {
+    grid-auto-rows: 42px;
+    gap: 4px;
+    padding: 6px;
+  }
+
+  .caption {
+    margin-top: 5px;
+  }
+
+  .tickets {
+    --stub: 18px;
+    --stub-text: 0.88rem;
+
+    gap: 4px;
+  }
+
+  .trail {
+    --stub: 19px;
+    --stub-text: 0.88rem;
+  }
+
+  .trail li {
+    height: 42px;
+  }
+
+  .summary {
+    gap: 6px;
+  }
+
+  .play :has(> .table) {
+    margin-top: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pick,
+  .stamped,
+  .winner,
+  .flash,
+  .lost {
+    animation: none;
+  }
+}

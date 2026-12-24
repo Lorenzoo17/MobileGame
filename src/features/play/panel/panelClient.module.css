@@ -1,0 +1,504 @@
+.play {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+main:has(.play) {
+  min-height: 0;
+}
+
+.order {
+  display: block;
+  min-width: 220px;
+  white-space: nowrap;
+}
+
+/* La macchina prende tutto lo spazio fino al cartello: i premi, il pannello e la pulsantiera. */
+.table {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100% - 12px, 440px);
+  min-height: 0;
+  max-height: 780px;
+  margin: 10px auto 14px;
+}
+
+.numbers {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 8px;
+  color: #fff6df;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.numbers b {
+  font-size: 1.6rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.booth,
+.panel {
+  border: 3px solid #1d1445;
+  border-radius: 20px;
+  background: #3aa6a0;
+  box-shadow:
+    inset 0 0 0 4px #8fe0d6,
+    0 6px 0 #1d1445;
+}
+
+.booth {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.prizes {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+}
+
+/* Con due premi soli, i cartellini si allargano. */
+.prizes:has(li:nth-child(2):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Misura quanto la macchina, non quanto le figure: così sta sempre tutto in uno schermo. */
+.screen {
+  position: absolute;
+  inset: 13px;
+  animation: deal 0.24s ease-out;
+}
+
+.flash {
+  position: absolute;
+  z-index: 2;
+  top: -20px;
+  left: 50%;
+  padding: 2px 16px;
+  border: 3px solid #1d1445;
+  border-radius: 12px;
+  background: #c6ee52;
+  color: #1d1445;
+  font-size: 1.3rem;
+  font-weight: 900;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: flash 0.25s ease-out;
+  pointer-events: none;
+}
+
+/* A metà livello il cartellino passa e se ne va. */
+.brief {
+  animation: brief 1.1s ease-out forwards;
+}
+
+/* Alla fine il pannello dice perché. */
+.lost {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 17px;
+  background: #ffd43b;
+  color: #1d1445;
+  font-size: 1.3rem;
+  font-weight: 900;
+  line-height: 1;
+  animation: lost 0.25s ease-out;
+}
+
+.panel {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 9px 12px;
+  align-items: center;
+  padding: 12px 14px;
+}
+
+/* Le figure prese finiscono qui: una casella per ogni mossa. */
+.slots {
+  display: grid;
+  flex: 1 0 100%;
+  grid-auto-columns: minmax(0, 42px);
+  grid-auto-flow: column;
+  gap: 5px;
+  justify-content: center;
+}
+
+.slots > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 3px solid #1d1445;
+  border-radius: 9px;
+  background: #1f5f66;
+}
+
+.slots > span:has(svg) {
+  background: #ff8fc7;
+}
+
+.time {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  align-items: center;
+  color: #1d1445;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.enough {
+  min-width: 104px;
+  height: 48px;
+  border: 3px solid #1d1445;
+  border-radius: 14px;
+  background: #ffd43b;
+  color: #1d1445;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.enough:disabled {
+  background: #2c8088;
+  cursor: default;
+}
+
+.enough:not(:disabled):active {
+  transform: translateY(2px);
+}
+
+.time > span {
+  flex: 1;
+  height: 18px;
+  overflow: hidden;
+  border: 3px solid #1d1445;
+  border-radius: 9px;
+  background: #1f5f66;
+}
+
+.time > span > span {
+  display: block;
+  height: 100%;
+  background: #5fd87a;
+  transform-origin: 0 50%;
+}
+
+/* Com'è andata */
+.summary {
+  display: grid;
+  gap: 12px;
+}
+
+/* Il pannello rimpicciolito, dentro le schede. */
+.mini {
+  --gap: 4px;
+
+  width: min(100%, 300px, 36dvh);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  padding: 12px;
+  border: 3px solid #1d1445;
+  border-radius: 16px;
+  background: #3aa6a0;
+}
+
+.summary .stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.summary .stats div {
+  display: grid;
+  gap: 1px;
+  justify-content: center;
+  text-align: center;
+}
+
+.summary dt {
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
+.guide {
+  --gap: 5px;
+
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 12px;
+  border-radius: 16px;
+  background: #3aa6a0;
+}
+
+.guide > div {
+  flex: none;
+  width: 156px;
+  height: 156px;
+}
+
+.guide > ul {
+  display: grid;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.caption {
+  margin-top: 8px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.stats {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.stats div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  justify-content: space-between;
+}
+
+.stats dt {
+  color: var(--soft);
+  font-weight: 700;
+}
+
+.stats dd {
+  margin: 0;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.side {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.side figure {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  margin: 0;
+}
+
+.side p {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.side .mini {
+  --gap: 2px;
+
+  padding: 7px;
+  border-radius: 12px;
+}
+
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateY(26px) rotate(2deg);
+  }
+}
+
+@keyframes lost {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes brief {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 12px) scale(0.6);
+  }
+
+  20%,
+  70% {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+}
+
+@keyframes flash {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px) scale(0.6);
+  }
+}
+
+/* Telefoni bassi: il cartello lascia il posto al pannello. */
+@media (height < 770px) {
+  .table {
+    gap: 8px;
+    margin: 4px auto 12px;
+  }
+
+  .screen {
+    inset: 11px;
+  }
+
+  .panel {
+    gap: 7px 10px;
+    padding: 9px 12px;
+  }
+
+  .slots {
+    grid-auto-columns: minmax(0, 34px);
+  }
+
+  .play :has(> .order) {
+    display: none;
+  }
+
+  /* Subito sotto il tendone. */
+  .play :has(> .table) {
+    margin-top: min(15vw, 60px);
+  }
+}
+
+/* Telefoni piccoli: i gettoni delle mosse sopra al tempo, e «Avanti» di fianco: il pannello ci guadagna. */
+@media (height < 700px) {
+  .panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .slots {
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+
+  .slots > span {
+    border-width: 2px;
+    border-radius: 6px;
+  }
+
+  .enough {
+    grid-row: 1 / 3;
+    grid-column: 2;
+    min-width: 88px;
+  }
+}
+
+@media (height < 610px) {
+  .table {
+    gap: 6px;
+  }
+
+  .screen {
+    --gap: 4px;
+
+    inset: 8px;
+  }
+
+  .guide {
+    --gap: 4px;
+
+    gap: 12px;
+    padding: 8px;
+  }
+
+  .guide > div {
+    width: 102px;
+    height: 102px;
+  }
+
+  .guide > ul {
+    gap: 7px;
+  }
+
+  /* Il cartellino in una riga sola: figure a sinistra, gettoni a destra. */
+  .guide > ul > li {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 7px;
+  }
+
+  .guide > ul > li > span {
+    flex: 1;
+  }
+
+  /* Le regole più lunghe si prendono il suo posto: lo schemino parla da solo. */
+  .caption {
+    display: none;
+  }
+
+  /* Il pannello a sinistra, i numeri a destra. */
+  .summary {
+    grid-template-columns: 148px minmax(0, 1fr);
+    gap: 14px;
+    align-items: center;
+  }
+
+  .summary .mini {
+    --gap: 2px;
+
+    width: 100%;
+    padding: 8px;
+    border-radius: 12px;
+  }
+
+  .summary .stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .summary .stats div {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .play :has(> .table) {
+    margin-top: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen,
+  .flash,
+  .lost {
+    animation: none;
+  }
+
+  .brief {
+    display: none;
+  }
+}

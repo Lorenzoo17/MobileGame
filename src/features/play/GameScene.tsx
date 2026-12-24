@@ -1,6 +1,6 @@
 import { Canvas, useFrame } from '@react-three/fiber'
 import { useRef, type ReactNode } from 'react'
-import { CatmullRomCurve3, Vector3, type Group } from 'three'
+import { CatmullRomCurve3, Shape, Vector3, type Group } from 'three'
 import type { GameId } from '../../../shared/games.ts'
 import { Magnet, MODELS } from './fishing/prizes.tsx'
 import { Boat } from './scene/Boat.tsx'
@@ -1102,6 +1102,159 @@ const Chest = () => (
   </Floating>
 )
 
+/** La sagoma di un biglietto, con i due morsi dove si strappa. */
+const TICKET = (() => {
+  const shape = new Shape()
+  shape.moveTo(-1.3, -0.65)
+  shape.absarc(-0.62, -0.65, 0.15, Math.PI, 0, true)
+  shape.lineTo(1.3, -0.65)
+  shape.lineTo(1.3, 0.65)
+  shape.absarc(-0.62, 0.65, 0.15, 0, Math.PI, true)
+  shape.lineTo(-1.3, 0.65)
+  return shape
+})()
+const STAR = (() => {
+  const shape = new Shape()
+  shape.moveTo(0, 0.38)
+  for (let i = 1; i < 10; i++) {
+    const r = i % 2 ? 0.17 : 0.38
+    shape.lineTo(r * Math.sin((i * Math.PI) / 5), r * Math.cos((i * Math.PI) / 5))
+  }
+  return shape
+})()
+/** Tre biglietti a ventaglio: colore, posto, e quanto sono girati. */
+const FAN = [
+  { color: '#5cc8ff', at: [-0.35, 0.55, -0.42], turn: 0.42 },
+  { color: '#ff8fc7', at: [0, 0.1, -0.14], turn: 0.12 },
+  { color: '#ffd43b', at: [0.2, -0.42, 0.14], turn: -0.18 },
+] as const
+const Tickets = () => (
+  <Floating>
+    {FAN.map(({ color, at: [x, y, z], turn }, i) => (
+      <group key={color} position={[x, y, z]} rotation={[0, 0, turn]}>
+        <mesh>
+          <extrudeGeometry args={[TICKET, { depth: 0.1, bevelEnabled: false, curveSegments: 16 }]} />
+          <Paint color={color} />
+        </mesh>
+        {/* La riga tratteggiata, davanti e dietro. */}
+        {[-0.3, -0.1, 0.1, 0.3].map((dash) => (
+          <mesh key={dash} position={[-0.62, dash, 0.05]}>
+            <boxGeometry args={[0.05, 0.1, 0.13]} />
+            <Paint color="#1d1445" />
+          </mesh>
+        ))}
+        {i === 2 && (
+          <mesh position={[0.35, 0, -0.03]}>
+            <extrudeGeometry args={[STAR, { depth: 0.16, bevelEnabled: false }]} />
+            <Paint color="#ef4a55" />
+          </mesh>
+        )}
+      </group>
+    ))}
+  </Floating>
+)
+
+/** I tasti accesi del pannello, in ordine: riga, colonna, riga. */
+const PRESSED = [
+  [-0.62, 0.62],
+  [-0.62, 0],
+  [0.62, 0],
+  [0.62, -0.62],
+] as const
+const KEYS = [-0.62, 0, 0.62].flatMap((x) => [-0.62, 0, 0.62].map((y) => [x, y] as const))
+/** La macchina dei premi: nove tasti, quattro accesi e uniti dalla strada, e l'insegna con le lampadine. */
+const PrizePanel = () => (
+  <Floating>
+    <group position={[0, -0.18, 0]}>
+      <mesh>
+        <boxGeometry args={[2.3, 2.3, 0.7]} />
+        <Paint color="#3aa6a0" />
+      </mesh>
+      <mesh position={[0, 0, 0.36]}>
+        <boxGeometry args={[2, 2, 0.06]} />
+        <Paint color="#1d1445" />
+      </mesh>
+      {KEYS.map(([x, y], i) => (
+        <mesh key={i} position={[x, y, 0.46]}>
+          <boxGeometry args={[0.48, 0.48, 0.18]} />
+          <Paint color={PRESSED.some(([a, b]) => a === x && b === y) ? '#ff8fc7' : '#fff6df'} />
+        </mesh>
+      ))}
+      {PRESSED.slice(1).map(([x, y], i) => {
+        const [a, b] = PRESSED[i]!
+        return (
+          <mesh key={i} position={[(a + x) / 2, (b + y) / 2, 0.58]}>
+            <boxGeometry args={[Math.abs(a - x) + 0.16, Math.abs(b - y) + 0.16, 0.05]} />
+            <Paint color="#ffd43b" />
+          </mesh>
+        )
+      })}
+      <mesh position={[0, 1.38, 0]}>
+        <boxGeometry args={[2.3, 0.46, 0.5]} />
+        <Paint color="#ef4a55" />
+      </mesh>
+      {[-0.8, -0.4, 0, 0.4, 0.8].map((x) => (
+        <mesh key={x} position={[x, 1.38, 0.28]}>
+          <sphereGeometry args={[0.11, 16, 12]} />
+          <Paint color="#ffd43b" />
+        </mesh>
+      ))}
+    </group>
+  </Floating>
+)
+
+/** Il ladro con la mascherina, il sacco in spalla e una caramella che gli scappa. */
+const CandyThief = () => (
+  <Floating>
+    <mesh position={[-0.25, -0.2, 0]}>
+      <sphereGeometry args={[0.95, 28, 20]} />
+      <Paint color="#4be0b0" />
+    </mesh>
+    <mesh position={[-0.25, 0.02, 0.12]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 1.5]}>
+      <torusGeometry args={[0.72, 0.2, 10, 28]} />
+      <Paint color="#1d1445" />
+    </mesh>
+    {[-0.55, 0.05].map((x) => (
+      <group key={x} position={[x, 0.04, 0.98]}>
+        <mesh>
+          <sphereGeometry args={[0.17, 16, 12]} />
+          <Paint color="#ffffff" />
+        </mesh>
+        <mesh position={[0.05, 0, 0.13]}>
+          <sphereGeometry args={[0.08, 12, 9]} />
+          <Paint color="#1d1445" />
+        </mesh>
+      </group>
+    ))}
+    <group position={[0.95, -0.42, -0.35]}>
+      <mesh>
+        <sphereGeometry args={[0.66, 20, 14]} />
+        <Paint color="#c98a4b" />
+      </mesh>
+      <mesh position={[0, 0.72, 0]}>
+        <coneGeometry args={[0.3, 0.4, 12]} />
+        <Paint color="#a5683a" />
+      </mesh>
+      <mesh position={[0, 0.6, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.2, 0.06, 8, 18]} />
+        <Paint color="#e5344d" />
+      </mesh>
+    </group>
+    <group position={[0.75, 1.05, 0.1]} rotation={[0, 0, 0.4]}>
+      <mesh>
+        <sphereGeometry args={[0.27, 16, 12]} />
+        <Paint color="#ff8fc7" />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 0.38, 0, 0]} rotation={[0, 0, (side * Math.PI) / 2]}>
+          <coneGeometry args={[0.2, 0.27, 10]} />
+          <Paint color="#ffd43b" />
+        </mesh>
+      ))}
+    </group>
+  </Floating>
+)
+
 const SCENES: Record<GameId, () => ReactNode> = {
   traghetto: Ferry,
   fetta: Cake,
@@ -1123,6 +1276,9 @@ const SCENES: Record<GameId, () => ReactNode> = {
   tubi: Pipes,
   popcorn: Popcorn,
   scrigno: Chest,
+  biglietto: Tickets,
+  pannello: PrizePanel,
+  ladro: CandyThief,
 }
 
 /** Un gioco senza scena sua (uno nuovo, che l'app non conosce ancora) usa quella del Traghetto. */

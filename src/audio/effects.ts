@@ -506,6 +506,71 @@ const RECIPES = {
     knock(out, at + 0.3, 620, 0.14)
     knock(out, at + 0.4, 560, 0.09)
   },
+
+  // ---------------------------------------------------------------- Il biglietto segreto
+  /** I biglietti distribuiti sul banco. */
+  'ticket.deal': (out, at) => {
+    for (let i = 0; i < 5; i++)
+      breath(out, { filter: 'bandpass', freq: 2400 + i * 260, q: 1.4, at: at + i * 0.045, level: 0.2, attack: 0.002, decay: 0.035 })
+  },
+  /** Il timbro sul biglietto sbagliato, e una nota per ogni figura al posto giusto (n). */
+  'ticket.try': (out, at, n) => {
+    knock(out, at, 240, 0.4)
+    breath(out, { filter: 'lowpass', freq: 1200, at, level: 0.2, attack: 0.002, decay: 0.06 })
+    if (n > 0) run(out, at + 0.1, 'marimba', [67, 71, 74, 79].slice(0, n), 0.09, 0.3)
+    else tone(out, { freq: 196, slide: 147, glide: 0.16, at: at + 0.1, level: 0.2, attack: 0.006, decay: 0.22 })
+  },
+  /** Il biglietto vincente: lo strappo e lo scampanellio. */
+  'ticket.win': (out, at, n) => {
+    breath(out, { filter: 'highpass', freq: 2800, at, level: 0.2, attack: 0.01, decay: 0.12 })
+    run(out, at + 0.08, 'carillon', [rung(n), rung(n + 1), rung(n + 3), rung(n + 5)], 0.08, 0.22)
+  },
+  /** Prove o tempo finiti. */
+  'ticket.lose': (out, at) => {
+    knock(out, at, 180, 0.4)
+    run(out, at + 0.08, 'marimba', [67, 63, 58], 0.13, 0.28)
+  },
+
+  // ---------------------------------------------------------------- Il pannello dei premi
+  /** Il pannello nuovo che si accende, una fila dopo l'altra. */
+  'panel.deal': (out, at) => run(out, at, 'marimba', [62, 65, 69, 74], 0.05, 0.22),
+  /** Una figura presa: il tasto, e una nota che sale a ogni mossa (n). */
+  'panel.pick': (out, at, n) => {
+    knock(out, at, 330, 0.3)
+    run(out, at + 0.02, 'marimba', [rung(n, 62)], 0.05, 0.3)
+  },
+  /** Fuori dalla riga giusta: un colpetto sordo. */
+  'panel.no': (out, at) => tone(out, { wave: 'triangle', freq: 150, slide: 110, glide: 0.08, at, level: 0.3, attack: 0.003, decay: 0.11 }),
+  /** Un premio vinto: i gettoni che cadono, di più al secondo e al terzo (n). */
+  'panel.prize': (out, at, n) => run(out, at, 'gettone', [81, 86, 88, 93].slice(0, 1 + n), 0.07, 0.16),
+  /** Tutti i premi del pannello. */
+  'panel.all': (out, at, n) => run(out, at + 0.08, 'carillon', [rung(n), rung(n + 2), rung(n + 4), rung(n + 5)], 0.08, 0.22),
+  /** Nessun premio, o tempo finito: la macchina si spegne. */
+  'panel.lose': (out, at) => {
+    tone(out, { wave: 'triangle', freq: 260, slide: 70, glide: 0.45, at, level: 0.3, attack: 0.01, decay: 0.5 })
+    run(out, at + 0.1, 'marimba', [65, 62, 57], 0.13, 0.26)
+  },
+
+  // ---------------------------------------------------------------- Il ladro di caramelle
+  /** Si sceglie dove andare. */
+  'thief.tap': (out, at) => run(out, at, 'marimba', [76], 0.05, 0.16),
+  /** Un passo in punta di piedi: un piede e l'altro (n) suonano un po' diversi. */
+  'thief.step': (out, at, n) =>
+    breath(out, { filter: 'bandpass', freq: n ? 520 : 430, q: 1.6, at, level: 0.11, attack: 0.002, decay: 0.045 }),
+  /** Una caramella nel sacco: la nota sale a ogni presa (n). */
+  'thief.candy': (out, at, n) => run(out, at, 'carillon', [rung(n + 2, 69), rung(n + 4, 69)], 0.07, 0.24),
+  /** Un guardiano si è accorto di qualcosa. */
+  'thief.alert': (out, at) => run(out, at, 'corda', [71, 77], 0.07, 0.3),
+  /** In salvo con il sacco. */
+  'thief.escape': (out, at, n) => run(out, at, 'marimba', [rung(n, 69), rung(n + 2, 69), rung(n + 4, 69), rung(n + 5, 69)], 0.085, 0.32),
+  /** Una fiera nuova: si entra piano. */
+  'thief.enter': (out, at) => run(out, at, 'corda', [57, 60, 64], 0.11, 0.24),
+  /** Preso: il fischietto del guardiano. */
+  'thief.caught': (out, at) => {
+    for (const after of [0, 0.2])
+      tone(out, { freq: 2100, slide: 2350, glide: 0.12, at: at + after, level: 0.13, attack: 0.01, decay: 0.16 })
+    knock(out, at, 150, 0.4)
+  },
 } satisfies Record<string, Recipe>
 
 export type EffectName = keyof typeof RECIPES

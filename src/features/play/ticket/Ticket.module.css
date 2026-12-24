@@ -1,0 +1,181 @@
+.ticket {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border: 3px solid #1d1445;
+  border-radius: 12px;
+  background: #fff6df;
+  color: #1d1445;
+  line-height: 1;
+}
+
+.stub {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  border-right: 3px dashed #1d1445;
+  background: #ffc94d;
+}
+
+.stub b {
+  font-size: 1.45rem;
+  font-weight: 900;
+}
+
+.stub small {
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+
+/* L'indizio lo dice sulla matrice, senza togliere posto al numero. */
+.clue {
+  padding: 1px 4px;
+  border-radius: 6px;
+  background: #1d1445;
+  color: #fff6df;
+}
+
+.stub small.clue {
+  font-size: 0.68rem;
+}
+
+/* I due morsi dove il biglietto si strappa: hanno il colore di quello che c'è dietro. */
+.stub::before,
+.stub::after {
+  position: absolute;
+  z-index: 1;
+  right: -9px;
+  width: 15px;
+  height: 15px;
+  box-sizing: border-box;
+  border: 3px solid #1d1445;
+  border-radius: 50%;
+  background: var(--behind, #ff8270);
+  content: '';
+}
+
+.stub::before {
+  top: -9px;
+}
+
+.stub::after {
+  bottom: -9px;
+}
+
+.figures {
+  display: flex;
+  flex: 1;
+  gap: 3%;
+  align-items: center;
+  justify-content: space-evenly;
+  min-width: 0;
+  min-height: 0;
+  padding: 3px 3%;
+}
+
+.figure {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 58px;
+  height: 100%;
+  max-height: 54px;
+  overflow: visible;
+}
+
+.wrong {
+  opacity: 0.35;
+}
+
+/* Con tanti biglietti la matrice sta sopra, così le figure restano grandi. */
+.tall {
+  flex-direction: column;
+}
+
+.tall .stub {
+  flex: 0 0 var(--stub, 30px);
+  flex-direction: row;
+  gap: 4px;
+  width: auto;
+  border-right: 0;
+  border-bottom: 2px dashed #1d1445;
+}
+
+.tall .stub b {
+  font-size: var(--stub-text, 1.05rem);
+}
+
+.tall .stub small {
+  font-size: min(0.85rem, var(--stub-text, 1rem));
+}
+
+.tall .stub::before,
+.tall .stub::after {
+  top: auto;
+  right: auto;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  border-width: 2.5px;
+}
+
+.tall .stub::before {
+  left: -8px;
+}
+
+.tall .stub::after {
+  right: -8px;
+}
+
+/* Già provato: le figure si vedono ancora bene, perché servono per ragionare. */
+.tried {
+  background: #ddd3ee;
+}
+
+.hits0 .stub {
+  background: #ef4a55;
+  color: #ffffff;
+}
+
+.hits1 .stub {
+  background: #ff9a4d;
+}
+
+.hits2 .stub {
+  background: #ffd43b;
+}
+
+.hits3 .stub {
+  background: #c6ee52;
+}
+
+.won {
+  background: #d9ffd0;
+}
+
+.won .stub {
+  background: #5fd87a;
+}
+
+/* Telefoni bassi: le tre righe dell'indizio stanno nella matrice di lato. */
+@media (height < 700px) {
+  .ticket:not(.tall) .stub:has(.clue) {
+    gap: 0;
+  }
+
+  .ticket:not(.tall) .clue ~ b {
+    font-size: 1.1rem;
+  }
+
+  .ticket:not(.tall) .stub:has(.clue) small {
+    font-size: 0.68rem;
+  }
+}

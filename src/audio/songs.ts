@@ -547,6 +547,95 @@ export const SONGS: Record<GameId, Song> = {
       },
     },
   },
+  /** Un indovinello: il carillon fa la domanda, il legnetto conta il tempo come un orologio. */
+  biglietto: {
+    bpm: 114,
+    beats: 4,
+    steps: 2,
+    lead: { with: 'carillon', level: 0.24 },
+    comp: { with: 'corda', level: 0.1, play: '0.2.1.2.' },
+    bass: { with: 'basso', level: 0.22, play: '1...5...' },
+    pad: 0.04,
+    drums: { legnetto: 'x.o.x.o.', spazzola: '..o...o.' },
+    form: 'ABaCB',
+    parts: {
+      A: {
+        chords: 'Em C Am B7 Em G Am B7',
+        tune: `E5 . G5 . B5 - . . | C6 . B5 . G5 - . . | A5 . C6 . E5 - . . | F#5 - . . D#5 - . . |
+               E5 . G5 . B5 - . . | D6 . B5 . G5 - . . | A5 . G5 . F#5 . E5 . | D#5 - - - . . . .`,
+      },
+      B: {
+        chords: 'G D Em C G D B7 Em',
+        tune: `B5 - . G5 . . D5 . | A5 - . F#5 . . D5 . | G5 - . E5 . . B4 . | E5 - - . G5 - . . |
+               B5 - . G5 . . D5 . | A5 . B5 . C6 . A5 . | B5 . A5 . F#5 . D#5 . | E5 - - - . . . .`,
+      },
+      C: {
+        chords: 'Am Em Am Em C G D B7',
+        tune: `C6 . . A5 . . E5 . | B5 . . G5 . . E5 . | C6 . B5 . A5 . E5 . | G5 - - . . . . . |
+               E5 . G5 . C6 . G5 . | D5 . G5 . B5 . G5 . | A5 . F#5 . D5 . F#5 . | D#5 - . F#5 B5 - . .`,
+      },
+    },
+  },
+
+  /** Una macchina a gettoni che va avanti da sola: marimba a scatti, e la melodia sale e scende come le mosse. */
+  pannello: {
+    bpm: 126,
+    beats: 4,
+    steps: 2,
+    lead: { with: 'gettone', level: 0.13 },
+    comp: { with: 'marimba', level: 0.13, play: '0.1.2.1.' },
+    bass: { with: 'basso', level: 0.22, play: '1..1..5.' },
+    pad: 0.03,
+    drums: { cassa: 'x...x...', spazzola: '..x...x.', legnetto: 'o..o..o.' },
+    form: 'ABaCB',
+    parts: {
+      A: {
+        chords: 'Dm Bb F C Dm Bb C Dm',
+        tune: `D5 . D5 F5 . F5 A5 . | D6 - . Bb5 . . F5 . | C5 . C5 F5 . F5 A5 . | G5 - - . E5 - . . |
+               D5 . D5 F5 . F5 A5 . | D6 - . C6 . . Bb5 . | G5 . A5 . G5 . E5 . | D5 - - - . . . .`,
+      },
+      B: {
+        chords: 'F C Dm Bb F C Bb C',
+        tune: `A5 - . F5 . . C5 . | E5 - . G5 . . C6 . | A5 . F5 . D5 . F5 . | Bb5 - - . F5 - . . |
+               A5 - . F5 . . C6 . | G5 - . E5 . . C5 . | D5 . F5 . Bb5 . D6 . | C6 - - - . . . .`,
+      },
+      C: {
+        chords: 'Bb F Gm Dm Bb F C C',
+        tune: `F5 . . D5 . . F5 . | A5 . . F5 . . C5 . | Bb5 . A5 . G5 . D5 . | F5 - - . . . . . |
+               D5 . F5 . Bb5 . F5 . | C5 . F5 . A5 . F5 . | G5 . E5 . G5 . C6 . | E5 - . G5 C6 - . .`,
+      },
+    },
+  },
+
+  /** In punta di piedi: il basso cammina, la corda pizzica, e il clarinetto si guarda intorno. */
+  ladro: {
+    bpm: 116,
+    beats: 4,
+    steps: 2,
+    swing: 0.28,
+    lead: { with: 'clarinetto', level: 0.15 },
+    comp: { with: 'corda', level: 0.11, play: '..x...x.' },
+    bass: { with: 'basso', level: 0.26, play: '1.5.3.5.' },
+    drums: { spazzola: '..o...o.', legnetto: 'x..x....' },
+    form: 'ABaCB',
+    parts: {
+      A: {
+        chords: 'Am Am Dm E7 Am Am E7 Am',
+        tune: `A4 . C5 . E5 . . . | E5 . D#5 . E5 . C5 . | D5 . F5 . A5 . . . | G#5 - . E5 . . . . |
+               A4 . C5 . E5 . . . | E5 . D#5 . E5 . A5 . | G#5 . B5 . E5 . D5 . | C5 . A4 . . . . .`,
+      },
+      B: {
+        chords: 'F C Dm Am F C E7 E7',
+        tune: `A5 - . F5 . . C5 . | G5 - . E5 . . C5 . | F5 . E5 . D5 . A4 . | C5 - - . . . . . |
+               A5 - . F5 . . C5 . | G5 . A5 . G5 . E5 . | G#5 . . E5 . . B4 . | E5 - - . . . . .`,
+      },
+      C: {
+        chords: 'Dm Am E7 Am Dm Am E7 Am',
+        tune: `D5 . . F5 . . A5 . | C5 . . E5 . . A5 . | B5 . G#5 . E5 . D5 . | C5 - . . E5 - . . |
+               F5 . . D5 . . A4 . | E5 . . C5 . . A4 . | B4 . D5 . G#4 . B4 . | A4 - - - . . . .`,
+      },
+    },
+  },
 }
 
 // ---------------------------------------------------------------- Dallo spartito alle note

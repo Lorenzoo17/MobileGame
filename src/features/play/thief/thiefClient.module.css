@@ -1,0 +1,272 @@
+/* La fiera di notte riempie tutto lo schermo sotto il titolo, fino ai bordi. */
+.play {
+  --low: 16px;
+
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 calc(-1 * var(--gutter)) calc(-14px - var(--safe-bottom));
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+
+.play > div:first-child {
+  position: absolute !important;
+  inset: 0;
+}
+
+/* Sta tutto in una schermata, anche sui telefoni più bassi. */
+main:has(.play) {
+  min-height: 0;
+}
+
+.top {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  left: 10px;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.sign {
+  display: grid;
+  gap: 6px;
+  width: min(100%, 420px);
+  padding: 8px 14px 10px;
+  border-radius: 18px;
+  background: #1d1445;
+  color: #ffffff;
+}
+
+.sign p {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.sign b {
+  color: #ffd43b;
+  font-size: 1.35rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.sign .sack b {
+  color: #ffa6d5;
+}
+
+.time {
+  display: block;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #4a4270;
+}
+
+.time > span {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: #5fd87a;
+  transform-origin: 0 50%;
+}
+
+.note {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--low) + var(--safe-bottom));
+  left: 0;
+  z-index: 1;
+  width: fit-content;
+  margin: 0 auto;
+  pointer-events: none;
+  padding: 3px 16px;
+  border: 3px solid #1d1445;
+  border-radius: 12px;
+  background: #c6ee52;
+  color: #1d1445;
+  font-size: 1.15rem;
+  font-weight: 900;
+  animation: note 1.5s ease-out forwards;
+}
+
+.end {
+  position: absolute;
+  right: 0;
+  bottom: calc(20px + var(--safe-bottom));
+  left: 0;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 6px 20px;
+  border: 3px solid #1d1445;
+  border-radius: 14px;
+  background: #ffd43b;
+  color: #1d1445;
+  font-size: 1.4rem;
+  font-weight: 900;
+  pointer-events: none;
+  rotate: -3deg;
+}
+
+.hint {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--low) + var(--safe-bottom));
+  left: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: rgb(29 20 69 / 86%);
+  color: #ffffff;
+  font-weight: 800;
+  pointer-events: none;
+  transition: opacity 300ms;
+}
+
+.gone {
+  opacity: 0;
+}
+
+/* Com'è andata */
+.reveal {
+  margin-block: auto;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: 0.9fr 1fr;
+  gap: 14px;
+  align-items: center;
+}
+
+.summary > div:last-child {
+  display: grid;
+  gap: 10px;
+}
+
+.small {
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.small svg,
+.guide > svg:first-child {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.guide {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.finger {
+  position: absolute;
+  top: 24%;
+  left: 60%;
+  color: #ffffff;
+  filter: drop-shadow(0 1px 0 #1d1445) drop-shadow(0 -1px 0 #1d1445) drop-shadow(1px 0 0 #1d1445) drop-shadow(-1px 0 0 #1d1445);
+}
+
+.side {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.side figure {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  margin: 0;
+}
+
+.side p {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.stats {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.stats div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  justify-content: space-between;
+}
+
+.stats dt {
+  color: var(--soft);
+  font-weight: 700;
+}
+
+.stats dd {
+  margin: 0;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes note {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.7);
+  }
+
+  15%,
+  75% {
+    opacity: 1;
+    transform: none;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Sugli schermi corti il ladro parte proprio in fondo: le scritte gli stanno sopra, senza coprirlo. */
+@media (aspect-ratio > 1/2) {
+  .play {
+    --low: 74px;
+  }
+}
+
+@media (height < 610px) {
+  .summary {
+    grid-template-columns: 0.75fr 1fr;
+  }
+
+  .summary .stats {
+    font-size: 0.92rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note {
+    animation: none;
+  }
+}
