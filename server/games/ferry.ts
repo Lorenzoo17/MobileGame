@@ -1,13 +1,14 @@
+import { randomInt } from 'node:crypto'
 import { allRoutes, bestScore, checkRoute, ferryMoveSchema, type FerryMap, type FerryMove } from '../../shared/ferry.ts'
+import { generateFerryMap } from '../../shared/ferryGenerator.ts'
 import { accuracyOf, GAMES } from '../../shared/games.ts'
-import { generateFerryMap } from './ferryGenerator.ts'
 import type { GameModule } from './types.ts'
 
 export const ferryGame: GameModule<FerryMap, FerryMove> = {
   id: 'traghetto',
   info: GAMES.traghetto,
   rulesVersion: 1,
-  generate: generateFerryMap,
+  generate: () => generateFerryMap(() => randomInt(2 ** 32) / 2 ** 32),
   moveSchema: ferryMoveSchema,
   evaluate(map, { route }) {
     const check = checkRoute(map, route)

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ferryGame } from '../server/games/ferry.ts'
-import { generateFerryMap, isInteresting } from '../server/games/ferryGenerator.ts'
+import { generateFerryMap, isInteresting } from '../shared/ferryGenerator.ts'
 import type { ChallengeDto, ChallengeResultsDto } from '../shared/api.ts'
 import { allRoutes, bestScore, checkRoute, PRACTICE_MAP, tapStop, type FerryMap } from '../shared/ferry.ts'
 import { accuracyOf } from '../shared/games.ts'

@@ -2,9 +2,12 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { OrthographicCamera, type Group } from 'three'
 import { getStop, type FerryMap, type FerryStop } from '../../../../shared/ferry.ts'
-import { Boat } from '../scene/Boat.tsx'
-import { Paint } from '../scene/Paint.tsx'
+import { Model, preload } from '../scene/models.tsx'
+import { Foam } from '../scene/Water.tsx'
 import { CAMERA_POSITION, dockOf, landOf, type Point } from './layout.ts'
+
+preload('boat')
+preload('ferry')
 
 const SPEED = 5
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -19,60 +22,23 @@ function CameraZoom({ zoom }: { zoom: number }) {
   return null
 }
 
-const Palm = () => (
-  <>
-    <mesh position={[0, 0.42, -0.12]} rotation={[0, 0, 0.15]}><cylinderGeometry args={[0.045, 0.06, 0.6, 6]} /><Paint color="#a5683a" /></mesh>
-    <mesh position={[-0.05, 0.78, -0.12]}><coneGeometry args={[0.34, 0.24, 6]} /><Paint color="#1f9d5a" /></mesh>
-  </>
-)
+/** Le tre isole, a turno. */
+const ISLANDS = ['palm', 'house', 'pine']
 
-const House = () => (
-  <>
-    <mesh position={[0, 0.34, -0.14]}><boxGeometry args={[0.4, 0.34, 0.34]} /><Paint color="#fff4e0" /></mesh>
-    <mesh position={[0, 0.63, -0.14]} rotation={[0, Math.PI / 4, 0]}><coneGeometry args={[0.36, 0.26, 4]} /><Paint color="#ff5a5f" /></mesh>
-  </>
-)
+/** Quanto è largo sull'acqua ciò che sta alla fermata: la schiuma gli gira attorno. */
+const SHORES = { island: { size: [0.6, 0.6], round: 0.6 }, harbour: { size: [1.33, 0.46], round: 0.08 }, buoy: { size: [0.46, 0.46], round: 0.46 } } as const
 
-const Pine = () => (
-  <>
-    <mesh position={[0, 0.42, -0.14]}><coneGeometry args={[0.28, 0.42, 7]} /><Paint color="#17834a" /></mesh>
-    <mesh position={[0, 0.72, -0.14]}><coneGeometry args={[0.2, 0.36, 7]} /><Paint color="#1f9d5a" /></mesh>
-  </>
-)
-
-const DECORATIONS = [Palm, House, Pine]
-
-function Island({ map, stop }: { map: FerryMap; stop: FerryStop }) {
+function Place({ map, stop }: { map: FerryMap; stop: FerryStop }) {
   const { x, z } = landOf(map, stop)
-  const Decoration = DECORATIONS[map.stops.indexOf(stop) % DECORATIONS.length]
+  const kind = stop.id === map.start ? 'harbour' : stop.id === map.end ? 'buoy' : 'island'
+  const name = kind === 'island' ? ISLANDS[map.stops.indexOf(stop) % ISLANDS.length]! : kind
   return (
     <group position={[x, 0, z]}>
-      <mesh><cylinderGeometry args={[0.52, 0.6, 0.16, 9]} /><Paint color="#ffe0a3" /></mesh>
-      <mesh position={[0, 0.12, 0]}><cylinderGeometry args={[0.4, 0.46, 0.12, 9]} /><Paint color="#5fd07a" /></mesh>
-      <Decoration />
+      <Foam {...SHORES[kind]} seed={x * 3 + z} />
+      <Model pack="ferry" name={name} />
     </group>
   )
 }
-
-const Harbour = ({ at }: { at: Point }) => (
-  <group position={[at.x, 0, at.z]}>
-    <mesh><boxGeometry args={[2.6, 0.2, 0.8]} /><Paint color="#c98f5b" /></mesh>
-    {[-0.95, 0.95].map((x) => (
-      <group key={x} position={[x, 0, -0.1]}>
-        <mesh position={[0, 0.36, 0]}><boxGeometry args={[0.44, 0.52, 0.42]} /><Paint color="#fff4e0" /></mesh>
-        <mesh position={[0, 0.72, 0]} rotation={[0, Math.PI / 4, 0]}><coneGeometry args={[0.4, 0.26, 4]} /><Paint color="#3f6fe0" /></mesh>
-      </group>
-    ))}
-  </group>
-)
-
-const Buoy = ({ at }: { at: Point }) => (
-  <group position={[at.x, 0, at.z]}>
-    <mesh position={[0, 0.05, 0]}><cylinderGeometry args={[0.4, 0.46, 0.2, 12]} /><Paint color="#ffffff" /></mesh>
-    <mesh position={[0, 0.4, 0]}><coneGeometry args={[0.32, 0.6, 12]} /><Paint color="#ff5a5f" /></mesh>
-    <mesh position={[0, 0.78, 0]}><sphereGeometry args={[0.13, 12, 8]} /><Paint color="#ffd43b" /></mesh>
-  </group>
-)
 
 export type Voyage = { id: string; route: string[]; color: string }
 type SailingProps = { map: FerryMap; voyage: Voyage; shift: number; fromStart: boolean }
@@ -126,7 +92,8 @@ function SailingBoat({ map, voyage, shift, fromStart }: SailingProps) {
   const { x, z } = initial.current
   return (
     <group ref={group} position={[x + shift, 0.05, z]} rotation={[0, Math.PI / 2, 0]} scale={0.4}>
-      <Boat hull={color} />
+      <Foam size={[1.12, 0.5]} round={0.5} reach={0.34} />
+      <Model pack="boat" name="boat" tint={color} />
     </group>
   )
 }
@@ -137,13 +104,9 @@ export default function FerryScene({ map, voyages, zoom, fromStart, shiftOf }: P
   return (
     <Canvas orthographic flat dpr={[1, 2]} camera={{ position: CAMERA_POSITION, zoom, near: 0.1, far: 80 }}>
       <CameraZoom zoom={zoom} />
-      <ambientLight intensity={1.9} />
-      <directionalLight position={[-4, 8, 5]} intensity={1.9} />
-      {map.stops.map((stop) => {
-        if (stop.id === map.start) return <Harbour key={stop.id} at={landOf(map, stop)} />
-        if (stop.id === map.end) return <Buoy key={stop.id} at={landOf(map, stop)} />
-        return <Island key={stop.id} map={map} stop={stop} />
-      })}
+      {map.stops.map((stop) => (
+        <Place key={stop.id} map={map} stop={stop} />
+      ))}
       {voyages.map((voyage, i) => (
         <SailingBoat key={voyage.id} map={map} voyage={voyage} shift={shiftOf(i) / zoom} fromStart={fromStart} />
       ))}

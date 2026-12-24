@@ -21,6 +21,7 @@ data/
 *.log
 *.tmp
 coverage/
+__pycache__/
 
 # Impostazioni personali di editor e strumenti
 .vscode/*

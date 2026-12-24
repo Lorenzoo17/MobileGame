@@ -2,6 +2,7 @@ import { Fuel } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { ChallengeEntryDto } from '../../../../shared/api.ts'
 import { bestScore, checkRoute, PRACTICE_MAP, type FerryMap, type FerryMove } from '../../../../shared/ferry.ts'
+import { generateFerryMap } from '../../../../shared/ferryGenerator.ts'
 import { accuracyOf } from '../../../../shared/games.ts'
 import { Avatar } from '../../../components/Avatar.tsx'
 import { Button, ButtonLink } from '../../../components/Button.tsx'
@@ -32,18 +33,21 @@ function Play({ data, color, pending, error, onSubmit, onStarted }: PlayProps<Fe
   )
 }
 
-const PRACTICE_BEST = bestScore(PRACTICE_MAP)
+/** La prova libera usa una mappa piccola, sempre la stessa; la partita completa una mappa come quella della sfida. */
+const practiceMap = (full: boolean) => (full ? generateFerryMap() : PRACTICE_MAP)
 
-function Practice({ color, home, homeLabel = 'Vai alla sfida di oggi' }: PracticeProps) {
+function Practice({ color, home, homeLabel = 'Vai alla sfida di oggi', full = false }: PracticeProps) {
+  const [map, setMap] = useState(() => practiceMap(full))
+  const best = useMemo(() => bestScore(map), [map])
   const [score, setScore] = useState<number | null>(null)
   const [attempt, setAttempt] = useState(1)
 
   const outcome = score === null ? undefined : (
     <div className={practice.outcome} role="status">
       <h2>
-        {score === PRACTICE_BEST
+        {score === best
           ? 'Rotta perfetta!'
-          : `${score} passeggeri su ${PRACTICE_BEST}: precisione ${accuracyOf(score, PRACTICE_BEST)}%`}
+          : `${score} passeggeri su ${best}: precisione ${accuracyOf(score, best)}%`}
       </h2>
       <ButtonLink to={home} replace>
         {homeLabel}
@@ -52,10 +56,11 @@ function Practice({ color, home, homeLabel = 'Vai alla sfida di oggi' }: Practic
         variant="secondary"
         onClick={() => {
           setScore(null)
+          setMap(practiceMap(full))
           setAttempt((n) => n + 1)
         }}
       >
-        Riprova
+        {full ? 'Riprova con un’altra mappa' : 'Riprova'}
       </Button>
     </div>
   )
@@ -63,11 +68,11 @@ function Practice({ color, home, homeLabel = 'Vai alla sfida di oggi' }: Practic
   return (
     <FerryGame
       key={attempt}
-      map={PRACTICE_MAP}
+      map={map}
       boatColor={color}
       submitLabel={() => 'Prova questa rotta'}
       validHint="Rotta valida. Puoi ancora cambiarla."
-      onSubmit={(route) => setScore(checkRoute(PRACTICE_MAP, route).passengers)}
+      onSubmit={(route) => setScore(checkRoute(map, route).passengers)}
       outcome={outcome}
     />
   )

@@ -1,36 +1,37 @@
-import { randomInt } from 'node:crypto'
-import { allRoutes, checkRoute, type FerryLink, type FerryMap, type FerryStop } from '../../shared/ferry.ts'
+import { allRoutes, checkRoute, type FerryLink, type FerryMap, type FerryStop } from './ferry.ts'
 
 /** Colonne occupate in ogni fila. I collegamenti uniscono colonne vicine, quindi non si incrociano mai. */
 const ROWS = [[0], [-1, 1], [-2, 0, 2], [-1, 1], [-2, 0, 2], [0]]
 const ISLANDS = ['Faro', 'Spiaggia', 'Mercato', 'Cantiere', 'Vigna', 'Pineta', 'Torre', 'Grotta', 'Laguna', 'Mulino']
 
-const between = (min: number, max: number) => randomInt(min, max + 1)
+type Random = () => number
 
-function shuffled<T>(items: readonly T[]): T[] {
+const between = (min: number, max: number, random: Random) => min + Math.floor(random() * (max - min + 1))
+
+function shuffled<T>(items: readonly T[], random: Random): T[] {
   const result = [...items]
   for (let i = result.length - 1; i > 0; i--) {
-    const j = randomInt(i + 1)
+    const j = between(0, i, random)
     ;[result[i], result[j]] = [result[j], result[i]]
   }
   return result
 }
 
-function randomMap(): FerryMap {
-  const names = shuffled(ISLANDS)
+function randomMap(random: Random): FerryMap {
+  const names = shuffled(ISLANDS, random)
   const last = ROWS.length - 1
   const stops = ROWS.flatMap((columns, row) =>
     columns.map((column): FerryStop => {
       if (row === 0) return { id: 'porto', name: 'Porto', passengers: 0, row, column }
       if (row === last) return { id: 'boa', name: 'Boa', passengers: 0, row, column }
       const name = names.pop()!
-      return { id: name.toLowerCase(), name, passengers: between(1, 6), row, column }
+      return { id: name.toLowerCase(), name, passengers: between(1, 6, random), row, column }
     }),
   )
   const links = stops.flatMap((from) =>
     stops
       .filter((to) => to.row === from.row + 1 && (to.row === last || Math.abs(to.column - from.column) === 1))
-      .map((to): FerryLink => ({ from: from.id, to: to.id, cost: between(1, 4) })),
+      .map((to): FerryLink => ({ from: from.id, to: to.id, cost: between(1, 4, random) })),
   )
   return { fuel: 0, start: 'porto', end: 'boa', stops, links }
 }
@@ -67,11 +68,11 @@ export function isInteresting(map: FerryMap): boolean {
   )
 }
 
-export function generateFerryMap(): FerryMap {
+export function generateFerryMap(random: Random = Math.random): FerryMap {
   for (;;) {
-    const map = randomMap()
+    const map = randomMap(random)
     const costs = allRoutes(map).map((route) => checkRoute(map, route).fuelUsed)
-    for (const fuel of shuffled([...new Set(costs)])) {
+    for (const fuel of shuffled([...new Set(costs)], random)) {
       const candidate = { ...map, fuel }
       if (isInteresting(candidate)) return candidate
     }

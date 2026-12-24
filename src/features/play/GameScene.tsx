@@ -3,21 +3,24 @@ import { useRef, type ReactNode } from 'react'
 import { CatmullRomCurve3, Shape, Vector3, type Group } from 'three'
 import type { GameId } from '../../../shared/games.ts'
 import { Magnet, MODELS } from './fishing/prizes.tsx'
-import { Boat } from './scene/Boat.tsx'
+import { Model } from './scene/models.tsx'
 import { Paint } from './scene/Paint.tsx'
+import { Sea } from './scene/Water.tsx'
 
 const DuckPrize = MODELS.papera
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+const yawAt = (t: number) => -0.6 + Math.sin(t * 0.8) * 0.7
+
 /** Galleggia e si gira per farsi vedere da più lati; fermo per chi preferisce meno animazioni. */
-function Floating({ children }: { children: ReactNode }) {
+function Floating({ children, sway = 0.12 }: { children: ReactNode; sway?: number }) {
   const ref = useRef<Group>(null)
   useFrame(({ clock }) => {
     if (!ref.current || reducedMotion) return
     const t = clock.elapsedTime
-    ref.current.position.y = Math.sin(t * 2) * 0.12
-    ref.current.rotation.set(0, -0.6 + Math.sin(t * 0.8) * 0.7, Math.sin(t * 2 + 0.8) * 0.09)
+    ref.current.position.y = Math.sin(t * 2) * sway
+    ref.current.rotation.set(0, yawAt(t), Math.sin(t * 2 + 0.8) * 0.09)
   })
   return (
     <group ref={ref} rotation={[0, -0.6, 0]}>
@@ -28,13 +31,10 @@ function Floating({ children }: { children: ReactNode }) {
 
 const Ferry = () => (
   <>
-    <Floating>
-      <Boat />
+    <Floating sway={0.05}>
+      <Model pack="boat" name="boat" tint="#ff5a5f" />
     </Floating>
-    <mesh position={[0, -0.4, 0]}>
-      <cylinderGeometry args={[2.1, 1.9, 0.5, 40]} />
-      <Paint color="#35b8f2" />
-    </mesh>
+    <Sea radius={2.1} level={-0.1} yawAt={yawAt} />
   </>
 )
 
