@@ -73,13 +73,13 @@
   position: absolute;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: calc(26px * var(--small, 1));
+  height: calc(26px * var(--small, 1));
   border-radius: 9px;
   translate: -50% -50%;
   background: #0b2c57;
   color: #fff;
-  font-size: 1rem;
+  font-size: calc(1rem * var(--small, 1));
   font-weight: 800;
   line-height: 1;
 }
@@ -125,14 +125,14 @@
   position: absolute;
   display: grid;
   place-items: center;
-  min-width: 32px;
-  height: 28px;
+  min-width: calc(32px * var(--small, 1));
+  height: calc(28px * var(--small, 1));
   padding: 0 6px;
   border-radius: 14px;
   translate: -50% -50%;
   background: #fff;
   color: var(--ink);
-  font-size: 1.1rem;
+  font-size: calc(1.1rem * var(--small, 1));
   font-weight: 900;
   line-height: 1;
   transition: scale 0.2s cubic-bezier(0.2, 1.8, 0.4, 1);

@@ -7,7 +7,7 @@ import type { FerryMap, FerryStop } from '../../../../shared/ferry.ts'
  */
 const TILT = (55 * Math.PI) / 180
 const ROW_GAP = 2.05
-const WIDTH_UNITS = 6.5
+const WIDTH_UNITS = 6.8
 const CAMERA_DISTANCE = 30
 
 export const CAMERA_POSITION: [number, number, number] = [
@@ -31,6 +31,14 @@ export function landOf(map: FerryMap, stop: FerryStop): Point {
   if (stop.id === map.start) return { x, z: z + 0.8 }
   if (stop.id === map.end) return { x, z: z - 0.75 }
   return { x: x + (stop.column < 0 ? -0.72 : 0.72), z }
+}
+
+/** Sui telefoni bassi la mappa è piccola: si allargano le colonne per usare il posto ai lati. */
+export function spreadOut(map: FerryMap, size: Size): FerryMap {
+  if (!size.width || !size.height) return map
+  const side = size.width / createProjection(map, size).zoom / 2
+  const spread = Math.min(1.45, (side - 1.4) / 2)
+  return spread <= 1 ? map : { ...map, stops: map.stops.map((stop) => ({ ...stop, column: stop.column * spread })) }
 }
 
 export function createProjection(map: FerryMap, { width, height }: Size) {

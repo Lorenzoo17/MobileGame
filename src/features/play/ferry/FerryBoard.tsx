@@ -4,7 +4,7 @@ import { useSize } from '../../../lib/useSize.ts'
 import { SceneBoundary } from '../scene/SceneBoundary.tsx'
 import styles from './FerryBoard.module.css'
 import type { Voyage } from './FerryScene.tsx'
-import { createProjection, dockOf, landOf } from './layout.ts'
+import { createProjection, dockOf, landOf, spreadOut } from './layout.ts'
 
 const FerryScene = lazy(() => import('./FerryScene.tsx'))
 
@@ -41,9 +41,12 @@ type LinkState = 'next' | 'tooFar' | 'ahead' | 'off'
  * Tre strati: rotte in SVG, isole e barche in 3D, numeri e tocchi in HTML.
  * Se il 3D non parte, il gioco resta completo con gli altri due.
  */
-export function FerryBoard({ map, voyages, onTap, replay = false, className }: Props) {
+export function FerryBoard({ map: given, voyages, onTap, replay = false, className }: Props) {
   const { ref, size } = useSize<HTMLDivElement>()
+  const map = useMemo(() => (size ? spreadOut(given, size) : given), [given, size])
   const view = useMemo(() => size && createProjection(map, size), [map, size])
+  /** Con la mappa piccola rimpiccioliscono un po' anche i numeri. */
+  const small = view ? Math.max(0.8, Math.min(1, view.zoom / 40)) : 1
   const main = voyages[0]?.route ?? []
   const last = main.at(-1)
   const ahead = useMemo(() => (onTap && last ? stopsAhead(map, last) : new Set<string>()), [map, last, onTap !== undefined])
@@ -61,7 +64,7 @@ export function FerryBoard({ map, voyages, onTap, replay = false, className }: P
     voyages.some(({ route }) => route.some((id, i) => id === from && route[i + 1] === to))
 
   return (
-    <div ref={ref} className={className ? `${styles.board} ${className}` : styles.board}>
+    <div ref={ref} className={className ? `${styles.board} ${className}` : styles.board} style={{ '--small': small } as CSSProperties}>
       {view && (
         <>
           <svg className={styles.layer} aria-hidden="true">

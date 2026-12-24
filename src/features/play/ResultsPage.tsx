@@ -13,9 +13,15 @@ import styles from './ResultsPage.module.css'
 
 type Game = ClientGame<unknown, unknown, unknown, unknown>
 
-function noteFor({ closed, season, bestScore, waiting }: ChallengeResultsDto, game: Game, myId: string): string {
-  const best = bestScore === null ? '' : (game.bestNote?.(bestScore) ?? `Il massimo era ${game.describeScore(bestScore)}.`)
-  const notes = [best, !closed && `Oggi ${formatMissing(waiting, myId)}.`, closed && season === 'previous' && 'I punti contano per la classifica del mese scorso.']
+const tiebreakNote = ({ tiebreakNote: note }: Game, data: unknown) => (typeof note === 'string' ? note : note(data))
+
+function noteFor({ closed, season, bestScore, waiting, data }: ChallengeResultsDto, game: Game, myId: string): string {
+  const best = bestScore === null ? '' : (game.bestNote?.(bestScore, data) ?? `Il massimo era ${game.describeScore(bestScore)}.`)
+  const notes = [
+    best,
+    !closed && `Oggi ${formatMissing(waiting, myId)}.`,
+    closed && season === 'previous' && 'I punti contano per la classifica del mese scorso.',
+  ]
   return notes.filter(Boolean).join(' ')
 }
 
@@ -59,7 +65,9 @@ export function ResultsPage() {
           ) : (
             <game.Comparison results={{ ...results, data: results.data }} />
           )}
-          {new Set(results.entries.map((e) => e.score)).size < results.entries.length && <p>{game.tiebreakNote}</p>}
+          {results.data !== null && new Set(results.entries.map((e) => e.score)).size < results.entries.length && (
+            <p>{tiebreakNote(game, results.data)}</p>
+          )}
           <BottomActions>
             {results.season === 'previous' ? (
               <ButtonLink to={`${home}/classifica?stagione=precedente`} variant="secondary">

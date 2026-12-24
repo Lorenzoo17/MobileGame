@@ -42,25 +42,25 @@ export const FerryGuide = () => (
           <span className={styles.sample}>
             <b className={styles.passengers}>3</b>
           </span>
-          Passeggeri che salgono
+          Passeggeri
         </li>
         <li>
           <span className={styles.sample}>
             <b className={styles.cost}>2</b>
           </span>
-          Carburante che serve
+          Carburante
         </li>
         <li>
           <span className={styles.sample}>
             <Line className={board.next} />
           </span>
-          Strada che puoi prendere
+          Puoi passare
         </li>
         <li>
           <span className={styles.sample}>
             <Line className={board.tooFar} />
           </span>
-          Carburante non basta
+          Costa troppo
         </li>
       </ul>
     </figcaption>

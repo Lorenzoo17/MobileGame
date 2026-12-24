@@ -62,9 +62,14 @@ export const GAMES: Record<GameId, GameInfo> = {
   traghetto: {
     id: 'traghetto',
     name: 'L’ultimo traghetto',
-    tagline: 'Disegna la rotta più ricca.',
-    duration: '45–90 secondi',
-    rules: ['**Tocca** le isole, dal Porto alla Boa.', 'Carica più **passeggeri** che puoi.', 'Occhio al **carburante**: finisce.'],
+    tagline: 'Cinque viaggi: tanta gente, poco carburante.',
+    duration: 'circa 2 minuti',
+    rules: [
+      '**Tocca** le isole, dal Porto alla Boa.',
+      'Ogni **passeggero** vale 10 gettoni: caricane tanti.',
+      'Il **carburante** è contato, e se avanza vale 7 gettoni l’uno.',
+      'Hai 5 viaggi a **tempo**: se non arrivi alla Boa prendi zero.',
+    ],
   },
   fetta: {
     id: 'fetta',

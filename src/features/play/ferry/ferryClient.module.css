@@ -1,0 +1,113 @@
+/* Com'è andata */
+.reveal {
+  margin-block: auto;
+}
+
+main:has(.reveal) {
+  min-height: 0;
+}
+
+.trips {
+  display: grid;
+  gap: 6px;
+}
+
+.trips li {
+  display: grid;
+  grid-template-columns: 1.2em 1fr auto;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.trips svg {
+  vertical-align: -3px;
+  color: var(--soft);
+}
+
+.trips svg + svg {
+  margin-left: 12px;
+}
+
+.trips li > :last-child {
+  color: var(--soft);
+  white-space: nowrap;
+}
+
+.trips li > :last-child b {
+  color: var(--text);
+  font-size: 1.15rem;
+  font-weight: 900;
+}
+
+.trips .top > :last-child b {
+  color: var(--accent);
+}
+
+/* Il confronto */
+.compare {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+
+.board {
+  width: 100%;
+  height: min(125vw, 66dvh, 520px);
+}
+
+.picker {
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  align-items: center;
+  width: 100%;
+  text-align: center;
+}
+
+.picker h3 {
+  font-size: 1.15rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.picker small {
+  display: block;
+  color: var(--soft);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.picker button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.picker button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.sides {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+}
+
+.sides li {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+}
+
+.sides b {
+  font-weight: 900;
+}

@@ -4,7 +4,7 @@
 }
 
 .board {
-  height: 215px;
+  height: clamp(130px, 19dvh, 215px);
 }
 
 .legend {
@@ -41,4 +41,18 @@
   composes: cost from './FerryBoard.module.css';
   position: static;
   translate: none;
+}
+
+@media (max-height: 700px) {
+  .guide {
+    gap: 8px;
+  }
+
+  .legend {
+    gap: 6px 12px;
+  }
+
+  .sample {
+    height: 32px;
+  }
 }

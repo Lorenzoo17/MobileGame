@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { ShaderMaterial, Vector2 } from 'three'
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -7,6 +7,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matc
 /** Fa scorrere il tempo dello shader; con meno animazioni l'acqua resta ferma. */
 function useWater(make: () => ShaderMaterial, key: string, yawAt?: (time: number) => number) {
   const material = useMemo(make, [key])
+  useEffect(() => () => material.dispose(), [material])
   useFrame(({ clock }) => {
     if (reducedMotion) return
     material.uniforms.time!.value = clock.elapsedTime

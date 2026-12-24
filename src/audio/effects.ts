@@ -82,6 +82,13 @@ const RECIPES = {
   },
   /** Di là non si va. */
   'ferry.no': (out, at) => knock(out, at, 190, 0.3),
+  /** Tempo finito prima di arrivare alla Boa. */
+  'ferry.miss': (out, at) => run(out, at, 'clarinetto', [62, 57], 0.16, 0.3, 0.18),
+  /** Si apre la mappa di un altro viaggio. */
+  'ferry.next': (out, at) => {
+    splash(out, at, 0.2, 0.7)
+    run(out, at + 0.05, 'marimba', [67, 74], 0.08, 0.2)
+  },
   /** La sirena del traghetto. */
   'ferry.horn': (out, at) => {
     for (const freq of [233, 294, 349]) {

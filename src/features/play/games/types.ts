@@ -60,9 +60,9 @@ export type ClientGame<Data, Move, View = unknown, RoundMove = unknown> = {
   /** Il punteggio a parole: "18 passeggeri". */
   describeScore: (score: number) => string
   /** La frase sul massimo nei risultati, se "Il massimo era …" non suona bene. */
-  bestNote?: (best: number) => string
+  bestNote?: (best: number, data: Data | null) => string
   /** Come si chiama una mossa: "rotta", "rotte". */
   moveName: { one: string; many: string }
   /** Cosa decide fra due punteggi uguali, per la nota sotto il confronto. */
-  tiebreakNote: string
+  tiebreakNote: string | ((data: Data) => string)
 }
