@@ -1,0 +1,11 @@
+"""I colori dell'app, uguali in tutti i modelli."""
+
+INK, WHITE, CREAM = "#1d1445", "#ffffff", "#fff4e0"
+INDIGO, VIOLET = "#4739af", "#33295c"
+WOOD, WOOD_DARK, WOOD_LIGHT = "#c98f5b", "#a5683a", "#e8b57c"
+YELLOW, CORAL, ORANGE, RED = "#ffc531", "#ff8270", "#ff8a3d", "#e5484d"
+PINK, SKY, MINT = "#ffa6d5", "#74ccff", "#4be0b0"
+GRASS, GRASS_DARK, LEAF, LEAF_LIGHT = "#a5dc84", "#7fc466", "#3fae62", "#5cc878"
+PAVING, PAVING_DARK = "#f3dfb8", "#e6cb9b"
+STEEL, STEEL_DARK = "#d5dbea", "#8d97ad"
+BLUSH = "#ff9f8f"

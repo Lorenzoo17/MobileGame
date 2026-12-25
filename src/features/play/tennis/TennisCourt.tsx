@@ -12,62 +12,80 @@ import {
   type TennisData,
   type Touch,
 } from '../../../../shared/tennis.ts'
-import { Solid, type Camera, type Vec3 } from '../iso/Solid.tsx'
+import { Buddy } from '../fair/Buddy.tsx'
 import css from './TennisCourt.module.css'
 
 /*
- * Il campo da tennis della fiera, con gli stessi blocchi del Rullo e del Trenino ma visto dritto, dal fondo e dall'alto:
- * segue il telefono in verticale, così riempie lo schermo, e il proprio giocatore resta in basso, vicino al pollice.
+ * Il campo da tennis della fiera, disegnato in prospettiva: si guarda dal fondo e dall'alto, quindi l'altra metà è più
+ * piccola e la pallina cresce quando sale. L'ombra resta a terra, proprio sotto la pallina: dice dove cadrà.
  */
 
 const UNIT = 10
-/** Quanto si guarda dall'alto: 1 sarebbe a picco. */
-const TILT = 0.82
-const RISE = Math.sqrt(1 - TILT ** 2)
-export const COURT: Camera = {
-  project: ([x, y, z]) => [x * UNIT, (y * TILT - z * RISE) * UNIT],
-  view: [0, RISE, TILT],
-}
-/** Uno spostamento sullo schermo (in unità del disegno) in passi sul campo. */
-export const onGround = (dx: number, dy: number): Spot => [dx / UNIT, dy / (UNIT * TILT)]
+/** La pedana intorno al campo: il suo bordo vicino sta in fondo al disegno, a zero. */
+const EDGE = { x: HALF_WIDTH + 0.85, y: HALF_LENGTH + 1.2 }
+/** Da quanto lontano si guarda, in passi: più è vicino, più il fondo si stringe. */
+const EYE = 58
+/** Quanto si allunga il terreno e quanto si vedono le altezze. */
+const GROUND = 0.96
+const RISE = 0.58
 
-const at = COURT.project
-const points = (ps: Vec3[]) => ps.map((p) => at(p).join(',')).join(' ')
-const flat = (x0: number, y0: number, x1: number, y1: number, z = 0) =>
+type Point = [x: number, y: number, z: number]
+/** Quanto è grande quello che sta a questa y: 1 sul bordo vicino, meno in fondo. */
+const sizeAt = (y: number) => EYE / (EYE + EDGE.y - y)
+const at = ([x, y, z]: Point): [number, number] => {
+  const k = sizeAt(y)
+  return [x * UNIT * k, ((y - EDGE.y) * GROUND - z * RISE) * UNIT * k]
+}
+/** Il punto del campo spostato di tanto sullo schermo (in unità del disegno). */
+export function pushed([x, y]: Spot, dx: number, dy: number): Spot {
+  const [px, py] = at([x, y, 0])
+  const down = (py + dy) / (UNIT * GROUND)
+  const gone = (down * EYE) / (EYE + down)
+  return [(px + dx) / (UNIT * sizeAt(EDGE.y + gone)), EDGE.y + gone]
+}
+
+const points = (ps: Point[]) =>
+  ps
+    .map((p) =>
+      at(p)
+        .map((n) => n.toFixed(2))
+        .join(),
+    )
+    .join(' ')
+const flat = (x0: number, y0: number, x1: number, y1: number) =>
   points([
-    [x0, y0, z],
-    [x1, y0, z],
-    [x1, y1, z],
-    [x0, y1, z],
+    [x0, y0, 0],
+    [x1, y0, 0],
+    [x1, y1, 0],
+    [x0, y1, 0],
   ])
 
-/** La pedana intorno al campo. */
-const EDGE = { x: HALF_WIDTH + 0.85, y: HALF_LENGTH + 1.2 }
-const SLAB = 0.5
-const [LEFT, TOP] = [at([-EDGE.x, 0, 0])[0] - 1, at([0, -EDGE.y, 0])[1] - 6]
-const [RIGHT, BOTTOM] = [at([EDGE.x, 0, 0])[0] + 1, at([0, EDGE.y, -SLAB])[1] + 1]
-
-const FULL = `${LEFT} ${TOP} ${RIGHT - LEFT} ${BOTTOM - TOP}`
+const SKIRT = 5.4
+const [WIDE, HIGH] = [EDGE.x * UNIT, -at([0, -EDGE.y, 0])[1]]
+const FULL = `${-WIDE - 2.5} ${-HIGH - 10} ${WIDE * 2 + 5} ${HIGH + SKIRT + 12}`
 /** Solo la metà di chi gioca, da vicino: per gli schemini. */
 const NEAR = (() => {
   const [x, y] = at([0.2, 3, 0])
-  return `${x - 46} ${y - 50} 92 92`
+  return `${x - 43} ${y - 47} 86 86`
 })()
 
 const STRIPES = 8
+const FLOUNCES = 13
 const Ground = memo(function Ground() {
   const { x, y } = EDGE
+  const pleat = (WIDE * 2) / FLOUNCES
   return (
     <>
-      <polygon
-        points={points([
-          [-x, y, 0],
-          [x, y, 0],
-          [x, y, -SLAB],
-          [-x, y, -SLAB],
-        ])}
-        className={css.front}
-      />
+      <ellipse cx={0} cy={SKIRT} rx={WIDE + 1} ry={3} className={css.under} />
+      {/* La balza a strisce, come quella dei tendoni. */}
+      {Array.from({ length: FLOUNCES }, (_, i) => (
+        <path
+          key={i}
+          d={`M ${-WIDE + i * pleat} -1 h ${pleat} V ${SKIRT - 2} a ${pleat / 2} 2.4 0 0 1 ${-pleat} 0 Z`}
+          className={i % 2 ? css.cream : css.red}
+        />
+      ))}
+      <polygon points={flat(-x, -y, x, y)} className={css.rim} />
       <polygon points={flat(-x, -y, x, y)} className={css.slab} />
       {Array.from({ length: STRIPES }, (_, i) => {
         const step = (2 * HALF_LENGTH) / STRIPES
@@ -79,69 +97,67 @@ const Ground = memo(function Ground() {
           />
         )
       })}
-      {[-1, 1].map((s) => (
-        <polygon key={s} points={flat(-HALF_WIDTH, s * 3 - 0.06, HALF_WIDTH, s * 3 + 0.06)} className={css.line} />
+      {[-3, 3].map((s) => (
+        <polygon key={s} points={flat(-HALF_WIDTH, s - 0.07, HALF_WIDTH, s + 0.07)} className={css.line} />
       ))}
-      <polygon points={flat(-0.06, -3, 0.06, 3)} className={css.line} />
+      <polygon points={flat(-0.07, -3, 0.07, 3)} className={css.line} />
       <polygon points={flat(-HALF_WIDTH, -HALF_LENGTH, HALF_WIDTH, HALF_LENGTH)} className={css.border} />
-      <polygon points={flat(-HALF_WIDTH - 0.3, 0, HALF_WIDTH + 0.5, 0.55)} className={css.shade} />
+      <polygon points={flat(-HALF_WIDTH + 0.09, -HALF_LENGTH + 0.09, HALF_WIDTH - 0.09, HALF_LENGTH - 0.09)} className={css.edgeLine} />
+      <polygon points={flat(-HALF_WIDTH - 0.3, 0, HALF_WIDTH + 0.5, 0.6)} className={css.shade} />
     </>
   )
 })
 
-const NET_X = HALF_WIDTH + 0.35
+const NET_X = HALF_WIDTH + 0.4
 const Net = memo(function Net() {
-  const line = (p: Vec3, q: Vec3, key: string) => {
-    const [[x1, y1], [x2, y2]] = [at(p), at(q)]
-    return <line key={key} x1={x1} y1={y1} x2={x2} y2={y2} className={css.mesh} />
-  }
-  const wall = (z0: number, z1: number) =>
-    points([
-      [-NET_X, 0, z0],
-      [NET_X, 0, z0],
-      [NET_X, 0, z1],
-      [-NET_X, 0, z1],
-    ])
+  const [left, base] = at([-NET_X, 0, 0])
+  const top = at([0, 0, NET_HEIGHT])[1]
+  const tall = base - top
+  const [cols, rows] = [22, 3]
+  const mesh = [
+    ...Array.from(
+      { length: cols - 1 },
+      (_, i) => `M ${(left + ((i + 1) * -2 * left) / cols).toFixed(2)} ${top.toFixed(2)} V ${(base - 0.4).toFixed(2)}`,
+    ),
+    ...Array.from(
+      { length: rows },
+      (_, i) => `M ${left.toFixed(2)} ${(top + ((i + 1) * tall) / (rows + 0.4)).toFixed(2)} H ${(-left).toFixed(2)}`,
+    ),
+  ].join(' ')
   return (
     <>
-      <polygon points={wall(0.05, NET_HEIGHT)} className={css.net} />
-      {Array.from({ length: 17 }, (_, i) => {
-        const x = -NET_X + ((i + 1) * 2 * NET_X) / 18
-        return line([x, 0, 0.05], [x, 0, NET_HEIGHT], `v${i}`)
-      })}
-      {[0.3, 0.52].map((z) => line([-NET_X, 0, z], [NET_X, 0, z], `h${z}`))}
-      <polygon points={wall(NET_HEIGHT - 0.2, NET_HEIGHT)} className={css.tape} />
-      {[-NET_X, NET_X].map((x) => {
-        const [x1, y1] = at([x, 0, 0])
-        const [x2, y2] = at([x, 0, NET_HEIGHT + 0.12])
-        const [bx, by] = at([x, 0, NET_HEIGHT + 0.22])
-        return (
-          <g key={x}>
-            <line x1={x1} y1={y1} x2={x2} y2={y2} className={css.postEdge} />
-            <line x1={x1} y1={y1} x2={x2} y2={y2} className={css.post} />
-            <circle cx={bx} cy={by} r={1.5} className={css.knob} />
-          </g>
-        )
-      })}
+      <rect x={left} y={top} width={-2 * left} height={tall - 0.4} className={css.net} />
+      <path d={mesh} className={css.mesh} />
+      <path d={`M ${left} ${top} H ${-left}`} className={css.tapeEdge} />
+      <path d={`M ${left} ${top} H ${-left}`} className={css.tape} />
+      <rect x={-0.9} y={top} width={1.8} height={tall - 0.4} className={css.strap} />
+      {[left, -left].map((x) => (
+        <g key={x}>
+          <ellipse cx={x} cy={base} rx={2.4} ry={1.3} className={css.foot} />
+          <path d={`M ${x} ${base} V ${top - 1}`} className={css.postEdge} />
+          <path d={`M ${x} ${base} V ${top - 1}`} className={css.post} />
+          <circle cx={x} cy={top - 2} r={1.7} className={css.knob} />
+        </g>
+      ))}
     </>
   )
 })
 
-const box = (x: number, y: number, half: number, z0: number, z1: number): Vec3[] =>
-  Array.from({ length: 8 }, (_, i) => [x + (i & 1 ? half : -half), y + (i & 2 ? half : -half), i & 4 ? z1 : z0] as Vec3)
+/** La racchetta, con la mano nell'origine: swing va da 0 (ferma) a 1 (appena colpito). */
+const Racket = ({ color, swing }: { color: string; swing: number }) => (
+  <g transform={`rotate(${24 + swing * 84}) scale(${1 + swing * 0.12})`}>
+    <path d="M 0 1.6 V -4.4" className={css.gripEdge} />
+    <path d="M 0 -1.6 V -4.8" className={css.throat} />
+    <path d="M 0 1.4 V -1.4" className={css.grip} />
+    <ellipse cx={0} cy={-9.4} rx={4} ry={5} className={css.strings} />
+    <path d="M -3.6 -11 H 3.6 M -3.9 -8.4 H 3.9 M -1.4 -14 V -4.8 M 1.4 -14 V -4.8" className={css.string} />
+    <ellipse cx={0} cy={-9.4} rx={4} ry={5} className={css.frameEdge} />
+    <ellipse cx={0} cy={-9.4} rx={4} ry={5} className={css.frame} />
+    <circle r={1.7} fill={color} className={css.hand} />
+  </g>
+)
 
-/** La racchetta: swing va da 0 (ferma) a 1 (appena colpito); side è la mano. */
-function Racket({ x, y, lift, side, swing }: { x: number; y: number; lift: number; side: 1 | -1; swing: number }) {
-  const [cx, cy] = at([x + side * 0.46, y + 0.25, 0.5 + lift])
-  return (
-    <g transform={`translate(${cx} ${cy}) scale(${side} 1) rotate(${28 + swing * 72})`}>
-      <line x1={0} y1={0} x2={0} y2={-5} className={css.grip} />
-      <ellipse cx={0} cy={-9.2} rx={3.7} ry={4.7} className={css.racket} />
-      <path d="M -3 -10.7 H 3 M -3.4 -8.2 H 3.4 M -1.2 -13.4 V -5 M 1.2 -13.4 V -5" className={css.strings} />
-    </g>
-  )
-}
-
+const BODY = 13.6
 export type Player = {
   spot: Spot
   color: string
@@ -151,25 +167,40 @@ export type Player = {
   side: 1 | -1
   /** Quanto è staccato da terra, mentre corre o esulta. */
   lift: number
+  /** Il cappellino dell'avversario. */
   hat?: boolean
 }
 
-function Block({ spot: [x, y], color, shape, swing, side, lift, hat = false }: Player) {
+function Figure({ spot: [x, y], color, shape, swing, side, lift, hat = false }: Player) {
   const [cx, cy] = at([x, y, 0])
-  const racket = <Racket x={x} y={y} lift={lift} side={side} swing={swing} />
+  const up = lift * UNIT
+  const racket = (
+    <g transform={`translate(${side * 7} ${-6 - up}) scale(${side} 1)`}>
+      <Racket color={color} swing={swing} />
+    </g>
+  )
   return (
-    <>
-      <ellipse cx={cx + 0.6} cy={cy + 0.5} rx={7} ry={4.4} className={css.shadow} opacity={0.3} />
+    <g transform={`translate(${cx.toFixed(2)} ${cy.toFixed(2)}) scale(${sizeAt(y).toFixed(3)})`}>
+      <ellipse cx={0.8} cy={0.4} rx={7.6 - up * 0.4} ry={3.1 - up * 0.2} className={css.shadow} opacity={0.32} />
       {side < 0 && racket}
-      <Solid camera={COURT} verts={box(x, y, 0.46, 0.06 + lift, 1.28 + lift)} color={color} shape={shape} faces={[5]} strokeWidth={0.6} />
-      {hat && (
-        <>
-          <Solid camera={COURT} verts={box(x, y, 0.5, 1.28 + lift, 1.4 + lift)} color="#ffffff" strokeWidth={0.5} />
-          <Solid camera={COURT} verts={box(x, y, 0.36, 1.4 + lift, 1.66 + lift)} color="#e5484d" strokeWidth={0.5} />
-        </>
-      )}
+      {/* I piedi: quando corre se ne alza uno alla volta. */}
+      {[-2.6, 2.6].map((foot) => (
+        <ellipse key={foot} cx={foot} cy={-0.6 - up} rx={2.2} ry={1.5} fill={color} className={css.shoe} />
+      ))}
+      {/* Mentre colpisce si piega verso la pallina. */}
+      <g transform={`translate(0 ${-7.8 - up * 1.3}) rotate(${side * swing * 12})`}>
+        <Buddy color={color} shape={shape} size={BODY} />
+        {hat && (
+          <g transform="translate(0 -4.8)">
+            <path d="M -5.6 0 C -5.4 -6.4 5.4 -6.4 5.6 0 Z" className={css.cap} />
+            <path d="M -1.9 -0.4 C -1.7 -4.6 1.7 -4.6 1.9 -0.4 Z" className={css.capMiddle} />
+            <path d="M -6.6 0.3 Q 0 3 6.6 0.3 Q 6.6 -1.4 5.4 -1.4 H -5.4 Q -6.6 -1.4 -6.6 0.3 Z" className={css.brim} />
+            <circle cy={-5} r={1} className={css.brim} />
+          </g>
+        )}
+      </g>
       {side > 0 && racket}
-    </>
+    </g>
   )
 }
 
@@ -248,54 +279,52 @@ type Props = {
 }
 
 const CHEER_MS = 380
+/** Quanto cresce la pallina per ogni passo di altezza: si avvicina a chi guarda. */
+const LOOM = 0.11
 
 export function TennisCourt({ scene, me, opponent, label, svgRef, hit, near = false }: Props) {
   const ball = settled(scene.ball)
-  const [bx, by] = at([ball.x, ball.y, ball.z])
+  const [bx, by] = at([ball.x, ball.y, ball.z + BALL_RADIUS * 0.6])
   const [sx, sy] = at([ball.x, ball.y, 0])
   const high = Math.min(1, Math.max(0, ball.z) / 4)
-  const r = BALL_RADIUS * UNIT
+  const flatR = BALL_RADIUS * UNIT * sizeAt(ball.y)
+  const r = flatR * (1 + LOOM * Math.max(0, ball.z))
   // Appena rimbalza si schiaccia un po'.
-  const squash = scene.bounce && scene.bounce.ms < 90 ? 0.2 * (1 - scene.bounce.ms / 90) : 0
+  const squash = scene.bounce && scene.bounce.ms < 90 ? 0.22 * (1 - scene.bounce.ms / 90) : 0
+  // Più la pallina è alta, più l'ombra è larga e leggera; il puntino scuro al centro resta preciso.
   const shadow = !ball.off && (
-    <ellipse
-      key="shadow"
-      cx={sx}
-      cy={sy}
-      rx={r * (1.1 - 0.4 * high)}
-      ry={r * TILT * (1.1 - 0.4 * high)}
-      className={css.shadow}
-      opacity={0.5 - 0.25 * high}
-    />
+    <g key="shadow" transform={`translate(${sx} ${sy}) scale(1 0.62)`} className={css.shadow}>
+      <circle r={flatR * (1 + 0.45 * high)} opacity={0.34 - 0.16 * high} />
+      <circle r={flatR * (0.85 - 0.35 * high)} opacity={0.42} />
+    </g>
   )
   const drawn = (
     <g key="ball">
       {scene.trail.map((b, i) => {
         const p = settled(b)
-        const [x, y] = at([p.x, p.y, p.z])
-        return <circle key={i} cx={x} cy={y} r={r * (0.85 - 0.2 * i)} className={css.trail} opacity={0.28 - 0.08 * i} />
+        const [x, y] = at([p.x, p.y, p.z + BALL_RADIUS * 0.6])
+        return <circle key={i} cx={x} cy={y} r={r * (0.85 - 0.2 * i)} className={css.trail} opacity={0.34 - 0.1 * i} />
       })}
-      <g transform={`translate(${bx} ${by}) scale(${1 + squash} ${1 - squash})`}>
-        <circle r={r} className={css.ball} />
-        <path
-          d={`M ${-r * 0.72} ${-r * 0.62} Q ${-r * 0.1} 0 ${-r * 0.72} ${r * 0.62} M ${r * 0.72} ${-r * 0.62} Q ${r * 0.1} 0 ${r * 0.72} ${r * 0.62}`}
-          className={css.seam}
-        />
-        <circle cx={-r * 0.3} cy={-r * 0.45} r={r * 0.2} className={css.gloss} />
+      <g
+        transform={`translate(${bx} ${by}) scale(${(r / 10) * (1 + squash)} ${(r / 10) * (1 - squash)}) rotate(${(ball.x * 40 + ball.y * 55) % 360})`}
+      >
+        <circle r={10} className={css.ball} />
+        <path d="M -8.2 -5.4 Q -1.6 0 -8.2 5.4 M 8.2 -5.4 Q 1.6 0 8.2 5.4" className={css.seam} />
       </g>
+      <circle cx={bx - r * 0.34} cy={by - r * 0.42} r={r * 0.2} className={css.gloss} />
     </g>
   )
   const rival = (
-    <Block
+    <Figure
       key="rival"
       spot={scene.opponent}
       side={1}
-      swing={Math.max(0, 1 - Math.max(0, scene.sinceShot) / 260) * (scene.sinceShot >= 0 ? 1 : 0)}
+      swing={scene.sinceShot >= 0 ? Math.max(0, 1 - scene.sinceShot / 260) : 0}
       hat
       {...opponent}
     />
   )
-  const mine = <Block key="me" {...me} />
+  const mine = <Figure key="me" {...me} />
   const sorted = (items: { y: number; node: ReactNode }[]) => items.sort((a, b) => a.y - b.y).map((i) => i.node)
   return (
     <svg ref={svgRef} viewBox={near ? NEAR : FULL} className={near ? css.near : css.svg} role="img" aria-label={label}>
@@ -313,6 +342,6 @@ export function TennisCourt({ scene, me, opponent, label, svgRef, hit, near = fa
 
 function Ring({ spot: [x, y], t, big = false }: { spot: Spot; t: number; big?: boolean }) {
   const [cx, cy] = at([x, y, 0])
-  const r = (big ? 6 : 3.5) + t * (big ? 9 : 5)
-  return <ellipse cx={cx} cy={cy} rx={r} ry={r * TILT} className={big ? css.ringBig : css.ring} opacity={1 - t} />
+  const r = ((big ? 6 : 4) + t * (big ? 9 : 5)) * sizeAt(y)
+  return <ellipse cx={cx} cy={cy} rx={r} ry={r * 0.7} className={big ? css.ringBig : css.ring} opacity={1 - t} />
 }

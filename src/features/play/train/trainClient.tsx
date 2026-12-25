@@ -1,12 +1,13 @@
 import { Pointer } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChallengeEntryDto } from '../../../../shared/api.ts'
+import { onDemand } from '../../../../shared/endless.ts'
 import {
   advance,
   arrived,
   DIRS,
   firstState,
-  generateTrainData,
+  generateMap,
   levelsDone,
   LEVEL_POINTS,
   pointsOf,
@@ -242,7 +243,7 @@ const trainRounds: RoundGame<TrainMap, TrainRun> = {
 const Timed = makeTimed(trainRounds)
 
 const Practice = makePractice<TrainData, TrainMap, TrainRun>(trainRounds, {
-  generate: () => generateTrainData(),
+  generate: () => ({ maps: onDemand(TRAIN_LIMITS_MS.length, (level) => generateMap(level)) }),
   view: (data, round) => data.maps[round]!,
   limitsMs: () => TRAIN_LIMITS_MS,
   outcome: (done) => `Livello ${done.length}: ${pointsText(done.reduce((sum, d) => sum + pointsOf(d.view, d.move), 0))}`,

@@ -121,6 +121,8 @@ export async function buildApp(options: Options) {
     await app.register(fastifyStatic, {
       root: staticDir,
       cacheControl: false,
+      // Le copie compresse le prepara la build (vite.config.ts); dove mancano si manda il file com'è.
+      preCompressed: true,
       setHeaders: (response, path) => {
         // I file in assets hanno un nome che cambia a ogni versione, quindi possono restare in cache.
         const cache = /[\\/]assets[\\/]/.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache'

@@ -18,15 +18,14 @@ import { towerGame } from './tower.ts'
 import { cupsGame } from './cups.ts'
 import { suitcaseGame } from './suitcase.ts'
 import { rollerGame } from './roller.ts'
-import { sliceGame } from './slice.ts'
 import { tennisGame } from './tennis.ts'
 import { trainGame } from './train.ts'
+import { RETIRED_GAMES, type GameInfo } from '../../shared/games.ts'
 import type { AnyGame } from './types.ts'
 
 /** I giochi pronti, in ordine di arrivo. Un gioco del catalogo che non è qui non esce mai come sfida. */
 export const READY_GAMES: readonly AnyGame[] = [
   ferryGame,
-  sliceGame,
   lightsGame,
   towerGame,
   cupsGame,
@@ -57,6 +56,8 @@ export type GameRegistry = {
   find(id: string): AnyGame | undefined
   /** Come find, per le sfide già nate: un gioco che manca è un errore del server. */
   get(id: string): AnyGame
+  /** Nome e regole, anche di un gioco tolto dal catalogo: le partite già giocate restano nello storico. */
+  infoOf(id: string): GameInfo
   /** Il gioco della sfida di quel giorno. */
   forDay(day: string): AnyGame
 }
@@ -79,6 +80,7 @@ export function createGameRegistry(games: readonly AnyGame[] = READY_GAMES, sche
       if (!game) throw new Error(`Il gioco ${id} non è pronto.`)
       return game
     },
+    infoOf: (id) => byId.get(id)?.info ?? { id, name: RETIRED_GAMES[id] ?? 'Un gioco di prima', tagline: '', duration: '', rules: [] },
     // Finché il gioco del giorno non è pronto, al suo posto c'è il primo della lista: così si gioca ogni giorno.
     forDay: (day) => byId.get(pick(day)) ?? first,
   }

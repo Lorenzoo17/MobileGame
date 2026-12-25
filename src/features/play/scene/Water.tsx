@@ -90,6 +90,49 @@ export function Foam({ size, round, reach = 0.15, seed = 0 }: FoamProps) {
   )
 }
 
+/** L'acqua ferma di una vasca tonda: chiazze chiare che si muovono piano e la schiuma lungo il bordo. */
+export function Pool({ radius }: { radius: number }) {
+  const material = useWater(
+    () =>
+      new ShaderMaterial({
+        uniforms: { time: { value: 0 }, radius: { value: radius } },
+        vertexShader: /* glsl */ `
+          varying vec2 spot;
+          void main() {
+            spot = position.xy;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform float time, radius;
+          varying vec2 spot;
+          void main() {
+            float a = atan(spot.y, spot.x);
+            float in_ = radius - length(spot);
+            vec3 color = mix(vec3(0.03, 0.4, 0.8), vec3(0.04, 0.48, 0.88), smoothstep(-2.5, 2.5, spot.x * -0.5 - spot.y * 0.8));
+            float crest = sin(spot.x * 2.9 + time * 0.7 + sin(spot.y * 2.3 - time * 0.5) * 1.5) + sin(spot.y * 3.7 - time * 0.6 + spot.x * 1.3);
+            color = mix(color, vec3(0.12, 0.6, 0.95), 0.7 * smoothstep(1.2, 1.32, crest));
+            // Sotto il bordo l'acqua è in ombra, dalla parte da cui viene il sole.
+            float dim = (1.0 - smoothstep(0.1, 0.42, in_)) * smoothstep(-0.1, 0.9, dot(normalize(spot), normalize(vec2(-4.0, -5.0))));
+            color = mix(color, vec3(0.03, 0.2, 0.55), 0.55 * dim);
+            float wobble = 0.035 * sin(a * 9.0 + time * 0.8) + 0.022 * sin(a * 17.0 - time * 1.1);
+            float edge = 0.1 + wobble;
+            float soft = fwidth(in_) + 0.004;
+            float foam = 1.0 - smoothstep(edge - soft, edge + soft, in_);
+            gl_FragColor = vec4(mix(color, vec3(0.9, 0.98, 1.0), foam * 0.9), 1.0);
+            #include <colorspace_fragment>
+          }
+        `,
+      }),
+    `${radius}`,
+  )
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} material={material}>
+      <circleGeometry args={[radius, 72]} />
+    </mesh>
+  )
+}
+
 /** Un disco di mare con le onde e la schiuma attorno alla barca, per la miniatura del Traghetto. */
 export function Sea({ radius, level, yawAt }: { radius: number; level: number; yawAt: (time: number) => number }) {
   const material = useWater(

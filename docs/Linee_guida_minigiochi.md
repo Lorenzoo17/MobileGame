@@ -34,7 +34,7 @@ Queste misure sono riferimenti di progetto in pixel CSS. Adattale al contenuto e
 | **Sotto il cilindro** | Tavolo in basso, con spazio sopra per alzare i cilindri e profondità per gli incroci. Stella e cuore restano ben visibili quando scoperti. | Ferma lo scambio fra i due estremi a metà percorso. Si devono distinguere tutti e tre i cilindri. |
 | **Torre di peluche** | Piedistallo stabile in basso. Riserva la parte alta alla pila e al prossimo premio. | All’ultimo lancio si vedono insieme il premio in arrivo e il punto di appoggio. |
 | **L’ultimo traghetto e Rullo di colore** | Centra la mappa o la pedana nello spazio disponibile. Usa il bordo inferiore per eventuali comandi. | Gli estremi del percorso restano visibili e selezionabili. Il cartello non copre la destinazione. |
-| **La fetta perfetta e La valigia dei premi** | Tieni l’oggetto da manipolare al centro. Lascia margine ai gesti e colloca pezzi o conferma più in basso. | Il dito può trascinare fino ai bordi senza nascondere la destinazione o attivare la conferma. |
+| **La valigia dei premi** | Tieni l’oggetto da manipolare al centro. Lascia margine ai gesti e colloca pezzi o conferma più in basso. | Il dito può trascinare fino ai bordi senza nascondere la destinazione o attivare la conferma. |
 
 ## 4. Guidare l’attenzione
 
@@ -43,6 +43,7 @@ Queste misure sono riferimenti di progetto in pixel CSS. Adattale al contenuto e
 - **Durante la risposta**, conferma subito ogni tocco con una pressione visiva o un contorno. In un gioco di memoria, il tocco conferma l’input. Mostra la correttezza solo al momento previsto dalle regole.
 - **A fine turno**, riattiva le decorazioni, mostra il risultato e dai spazio al pulsante per proseguire. Con movimento ridotto, conserva le informazioni tramite contorni, testo e cambi di stato.
 - **Stessa identità in 2D e 3D.** Mantieni Gabarito, sagome ed espressioni degli avatar, colori del gruppo e contrasto fra scena e comandi. Usa il 2D per simboli e sequenze, il 3D quando il volume aiuta a capire il gesto. Colore e suono devono avere un equivalente visivo leggibile.
+- **Leggero sul telefono.** Anima solo `transform` e `opacity`, mai larghezze o posizioni. Quello che si muove sta in uno strato suo, fuori dai disegni sfocati (vedi `NightFair.tsx`). I livelli di prova si creano uno alla volta con `onDemand`. I modelli 3D si esportano con `tools/models`, che toglie da solo i triangoli superflui.
 
 ## 5. Riusare i componenti del progetto
 

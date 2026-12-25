@@ -1,24 +1,34 @@
-import { Color, ShaderMaterial, Vector3, type ColorRepresentation } from 'three'
+import { Color, ShaderMaterial, Vector3, type ColorRepresentation, type Plane, type WebGLRenderer } from 'three'
 
 /** Da dove viene la luce. È la stessa con cui Blender cuoce le ombre nei modelli (SUN in tools/models/kit.py). */
 const SUN = new Vector3(-4, 8, 5).normalize()
 
 const vertexShader = /* glsl */ `
+  #include <clipping_planes_pars_vertex>
   attribute vec4 color;
   varying vec3 vNormal;
   varying vec3 vView;
   varying vec4 vPaint;
 
   void main() {
-    vec4 world = modelMatrix * vec4(position, 1.0);
-    vNormal = mat3(modelMatrix) * normal;
+    vec4 here = vec4(position, 1.0);
+    vec3 facing = normal;
+    #ifdef USE_INSTANCING
+      here = instanceMatrix * here;
+      facing = mat3(instanceMatrix) * facing;
+    #endif
+    vec4 world = modelMatrix * here;
+    vNormal = mat3(modelMatrix) * facing;
     vView = isOrthographic ? vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]) : cameraPosition - world.xyz;
     vPaint = color;
-    gl_Position = projectionMatrix * viewMatrix * world;
+    vec4 mvPosition = viewMatrix * world;
+    gl_Position = projectionMatrix * mvPosition;
+    #include <clipping_planes_vertex>
   }
 `
 
 const fragmentShader = /* glsl */ `
+  #include <clipping_planes_pars_fragment>
   uniform vec3 sun;
   uniform vec3 tint;
   varying vec3 vNormal;
@@ -26,6 +36,7 @@ const fragmentShader = /* glsl */ `
   varying vec4 vPaint;
 
   void main() {
+    #include <clipping_planes_fragment>
     vec3 n = normalize(vNormal);
     vec3 v = normalize(vView);
     // Dove l'alfa è zero il modello lascia scegliere la tinta all'app.
@@ -46,18 +57,31 @@ const fragmentShader = /* glsl */ `
 `
 
 /** La vernice dei modelli fatti in Blender: morbida e a due toni. Non le servono luci nella scena. */
-export const toon = (tint: ColorRepresentation = '#ffffff') =>
-  new ShaderMaterial({ vertexShader, fragmentShader, uniforms: { sun: { value: SUN }, tint: { value: new Color(tint) } } })
+export const toon = (tint: ColorRepresentation = '#ffffff', clip?: Plane[]) =>
+  new ShaderMaterial({
+    vertexShader,
+    fragmentShader,
+    uniforms: { sun: { value: SUN }, tint: { value: new Color(tint) } },
+    clipping: !!clip,
+    clippingPlanes: clip ?? null,
+  })
 
-const plain = toon()
-const tinted = new Map<string, ShaderMaterial>()
+/** Fuori dallo sviluppo non si aspetta il telefono per sapere se la vernice ha errori: la scena parte prima. */
+export const quickStart = ({ gl }: { gl: WebGLRenderer }) => {
+  gl.debug.checkShaderErrors = import.meta.env.DEV
+}
 
-/** Lo stesso colore usa sempre lo stesso materiale: con tante barche il telefono lavora meno. */
-export function toonOf(tint?: string) {
-  if (!tint) return plain
-  const known = tinted.get(tint)
+type Shelf = Map<string, ShaderMaterial>
+const whole: Shelf = new Map()
+const cut = new Map<Plane[], Shelf>()
+
+/** Lo stesso colore usa sempre lo stesso materiale: con tante barche il telefono lavora meno. Oltre i piani di `clip` non si vede. */
+export function toonOf(tint = '#ffffff', clip?: Plane[]) {
+  const shelf = clip ? (cut.get(clip) ?? new Map<string, ShaderMaterial>()) : whole
+  if (clip) cut.set(clip, shelf)
+  const known = shelf.get(tint)
   if (known) return known
-  const made = toon(tint)
-  tinted.set(tint, made)
+  const made = toon(tint, clip)
+  shelf.set(tint, made)
   return made
 }

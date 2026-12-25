@@ -29,13 +29,16 @@ export function createProfileService({ daos, games, clock }: Context) {
       wins: sum((g) => g.wins),
       perfect: sum((g) => g.perfect),
       seasonWins: podiums.filter((p) => p.position === 1).length,
-      games: records.map((g) => ({ game: games.get(g.gameId).info, plays: g.plays, bestScore: g.bestScore, bestAccuracy: g.bestAccuracy })),
+      // Dei giochi tolti dal catalogo non resta il record, ma le partite contano nelle somme e nello storico.
+      games: records
+        .filter((g) => games.find(g.gameId))
+        .map((g) => ({ game: games.infoOf(g.gameId), plays: g.plays, bestScore: g.bestScore, bestAccuracy: g.bestAccuracy })),
       podiums,
       history: profile.listRecent(userId, todays, scoped, HISTORY_SIZE).map((p) => ({
         groupId: p.groupId,
         groupName: p.groupName,
         date: p.day,
-        game: games.get(p.gameId).info,
+        game: games.infoOf(p.gameId),
         score: p.score,
         accuracy: p.accuracy,
         position: p.position,

@@ -18,7 +18,8 @@
   cursor: grabbing;
 }
 
-.play > div:first-child {
+/* Finché la scena si carica il primo pezzo è il cartello: quello non va allungato. */
+.play > div:first-child:not(.top) {
   position: absolute !important;
   inset: 0;
 }

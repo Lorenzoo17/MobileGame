@@ -5,7 +5,7 @@ import { useLocation } from 'react-router'
 import { BackBar, LoadError, Loading, Page } from '../../components/Page.tsx'
 import { formatMonth } from '../../lib/format.ts'
 import { useCurrentUser } from '../auth/currentUser.ts'
-import { scoreText } from '../play/games/registry.ts'
+import { clientGame, precisionText, scoreText } from '../play/games/registry.ts'
 import { Medals } from './Medals.tsx'
 import { backFrom } from './PlayerLink.tsx'
 import styles from './ProfilePage.module.css'
@@ -13,7 +13,9 @@ import styles from './ProfilePage.module.css'
 const MEDALS = ['🥇', '🥈', '🥉']
 const shortDay = new Intl.DateTimeFormat('it', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
-const scoreOf = (play: ProfilePlayDto) => scoreText(play.game.id, play.score, play.forfeit)
+/** Di un gioco che non c'è più resta la precisione: il suo punteggio non direbbe niente. */
+const scoreOf = ({ game, score, accuracy, forfeit }: ProfilePlayDto) =>
+  clientGame(game.id) ? scoreText(game.id, score, forfeit) : precisionText(accuracy, forfeit)
 
 function Stats({ profile }: { profile: ProfileDto }) {
   const tiles = [

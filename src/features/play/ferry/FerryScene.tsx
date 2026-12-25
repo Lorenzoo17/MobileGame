@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { OrthographicCamera, type Group } from 'three'
 import { getStop, type FerryMap, type FerryStop } from '../../../../shared/ferry.ts'
 import { Model, preload } from '../scene/models.tsx'
+import { quickStart } from '../scene/Toon.tsx'
 import { Foam } from '../scene/Water.tsx'
 import { CAMERA_POSITION, dockOf, landOf, type Point } from './layout.ts'
 
@@ -102,7 +103,7 @@ type Props = { map: FerryMap; voyages: Voyage[]; zoom: number; fromStart: boolea
 
 export default function FerryScene({ map, voyages, zoom, fromStart, shiftOf }: Props) {
   return (
-    <Canvas orthographic flat dpr={[1, 2]} camera={{ position: CAMERA_POSITION, zoom, near: 0.1, far: 80 }}>
+    <Canvas orthographic flat dpr={[1, 2]} onCreated={quickStart} camera={{ position: CAMERA_POSITION, zoom, near: 0.1, far: 80 }}>
       <CameraZoom zoom={zoom} />
       {map.stops.map((stop) => (
         <Place key={stop.id} map={map} stop={stop} />

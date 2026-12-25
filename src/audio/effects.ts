@@ -107,19 +107,6 @@ const RECIPES = {
     }
   },
 
-  // ---------------------------------------------------------------- Una fetta precisa
-  /** Il coltello che si appoggia e scorre. */
-  'slice.cut': (out, at) => {
-    breath(out, { filter: 'bandpass', freq: 2600, slide: 5200, q: 2.5, at, level: 0.24, attack: 0.02, decay: 0.16 })
-    tone(out, { freq: 2900, at: at + 0.03, level: 0.04, attack: 0.002, decay: 0.25 })
-  },
-  /** Il taglio vero: zac, sul piatto. */
-  'slice.chop': (out, at) => {
-    breath(out, { filter: 'highpass', freq: 2200, at, level: 0.3, attack: 0.001, decay: 0.08 })
-    knock(out, at + 0.05, 260, 0.45)
-    tone(out, { freq: 2300, at: at + 0.06, level: 0.06, attack: 0.001, decay: 0.4 })
-  },
-
   // ---------------------------------------------------------------- Ripeti la sequenza
   /** Ogni faccia ha la sua nota, sempre la stessa: ci si può aiutare con l'orecchio. */
   'lights.face': (out, at, n) => {

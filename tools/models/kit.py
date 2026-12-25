@@ -1,6 +1,6 @@
 """Attrezzi comuni per costruire i modelli 3D dell'app con Blender.
 
-Ogni gioco ha il suo file (ferry.py, ...), che compone le parti e chiama `export`.
+Ogni gioco ha il suo file (ferry.py, fishing.py, ...), che compone le parti e chiama `export`.
 Si lancia senza aprire la finestra di Blender:
 
     blender --background --factory-startup --python tools/models/ferry.py
@@ -10,7 +10,9 @@ Qui dentro l'alto è +z e chi guarda sta verso -y; nel file .glb l'alto diventa 
 
 import json
 import math
+import shutil
 import struct
+import subprocess
 from pathlib import Path
 
 import bmesh
@@ -98,6 +100,12 @@ class Part:
         self.bm.normal_update()
         return self
 
+    def flip(self):
+        """Rivolta le facce: per una pelle che guarda dalla parte sbagliata."""
+        bmesh.ops.reverse_faces(self.bm, faces=self.bm.faces[:])
+        self.bm.normal_update()
+        return self
+
     def copy(self):
         twin = object.__new__(Part)
         twin.bm, twin.colors, twin.smooth = self.bm.copy(), list(self.colors), self.smooth
@@ -128,8 +136,9 @@ def slab(w, d, h, color, corner=0.1, r=0.03, turns=5, segments=2):
     return Part(verts, faces, color, smooth=50).bevel(r, segments, angle=50)
 
 
-def lathe(profile, color, sides=18, wave=None, smooth=50):
-    """Fa girare un profilo [(raggio, altezza), ...] dal basso in alto. wave(angolo, i) allarga o stringe il raggio."""
+def lathe(profile, color, sides=18, wave=None, smooth=50, caps=True):
+    """Fa girare un profilo [(raggio, altezza), ...] dal basso in alto. wave(angolo, i) allarga o stringe il raggio.
+    Senza caps le due estremità restano aperte, come in un anello."""
     verts, faces, rings = [], [], []
     for i, (radius, height) in enumerate(profile):
         if radius < 1e-6:
@@ -146,9 +155,9 @@ def lathe(profile, color, sides=18, wave=None, smooth=50):
             n = (s + 1) % sides
             face = [low[s], low[n], high[n], high[s]]
             faces.append(tuple(dict.fromkeys(face)))
-    if profile[0][0] > 1e-6:
+    if caps and profile[0][0] > 1e-6:
         faces.append(tuple(reversed(rings[0])))
-    if profile[-1][0] > 1e-6:
+    if caps and profile[-1][0] > 1e-6:
         faces.append(tuple(rings[-1]))
     return Part(verts, faces, color, smooth)
 
@@ -202,6 +211,119 @@ def grid(rows, color, closed=False, smooth=60):
     return Part(verts, faces, color, smooth)
 
 
+def flow(sections, steps=3):
+    """Aggiunge sezioni in mezzo, lungo una curva morbida: per i corpi tondi degli animali."""
+    out = []
+    padded = [sections[0], *sections, sections[-1]]
+    for a, b, c, d in zip(padded, padded[1:], padded[2:], padded[3:]):
+        for i in range(steps):
+            t = i / steps
+            mix = [0.5 * (2 * q + (r - p) * t + (2 * p - 5 * q + 4 * r - s) * t * t + (3 * q - p - 3 * r + s) * t**3) for p, q, r, s in zip(a, b, c, d)]
+            out.append((mix[0], max(mix[1], 0.004 if i else b[1]), mix[2], mix[3]))
+    return [*out, sections[-1]]
+
+
+def loft(sections, color, sides=18, power=1.0, smooth=70):
+    """Una forma allungata lungo x: ogni sezione è (x, metà larghezza, sotto, sopra); a larghezza zero si chiude a punta.
+    Con power sotto 1 le sezioni diventano più squadrate."""
+    rows = []
+    for x, half, low, high in sections:
+        ring = []
+        for s in range(sides):
+            c, n = math.cos(2 * math.pi * s / sides), math.sin(2 * math.pi * s / sides)
+            y, z = (math.copysign(abs(v) ** power, v) for v in (c, n))
+            ring.append((x, half * y, (low + high) / 2 + (high - low) / 2 * z))
+        rows.append(ring)
+    part = grid(rows, color, closed=True, smooth=smooth)
+    part.bm.verts.ensure_lookup_table()
+    for ring in (part.bm.verts[:sides], part.bm.verts[-sides:]):
+        if (ring[0].co - ring[sides // 2].co).length > 1e-5:
+            part.bm.faces.new(ring)
+    bmesh.ops.remove_doubles(part.bm, verts=part.bm.verts[:], dist=1e-5)
+    bmesh.ops.recalc_face_normals(part.bm, faces=part.bm.faces[:])
+    part.bm.normal_update()
+    return part
+
+
+def plate(outline, h, color, r=0.02, segments=2, smooth=50):
+    """Una lastra con un contorno qualunque [(x, y), ...] appoggiata su z = 0."""
+    if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(outline, [*outline[1:], outline[0]])) < 0:
+        outline = outline[::-1]
+    n = len(outline)
+    verts = [(x, y, 0) for x, y in outline] + [(x, y, h) for x, y in outline]
+    faces = [tuple(reversed(range(n))), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+    part = Part(verts, faces, color, smooth)
+    if not r:
+        return part
+    # Si smussano solo i bordi di sopra e di sotto: il contorno è già tondo dove serve.
+    rims = [e for e in part.bm.edges if any(len(f.verts) == n for f in e.link_faces)]
+    bmesh.ops.bevel(part.bm, geom=rims, offset=r, segments=segments, profile=0.5, affect="EDGES", clamp_overlap=True)
+    part.bm.normal_update()
+    return part
+
+
+def star_outline(points, outer, inner, soft=0.0, turn=90):
+    """Il contorno di una stella; con soft le punte sono tonde."""
+    out = []
+    for i in range(points * 2):
+        a = math.radians(turn) + math.pi * i / points
+        radius = inner if i % 2 else outer
+        if soft and not i % 2:
+            for k in (-1, -0.35, 0.35, 1):
+                b = a + k * soft
+                q = radius * (1 - 0.32 * soft * abs(k) * points / 2)
+                out.append((math.cos(b) * q, math.sin(b) * q))
+        else:
+            out.append((math.cos(a) * radius, math.sin(a) * radius))
+    return out
+
+
+def drape(part, onto, along=(0, 1, 0)):
+    """Adagia un pezzo fatto in piano sulla superficie di altri: occhi, bocche, mascherine, bolli.
+    `along` è la direzione in cui cade; quello che sporge dal piano sporge anche dalla superficie."""
+    along = Vector(along).normalized()
+    points, tris = [], []
+    for other in onto if isinstance(onto, list) else [onto]:
+        twin = other.copy()
+        bmesh.ops.triangulate(twin.bm, faces=twin.bm.faces[:])
+        for face in twin.bm.faces:
+            tris.append(tuple(range(len(points), len(points) + 3)))
+            points += [v.co.copy() for v in face.verts]
+    tree = BVHTree.FromPolygons(points, tris)
+    for v in part.bm.verts:
+        out = v.co.dot(along)
+        flat = v.co - along * out
+        hit = tree.ray_cast(flat - along * 9, along)[0] or tree.find_nearest(flat)[0]
+        v.co = hit + along * out
+    part.bm.normal_update()
+    return part
+
+
+def disc(rx, rz, color, dome=0.02, sides=16):
+    """Un bollo appena bombato, in piedi, che guarda verso -y: da adagiare con drape."""
+    rim = lathe([(1, -0.6), (1, 0), (0.82, 0.62), (0.45, 0.93), (0, 1)], color, sides, smooth=80)
+    return rim.at(size=(rx, rz, dome)).at(tilt=90)
+
+
+def sticker(w, h, color, depth=0.012, round_=0.5, steps=8):
+    """Un'etichetta ad angoli tondi in piedi, verso -y, con abbastanza vertici da seguire una superficie curva."""
+    marks = [2 * i / steps - 1 for i in range(steps + 1)]
+    rows = [[(u * math.sqrt(1 - round_ * v * v / 2) * w / 2, 0, v * math.sqrt(1 - round_ * u * u / 2) * h / 2) for u in marks] for v in marks]
+    return thick(grid(rows, color), depth).warp(lambda p: (p.x, p.y - depth * 0.5, p.z))
+
+
+def bezier(points, steps=10):
+    """Una curva morbida che passa per i punti."""
+    knots = [Vector(p) for p in points]
+    ends = [knots[0] * 2 - knots[1], *knots, knots[-1] * 2 - knots[-2]]
+    out = []
+    for a, b, c, d in zip(ends, ends[1:], ends[2:], ends[3:]):
+        for i in range(steps):
+            t = i / steps
+            out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t**3))
+    return [*out, knots[-1]]
+
+
 def thick(part, depth):
     """Dà spessore a una pelle: la seconda faccia sta `depth` più in basso, lungo la normale."""
     bmesh.ops.solidify(part.bm, geom=part.bm.faces[:], thickness=depth)
@@ -238,7 +360,7 @@ def _corners(part):
         for loop, poly in loops:
             total += mesh.polygons[poly].normal * mesh.polygons[poly].area
         for loop, _ in loops:
-            sums[loop] = total.normalized() if total.length > 1e-12 else mesh.polygons[0].normal
+            sums[loop] = total.normalized() if total.length > 1e-12 else Vector((0, 0, 1))
     corners = []
     for poly in mesh.polygons:
         for loop in poly.loop_indices:
@@ -329,7 +451,12 @@ def finish(parts, reach=0.5, sun=0.0, floor=None):
     return kept
 
 
-SCALE = 1 / 8192  # posizioni intere a 16 bit: da -4 a +4, passo di un decimillesimo
+def _step(corners):
+    """Le posizioni sono interi a 16 bit: fino a 4 di distanza il passo è un decimillesimo, per i modelli più grandi raddoppia."""
+    far, step = max(abs(v) for position, *_ in corners for v in position), 1 / 8192
+    while far / step > 32700:
+        step *= 2
+    return step
 
 
 def export(name, models):
@@ -348,6 +475,7 @@ def export(name, models):
 
     for label, corners in models.items():
         index, order, faces = {}, [], []
+        step = _step(corners)
         for position, normal, paint, light in corners:
             k = max(0.0, min(1.0, light))
             base = linear(paint)
@@ -355,7 +483,7 @@ def export(name, models):
             x, y, z = position
             nx, ny, nz = normal
             item = (
-                (round(x / SCALE), round(z / SCALE), round(-y / SCALE)),
+                (round(x / step), round(z / step), round(-y / step)),
                 (round(nx * 127), round(nz * 127), round(-ny * 127)),
                 (*rgb, 0 if paint == TINT else 255),
             )
@@ -372,7 +500,7 @@ def export(name, models):
         color = add(b"".join(struct.pack("<BBBB", *i[2]) for i in order), 34962, stride=4, componentType=5121, normalized=True, count=len(order), type="VEC4")
         faces_ = add(struct.pack(f"<{len(slim)}H", *slim), 34963, componentType=5123, count=len(slim), type="SCALAR")
         meshes.append({"name": label, "primitives": [{"attributes": {"POSITION": position, "NORMAL": normal, "COLOR_0": color}, "indices": faces_}]})
-        nodes.append({"name": label, "mesh": len(meshes) - 1, "scale": [SCALE] * 3})
+        nodes.append({"name": label, "mesh": len(meshes) - 1, "scale": [step] * 3})
         print(f"  {label}: {len(order)} vertici, {len(slim) // 3} triangoli")
 
     while len(blob) % 4:
@@ -398,4 +526,6 @@ def export(name, models):
         + struct.pack("<I4s", len(text), b"JSON") + text
         + struct.pack("<I4s", len(blob), b"BIN\0") + bytes(blob)
     )
+    # Via i triangoli che sul telefono non si vedono.
+    subprocess.run([shutil.which("node") or "node", str(Path(__file__).with_name("slim.ts")), name], check=True)
     print(f"{path.name}: {path.stat().st_size / 1024:.0f} KB")

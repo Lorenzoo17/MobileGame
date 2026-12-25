@@ -1,7 +1,6 @@
 import type { Prize } from '../../../../shared/fishing.ts'
 
 export const WATER = '#38b6f0'
-export const FLOOR = '#f3dfb8'
 export const INK = '#1d1445'
 
 export const PRIZE_NAMES: Record<Prize, { one: string; many: string }> = {

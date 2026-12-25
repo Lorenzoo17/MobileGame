@@ -68,7 +68,7 @@ export function createPlayService(ctx: Context) {
       return {
         date,
         challengeId: challenge.id,
-        game: games.get(challenge.gameId).info,
+        game: games.infoOf(challenge.gameId),
         memberIds: groups.listMembers(groupId).map((m) => m.id),
         playedIds: ranked.map((r) => r.result.userId),
         closed: isClosed(challenge, date),
@@ -84,8 +84,8 @@ export function createPlayService(ctx: Context) {
     challenge(groupId: string, userId: string, day: string): ChallengeDto {
       const group = requireMember(groupId, userId)
       const { id, gameId, rulesVersion, data, closedAt } = challengeOn(group, day)
-      const hidden = !!games.get(gameId).rounds && !isClosed({ day, closedAt }, todayOf(group)) && !playedBy(groupId, userId, day)
-      return { id, date: day, game: games.get(gameId).info, rulesVersion, data: hidden ? null : data }
+      const hidden = !!games.find(gameId)?.rounds && !isClosed({ day, closedAt }, todayOf(group)) && !playedBy(groupId, userId, day)
+      return { id, date: day, game: games.infoOf(gameId), rulesVersion, data: hidden ? null : data }
     },
 
     rounds,
@@ -134,10 +134,10 @@ export function createPlayService(ctx: Context) {
       return {
         id: challenge.id,
         date: day,
-        game: games.get(challenge.gameId).info,
+        game: games.infoOf(challenge.gameId),
         rulesVersion: challenge.rulesVersion,
         // Nei giochi a tempo anche i dati restano nascosti: si scoprono un turno alla volta.
-        data: hideMoves && games.get(challenge.gameId).rounds ? null : challenge.data,
+        data: hideMoves && games.find(challenge.gameId)?.rounds ? null : challenge.data,
         closed,
         season: seasonWith(day, today),
         multiplier: multiplierOf(day),

@@ -9,6 +9,7 @@ import css from './TrainBoard.module.css'
  * Prima si disegna il pavimento, poi gli oggetti e i vagoni, da quelli lontani a quelli vicini.
  */
 
+const f2 = (n: number) => n.toFixed(2)
 const SLAB = 0.42
 const GAP = 0.05
 const WAGONS = ['#ff8270', '#74ccff', '#ffd43b', '#c6ee52', '#ffa6d5', '#4be0b0']
@@ -57,7 +58,13 @@ function Wheels({ car }: { car: Car }) {
     <>
       {[-0.22, 0.22].map((along) => {
         const [cx, cy] = project([car.x + along * cos - side * 0.31 * sin, car.y + along * sin + side * 0.31 * cos, 0.13])
-        return <circle key={along} cx={cx} cy={cy} r={1.35 * (car.scale ?? 1)} className={css.wheel} />
+        const k = car.scale ?? 1
+        return (
+          <g key={along}>
+            <circle cx={cx} cy={cy} r={1.75 * k} className={css.wheel} />
+            <circle cx={cx} cy={cy} r={0.65 * k} className={css.hub} />
+          </g>
+        )
       })}
     </>
   )
@@ -80,28 +87,48 @@ function Coin({ x, y, z, r, text }: { x: number; y: number; z: number; r: number
   )
 }
 
-/** La locomotiva ha il colore e la faccia dell'avatar; il fumaiolo sta davanti. */
+/** La locomotiva ha il colore e la faccia dell'avatar: davanti la caldaia con il fumaiolo, dietro la cabina con il tetto. */
 function Loco({ car, color, shape }: { car: Car; color: string; shape?: AvatarShape }) {
   const [cos, sin] = [Math.cos(car.angle), Math.sin(car.angle)]
-  // La faccia sta davanti; quando il trenino se ne va di spalle, sul fianco che si vede.
-  const side = cos - sin >= 0 ? 5 : 4
+  const coming = cos + sin > 0
+  const at = (along: number): Car => ({ ...car, x: car.x + along * cos, y: car.y + along * sin })
+  const front = (
+    <g key="caldaia">
+      {/* La faccia sta solo davanti: quando il trenino se ne va di spalle non si vede. */}
+      <Solid verts={turned(car, [-0.08, 0.38], 0.29, [0.2, 0.76])} color={color} shape={shape} faces={[3]} />
+      <Solid verts={turned(at(0.17), [-0.07, 0.07], 0.07, [0.76, 0.94])} color="#4a3d8f" />
+      <Solid verts={turned(at(0.17), [-0.11, 0.11], 0.11, [0.94, 1.06])} color="#ffd43b" />
+    </g>
+  )
+  const cab = (
+    <g key="cabina">
+      <Solid verts={turned(car, [-0.4, -0.08], 0.31, [0.2, 0.94])} color={color} />
+      <Solid verts={turned(car, [-0.46, -0.02], 0.36, [0.94, 1.05])} color="#fff4e0" />
+    </g>
+  )
+  const bumper = <Solid key="paraurti" verts={turned(car, [0.38, 0.47], 0.3, [0.06, 0.24])} color="#ffd43b" />
   return (
     <>
-      <Solid verts={turned(car, [-0.4, 0.42], 0.31, [0.06, 0.22])} color="#4a3d8f" />
-      <Solid verts={turned(car, [-0.36, 0.36], 0.31, [0.2, 0.84])} color={color} shape={shape} faces={[3, side]} />
-      <Solid verts={turned({ ...car, x: car.x + 0.16 * cos, y: car.y + 0.16 * sin }, [-0.09, 0.09], 0.09, [0.84, 1.08])} color="#4a3d8f" />
+      <Solid verts={turned(car, [-0.42, 0.42], 0.31, [0.06, 0.22])} color="#4a3d8f" />
+      {coming ? [cab, front, bumper] : [bumper, front, cab]}
       <Wheels car={car} />
     </>
   )
 }
 
-/** Un vagone scoperto: quelli agganciati con un gettone se lo portano dietro. */
+/** Un vagone scoperto, con l'orlo chiaro: quelli agganciati con un gettone se lo portano dietro. */
 function Wagon({ car, color, coin }: { car: Car; color: string; coin: boolean }) {
+  const lid = (along: number, half: number) => {
+    const v = turned(car, [-along, along], half, [0, 0.54])
+    return pts([v[4]!, v[5]!, v[7]!, v[6]!])
+  }
   return (
     <>
-      <Solid verts={turned(car, [-0.46, 0.46], 0.07, [0.1, 0.18])} color="#4a3d8f" strokeWidth={0.5} />
-      <Solid verts={turned(car, [-0.36, 0.36], 0.28, [0.14, 0.5])} color={color} />
-      {coin && <Coin x={car.x} y={car.y} z={0.68} r={2.5 * (car.scale ?? 1)} />}
+      <Solid verts={turned(car, [-0.47, 0.47], 0.07, [0.1, 0.18])} color="#4a3d8f" strokeWidth={0.5} />
+      <Solid verts={turned(car, [-0.36, 0.36], 0.29, [0.14, 0.54])} color={color} />
+      <polygon points={lid(0.36, 0.29)} className={css.lip} />
+      <polygon points={lid(0.28, 0.21)} className={css.hold} />
+      {coin && <Coin x={car.x} y={car.y} z={0.7} r={2.9 * (car.scale ?? 1)} />}
       <Wheels car={car} />
     </>
   )
@@ -157,12 +184,30 @@ const Floor = memo(function Floor({ map, fallen }: { map: TrainMap; fallen: Read
               fill={top}
               className={css.edge}
             />
+            {!wood && (
+              <polygon
+                points={pts([
+                  [a + 0.09, c + 0.09, 0],
+                  [b - 0.09, c + 0.09, 0],
+                  [b - 0.09, d - 0.09, 0],
+                  [a + 0.09, d - 0.09, 0],
+                ])}
+                className={css.bevel}
+              />
+            )}
             {wood &&
               [0.35, 0.65].map((f) => {
                 const [x1, y1] = project([a, y + f, 0])
                 const [x2, y2] = project([b, y + f, 0])
                 return <line key={f} x1={x1} y1={y1} x2={x2} y2={y2} className={css.seam} />
               })}
+            {wood &&
+              [a + 0.1, b - 0.1].flatMap((nx) =>
+                [0.2, 0.5, 0.8].map((f) => {
+                  const [cx, cy] = project([nx, y + f, 0])
+                  return <circle key={`${nx}${f}`} cx={cx} cy={cy} r={0.4} className={css.nail} />
+                }),
+              )}
           </g>
         )
       })}
@@ -170,36 +215,47 @@ const Floor = memo(function Floor({ map, fallen }: { map: TrainMap; fallen: Read
   )
 })
 
-/** Una cassa di legno con le sue assi. */
-function Crate({ x, y }: { x: number; y: number }) {
-  const line = (p: Vec3, q: Vec3) => {
-    const [[x1, y1], [x2, y2]] = [project(p), project(q)]
-    return <line x1={x1} y1={y1} x2={x2} y2={y2} className={css.seam} />
+/** Una cassa di legno: su ogni fianco una cornice, e un'asse di traverso. */
+const Crate = memo(function Crate({ x, y }: { x: number; y: number }) {
+  const [a, b, c, d, h] = [x + 0.1, x + 0.9, y + 0.1, y + 0.9, 0.7]
+  const t = 0.12
+  /** Un fianco visibile: quello verso destra ha x fissa, quello verso sinistra y fissa. */
+  const face = (at: (along: number, z: number) => Vec3, key: string) => {
+    const [p, q, low, high] = [t, 0.8 - t, t, h - t]
+    return (
+      <g key={key}>
+        <polygon points={pts([at(p, low), at(q, low), at(q, high), at(p, high)])} className={css.panel} />
+        <polygon points={pts([at(p, low), at(p + 0.13, low), at(q, high), at(q - 0.13, high)])} className={css.plank} />
+      </g>
+    )
   }
-  const [a, b, c, d, h] = [x + 0.12, x + 0.88, y + 0.12, y + 0.88, 0.62]
   return (
     <>
-      <Solid verts={box(a, c, 0, b, d, h)} color="#c98a4b" />
-      {line([b, c, h], [b, d, 0])}
-      {line([b, c, 0], [b, d, h])}
-      {line([a, d, h], [b, d, 0])}
-      {line([a, d, 0], [b, d, h])}
+      <Solid verts={box(a, c, 0, b, d, h)} color="#d79a5b" />
+      {face((along, z) => [b, d - along, z], 'destra')}
+      {face((along, z) => [a + along, d, z], 'sinistra')}
+      {[0.27, 0.53].map((f) => {
+        const [[x1, y1], [x2, y2]] = [project([a, c + f, h]), project([b, c + f, h])]
+        return <line key={f} x1={x1} y1={y1} x2={x2} y2={y2} className={css.seam} />
+      })}
     </>
   )
-}
+})
 
-/** Il pulsante rosso; premuto si abbassa. */
-function PushButton({ x, y, down }: { x: number; y: number; down: boolean }) {
+/** Il pulsante rosso, con il suo anello giallo; premuto si abbassa. */
+const PushButton = memo(function PushButton({ x, y, down }: { x: number; y: number; down: boolean }) {
   const [cx, cy] = project([x + 0.5, y + 0.5, 0])
-  const h = down ? 0.4 : 1.8
+  const h = down ? 0.5 : 2.4
   return (
     <>
-      <ellipse cx={cx} cy={cy} rx={5} ry={2.5} className={css.buttonBase} />
-      <path d={`M ${cx - 3.6} ${cy - h} v ${h} a 3.6 1.8 0 0 0 7.2 0 v ${-h} Z`} className={css.buttonSide} />
-      <ellipse cx={cx} cy={cy - h} rx={3.6} ry={1.8} className={css.buttonTop} />
+      <ellipse cx={cx} cy={cy + 0.5} rx={6.2} ry={3.1} className={css.buttonBase} />
+      <ellipse cx={cx} cy={cy - 0.2} rx={6.2} ry={3.1} className={css.buttonRing} />
+      <path d={`M ${cx - 4.4} ${cy - h} v ${h} a 4.4 2.2 0 0 0 8.8 0 v ${-h} Z`} className={css.buttonSide} />
+      <ellipse cx={cx} cy={cy - h} rx={4.4} ry={2.2} className={css.buttonTop} />
+      <path d={`M ${cx - 2.6} ${cy - h - 0.5} q 1.4 -1 3.2 -0.9`} className={css.buttonShine} />
     </>
   )
-}
+})
 
 /** La sbarra a strisce di traverso al passaggio; aperta, restano i due paletti con la luce verde. */
 function gateParts(map: TrainMap, x: number, y: number, open: boolean): { at: number; node: ReactNode }[] {
@@ -229,17 +285,35 @@ function gateParts(map: TrainMap, x: number, y: number, open: boolean): { at: nu
   return [post(0.07), ...(open ? [] : [{ at: x + y + 1, node: <g key="bar">{bars}</g> }]), post(0.93)]
 }
 
-/** La bandiera dell'arrivo, piantata nell'angolo in fondo della sua casella. */
-function Flag({ x, y }: { x: number; y: number }) {
+/** La bandiera a scacchi dell'arrivo, piantata nell'angolo in fondo della sua casella. */
+const Flag = memo(function Flag({ x, y }: { x: number; y: number }) {
   const [px, py] = project([x + 0.14, y + 0.14, 0])
+  // Il bordo di sopra ondeggia: quello di sotto fa la stessa onda.
+  const wave = [0, 1, 0.6, -0.4, 0.4]
+  const top = (i: number, row: number) => `${f2(px + i * 3.1)} ${f2(py - 19 + wave[i]! + row * 3.1)}`
   return (
     <>
-      <line x1={px} y1={py} x2={px} y2={py - 19} className={css.pole} />
-      <path d={`M ${px} ${py - 19} l 10 2.8 l -10 3.6 Z`} className={css.pennant} />
-      <circle cx={px} cy={py - 19.4} r={1.1} className={css.knob} />
+      <path
+        d={`M ${top(0, 0)} ${[1, 2, 3, 4].map((i) => `L ${top(i, 0)}`).join(' ')} ${[4, 3, 2, 1, 0].map((i) => `L ${top(i, 3)}`).join(' ')} Z`}
+        className={css.cloth}
+      />
+      {[0, 1, 2].flatMap((row) =>
+        [0, 1, 2, 3].map(
+          (i) =>
+            (row + i) % 2 === 0 && (
+              <path
+                key={`${row}${i}`}
+                d={`M ${top(i, row)} L ${top(i + 1, row)} L ${top(i + 1, row + 1)} L ${top(i, row + 1)} Z`}
+                className={css.check}
+              />
+            ),
+        ),
+      )}
+      <line x1={px} y1={py} x2={px} y2={py - 20} className={css.pole} />
+      <circle cx={px} cy={py - 20.6} r={1.3} className={css.knob} />
     </>
   )
-}
+})
 
 /** Il riquadro della mappa, con il posto per la bandiera. Le mappe piccole non si ingrandiscono oltre least. */
 export function mapBox(map: TrainMap, least = 96) {

@@ -9,6 +9,8 @@ import { fillMissing } from '../server/services/backfill.ts'
 import { rankDay } from '../server/services/leaderboard.ts'
 import { createProfileService } from '../server/services/profileService.ts'
 import { dayPoints } from '../shared/season.ts'
+import type { ProfileDto } from '../shared/api.ts'
+import { setup } from './setup.ts'
 import { TEST_MAX, testGame } from './testGame.ts'
 
 /**
@@ -87,4 +89,21 @@ test('profilo: dieci anni di partite si aprono in fretta', () => {
   assert.equal(profile.played, 3650)
   assert.ok(elapsed < 500, `${Math.round(elapsed)} ms`)
   console.log(`profilo con 3650 partite: ${Math.round(elapsed)} ms`)
+})
+
+test('un gioco tolto dal catalogo: le partite restano nello storico e nei punti, il record no', async () => {
+  const s = await setup()
+  const { people, group, base, today } = await s.groupOf('vale', 'luca')
+  const vale = people[0]!
+  const { date } = await today()
+  await s.submit(vale, group.id, { value: 7 })
+  s.clock.addDays(1)
+  for (const table of ['challenges', 'results']) s.ctx.db.prepare(`UPDATE ${table} SET game_id = 'fetta'`).run()
+
+  const results = await vale.call('GET', `${base}/challenges/${date}/results`)
+  assert.deepEqual([results.status, results.body.game.name, results.body.entries[0].accuracy], [200, 'La fetta perfetta', 70])
+  assert.equal((await vale.call('GET', `${base}/challenges/${date}`)).body.game.id, 'fetta')
+  assert.equal((await vale.call('GET', `${base}/today`)).status, 200)
+  const profile = (await vale.call('GET', '/me/profile')).body as ProfileDto
+  assert.deepEqual([profile.played, profile.games, profile.history[0]!.game.name], [1, [], 'La fetta perfetta'])
 })

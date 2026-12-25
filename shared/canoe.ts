@@ -136,18 +136,21 @@ export function advance(data: Pick<CanoeData, 'flow'>, canoe: Canoe, side: Side 
 
 /** Contro cosa sta sbattendo la canoa, se sta sbattendo. */
 export function hitOf(data: CanoeData, { x, y, angle, tick }: Canoe): Hit | null {
-  const hull = HULL.map((d) => [x + Math.sin(angle) * d, y + Math.cos(angle) * d] as const)
+  const sin = Math.sin(angle)
+  const cos = Math.cos(angle)
   for (const obstacle of data.obstacles) {
     if (Math.abs(obstacle.y - y) > 2.6) continue
     const ox = obstacleX(obstacle, tick)
-    for (const [hx, hy] of hull) {
+    for (const d of HULL) {
+      const [hx, hy] = [x + sin * d, y + cos * d]
       const log = obstacle.kind === 'tronco'
       // Un tronco è un bastone: conta la distanza dal suo punto più vicino.
       const dx = log ? Math.max(0, Math.abs(hx - ox) - (obstacle.half - LOG_RADIUS)) : hx - ox
       if (Math.hypot(dx, hy - obstacle.y) < HULL_RADIUS + (log ? LOG_RADIUS : obstacle.half)) return obstacle.kind
     }
   }
-  for (const [hx, hy] of hull) {
+  for (const d of HULL) {
+    const [hx, hy] = [x + sin * d, y + cos * d]
     const { center, half, slope } = bedAt(data, hy)
     if ((half - Math.abs(hx - center)) / Math.hypot(1, slope) < HULL_RADIUS) return 'sponda'
   }
@@ -299,16 +302,29 @@ function passages(data: CanoeData): { y: number; offset: number }[] {
  * Serve a controllare che il fiume si possa scendere, e per le partite di esempio.
  */
 export function paddle(data: CanoeData, until = LENGTH): CanoeMove {
+  return { strokes: pilot(data, until).strokes }
+}
+
+/** Il canoista a un certo punto della discesa: da qui può ripartire. */
+type Pilot = { canoe: Canoe; last: number; strokes: number[] }
+const READY: Pilot = { canoe: START, last: 0, strokes: [] }
+
+/** La discesa del canoista, da dove gli si dice; `stops` sono i punti da cui può ripartire, uno ogni tanto. */
+function pilot(data: CanoeData, until: number, from = READY) {
   const ways = [{ y: 8, offset: 0 }, ...passages(data)]
-  const strokes: number[] = []
-  let [canoe, last, way] = [START, 0, 0]
+  const strokes = [...from.strokes]
+  const stops: Pilot[] = []
+  let { canoe, last } = from
+  let way = 0
   const goalAt = (y: number) => {
     while (way + 1 < ways.length && ways[way + 1]!.y + 0.9 < y) way++
     const [a, b] = [ways[way]!, ways[way + 1]]
     const t = b ? Math.max(0, Math.min(1, (y - a.y - 0.9) / Math.max(0.5, b.y - a.y - 1.8))) : 0
     return bedAt(data, y).center + a.offset + ((b?.offset ?? 0) - a.offset) * t
   }
-  while (canoe.y < until && !(canoe.tick > 0 && hitOf(data, canoe))) {
+  let hit: Hit | null = null
+  while (canoe.y < until && !(hit = canoe.tick > 0 ? hitOf(data, canoe) : null)) {
+    if (canoe.tick % STOP_EVERY === 0) stops.push({ canoe, last, strokes: [...strokes] })
     const ahead = 0.9 + currentAt(data, canoe.y) * 0.22
     const goal = Math.atan2(goalAt(canoe.y + ahead) - canoe.x, ahead)
     const off = goal - canoe.angle - canoe.spin * TURN_FADE
@@ -320,8 +336,9 @@ export function paddle(data: CanoeData, until = LENGTH): CanoeMove {
     }
     canoe = advance(data, canoe, side)
   }
-  return { strokes }
+  return { strokes, stops, y: canoe.y, hit }
 }
+const STOP_EVERY = 60
 
 /**
  * Il fiume del giorno. Ogni fiume si prova con il canoista: dove sbatte si toglie un ostacolo (o si allarga il letto)
@@ -330,10 +347,15 @@ export function paddle(data: CanoeData, until = LENGTH): CanoeMove {
 export function generateCanoeData(random: Random = Math.random): CanoeData {
   const river = makeRiver(random)
   const data: CanoeData = { river, obstacles: makeObstacles(river, random), flow: FLOW }
+  let stops = [READY]
   for (let tries = 0; tries < 300; tries++) {
-    const { trace, hit } = descend(data, paddle(data))
+    // Più indietro di così il ritocco non cambia niente: si riparte da lì, non dalla sorgente.
+    const run = pilot(data, LENGTH, stops.at(-1))
+    const { y, hit } = run
     if (!hit) break
-    const { y } = trace.at(-1)!
+    const before = data.obstacles.findLast((o) => o.y < y - 24)?.y ?? 0
+    stops = [...stops.slice(0, -1), ...run.stops].filter((stop) => stop.canoe.y < before - 4)
+    if (!stops.length) stops = [READY]
     if (hit === 'sponda') {
       const at = Math.round((y - SOURCE) / NODE)
       for (const node of data.river.slice(at - 2, at + 3)) node[1] = round2(node[1] + 0.35)

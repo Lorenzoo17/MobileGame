@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { memo, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import styles from './NightFair.module.css'
 
 /*
@@ -8,6 +8,9 @@ import styles from './NightFair.module.css'
  *
  * Il disegno di sfondo è largo 100 unità e alto quanto serve a riempire lo spazio: lo zero è il fondo dello
  * schermo e si sale con le y negative. Il cielo si dispone fra il tendone e il gioco, qualunque sia lo schermo.
+ *
+ * Quello che si muove (la ruota, le lucine, i palloncini) sta in un disegno suo, sopra allo sfondo: così lo sposta la
+ * scheda grafica. Se fosse dentro lo sfondo, il telefono dovrebbe ridisegnarlo e sfocarlo tutto a ogni fotogramma.
  */
 
 type Props = {
@@ -76,12 +79,30 @@ const SPARKS = [
 const GONDOLAS = ['#ff8270', '#ffd43b', '#74ccff', '#c6ee52', '#ffa6d5', '#ffa63d', '#b9a5ff', '#7fe0c2']
 const BUNTING = ['#ffd43b', '#ff8270', '#74ccff', '#c6ee52', '#ffa6d5', '#b9a5ff', '#ffa63d']
 
-/** La ruota panoramica: gira piano, con le cabine colorate che restano dritte. */
-function Wheel({ x, y, r, ground }: { x: number; y: number; r: number; ground: number }) {
+type LayerProps = { x: number; y: number; w: number; h: number; className?: string; delay?: number; children: ReactNode }
+/** Un pezzo di scena per conto suo, nelle stesse unità dello sfondo: qui si può muovere senza ridisegnare il resto. */
+const Layer = ({ x, y, w, h, className = '', delay, children }: LayerProps) => (
+  <svg
+    viewBox={`${x} ${y} ${w} ${h}`}
+    className={`${styles.layer} ${className}`}
+    style={{
+      left: `calc(var(--u) * ${x})`,
+      bottom: `calc(var(--u) * ${-y - h})`,
+      width: `calc(var(--u) * ${w})`,
+      height: `calc(var(--u) * ${h})`,
+      animationDelay: delay === undefined ? undefined : `${delay}s`,
+    }}
+  >
+    {children}
+  </svg>
+)
+
+/** La ruota panoramica: gira piano, con le sue cabine colorate. Le gambe stanno nello sfondo. */
+function Wheel({ x, y, r, soft }: { x: number; y: number; r: number; soft: string }) {
+  const half = r * 1.16 + 1
   return (
-    <>
-      <path d={`M ${x - r * 0.55} ${ground} L ${x} ${y} L ${x + r * 0.55} ${ground}`} className={styles.wheelLeg} />
-      <g className={styles.wheel}>
+    <Layer x={x - half} y={y - half} w={half * 2} h={half * 2} className={styles.wheel}>
+      <g filter={soft} className={styles.far}>
         <circle cx={x} cy={y} r={r} className={styles.wheelRim} />
         <circle cx={x} cy={y} r={r * 0.62} className={styles.wheelRim} />
         {GONDOLAS.map((color, i) => {
@@ -96,17 +117,17 @@ function Wheel({ x, y, r, ground }: { x: number; y: number; r: number; ground: n
             </g>
           )
         })}
+        <circle cx={x} cy={y} r={Math.max(1.2, r * 0.08)} className={styles.wheelHub} />
       </g>
-      <circle cx={x} cy={y} r={Math.max(1.2, r * 0.08)} className={styles.wheelHub} />
-    </>
+    </Layer>
   )
 }
 
-/** La giostra dei cavalli, lontana: il tetto a strisce, i pali e le lucine che si accendono a turno. */
-function Carousel({ x, base, w, glow }: { x: number; base: number; w: number; glow: string }) {
+/** La giostra dei cavalli, lontana: il tetto a strisce, i pali e le lucine. */
+function Carousel({ x, base, w }: { x: number; base: number; w: number }) {
   const h = w * 0.75
   const roof = base - h
-  const stripes = 6
+  const stripes = STRIPES
   return (
     <>
       <path
@@ -135,43 +156,45 @@ function Carousel({ x, base, w, glow }: { x: number; base: number; w: number; gl
       })}
       <path d={`M ${x - w / 2 - 0.6} ${roof + w * 0.2} L ${x + w / 2 + 0.6} ${roof + w * 0.2}`} className={styles.roofEdge} />
       {Array.from({ length: stripes + 1 }, (_, i) => (
-        <g key={i}>
-          <circle
-            cx={x - w / 2 + (i * w) / stripes}
-            cy={roof + w * 0.2 + 1}
-            r={1.6}
-            fill={`url(#${glow})`}
-            className={i % 2 ? styles.blink : styles.blinkLate}
-          />
-          <circle cx={x - w / 2 + (i * w) / stripes} cy={roof + w * 0.2 + 1} r={0.55} className={styles.bulb} />
-        </g>
+        <circle key={i} cx={x - w / 2 + (i * w) / stripes} cy={roof + w * 0.2 + 1} r={0.55} className={styles.bulb} />
       ))}
       <path d={`M ${x} ${roof} L ${x} ${roof - 3}`} className={styles.flagPole} />
-      <path
-        d={`M ${x} ${roof - 3} L ${x + 2.6} ${roof - 2.2} L ${x} ${roof - 1.4} Z`}
-        fill="#ffd43b"
-        className={`${styles.flag} ${styles.wave}`}
-      />
+      <path d={`M ${x} ${roof - 3} L ${x + 2.6} ${roof - 2.2} L ${x} ${roof - 1.4} Z`} fill="#ffd43b" className={styles.flag} />
     </>
   )
 }
 
+type Spark = readonly [x: number, y: number, r: number]
+/** Gli aloni delle lampadine, che si accendono a turno: metà da una parte del tempo, metà dall'altra. */
+function Glows({ at, glow, late }: { at: Spark[]; glow: string; late: boolean }) {
+  const mine = at.filter((_, i) => i % 2 === (late ? 1 : 0))
+  const [left, up] = [Math.min(...mine.map(([x, , r]) => x - r)), Math.min(...mine.map(([, y, r]) => y - r))]
+  const [right, down] = [Math.max(...mine.map(([x, , r]) => x + r)), Math.max(...mine.map(([, y, r]) => y + r))]
+  return (
+    <Layer x={left} y={up} w={right - left} h={down - up} className={late ? styles.blinkLate : styles.blink}>
+      {mine.map(([x, y, r]) => (
+        <circle key={x} cx={x} cy={y} r={r} fill={`url(#${glow})`} />
+      ))}
+    </Layer>
+  )
+}
+const STRIPES = 6
+/** Le lampadine del tendone: quelle appese al filo e quelle sotto le strisce. */
+const HANGING = Array.from({ length: 12 }, (_, i): Spark => {
+  const x = 4 + i * 8.4
+  const t = ((x % 50) - 25) / 25
+  return [x, 16.6 - 3.4 * t * t, 2.6]
+})
+const TUCKED = Array.from({ length: 10 }, (_, i): Spark => [5 + i * 10, 10.6, 2.3])
+
 /** Il tendone a strisce in cima, con il filo delle lampadine che pende sotto. */
-function Awning({ top, glow }: { top: number; glow: string }) {
+function Awning({ top }: { top: number }) {
   return (
     <g transform={`translate(0 ${top})`}>
       <path d="M 0 12.2 Q 25 19 50 12.2 Q 75 19 100 12.2" className={styles.wire} />
-      {Array.from({ length: 12 }, (_, i) => {
-        const x = 4 + i * 8.4
-        const t = ((x % 50) - 25) / 25
-        const y = 16.6 - 3.4 * t * t
-        return (
-          <g key={x}>
-            <circle cx={x} cy={y} r={2.6} fill={`url(#${glow})`} className={i % 2 ? styles.blinkLate : styles.blink} />
-            <circle cx={x} cy={y} r={0.95} className={styles.bulb} />
-          </g>
-        )
-      })}
+      {HANGING.map(([x, y]) => (
+        <circle key={x} cx={x} cy={y} r={0.95} className={styles.bulb} />
+      ))}
       <rect x={0} y={-2} width={100} height={10} className={styles.awningBack} />
       {Array.from({ length: 10 }, (_, i) => (
         <path
@@ -181,11 +204,8 @@ function Awning({ top, glow }: { top: number; glow: string }) {
         />
       ))}
       <rect x={-1} y={-2} width={102} height={4.2} className={styles.awningTop} />
-      {Array.from({ length: 10 }, (_, i) => (
-        <g key={i}>
-          <circle cx={5 + i * 10} cy={10.6} r={2.3} fill={`url(#${glow})`} className={i % 2 ? styles.blink : styles.blinkLate} />
-          <circle cx={5 + i * 10} cy={10.6} r={0.8} className={styles.bulb} />
-        </g>
+      {TUCKED.map(([x, y]) => (
+        <circle key={x} cx={x} cy={y} r={0.8} className={styles.bulb} />
       ))}
     </g>
   )
@@ -198,9 +218,10 @@ const FADE = 18
 
 /** Il cielo della fiera fra il tendone (in cima) e il terreno (dove comincia il gioco). */
 type SkyProps = { height: number; horizon: number; reach: number; floor: number; open: boolean; rides: boolean }
-function Sky({ height, horizon, reach, floor, open, rides }: SkyProps) {
+const Sky = memo(function Sky({ height, horizon, reach, floor, open, rides }: SkyProps) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const glow = `glow${id}`
+  const soft = `url(#soft${id})`
   const top = -height
   // Il cielo libero: sotto il cartello appeso al tendone, fino all'orizzonte.
   const free = top + 28
@@ -210,105 +231,132 @@ function Sky({ height, horizon, reach, floor, open, rides }: SkyProps) {
   // La ruota sta sopra lo spazio del gioco; le gambe scendono fino a terra, dietro.
   const wheel = { x: 4 + r * 0.95, y: horizon - reach - 2 - r * 1.05 }
   const carouselW = Math.min(34, Math.max(20, 100 - (wheel.x + r) - 6))
+  const carousel = { x: 100 - carouselW / 2 - 3, base: horizon + 1, w: carouselW }
+  const lamps = Array.from({ length: STRIPES + 1 }, (_, i): Spark => [
+    carousel.x - carouselW / 2 + (i * carouselW) / STRIPES,
+    carousel.base - carouselW * 0.55 + 1,
+    1.6,
+  ])
   return (
-    <svg viewBox={`0 ${top} 100 ${height}`} className={styles.sky} aria-hidden="true">
-      <defs>
-        <linearGradient id={`sky${id}`} x1={0} y1={0} x2={0} y2={1}>
-          <stop offset="0%" stopColor="#1a1250" />
-          <stop offset="70%" stopColor="#3b2d93" />
-          <stop offset="100%" stopColor="#5140b0" />
-        </linearGradient>
-        {open && (
-          <>
-            <linearGradient id={`dusk${id}`} gradientUnits="userSpaceOnUse" x1={0} y1={top} x2={0} y2={horizon - FADE * 0.4}>
-              <stop offset="0%" stopColor="#2a1f80" />
-              <stop offset="55%" stopColor="#392c99" />
-              <stop offset="100%" stopColor={DUSK} />
-            </linearGradient>
-            {/* Sale piano e si chiude piano: con due soli colori si vedrebbe dove comincia. */}
-            <linearGradient id={`fade${id}`} gradientUnits="userSpaceOnUse" x1={0} y1={floor - FADE} x2={0} y2={floor}>
-              <stop offset="0%" stopColor={DUSK} stopOpacity={0} />
-              <stop offset="30%" stopColor={DUSK} stopOpacity={0.16} />
-              <stop offset="60%" stopColor={DUSK} stopOpacity={0.6} />
-              <stop offset="85%" stopColor={DUSK} stopOpacity={0.94} />
-              <stop offset="100%" stopColor={DUSK} />
-            </linearGradient>
-          </>
-        )}
-        <radialGradient id={glow}>
-          <stop offset="0%" stopColor="#ffe680" stopOpacity={0.7} />
-          <stop offset="100%" stopColor="#ffd43b" stopOpacity={0} />
-        </radialGradient>
-        {/* Lo sfondo un po' sfocato, per non distrarre dal gioco: restano nitidi solo il tendone e il gioco. */}
-        <filter id={`soft${id}`} x="-5%" y="-5%" width="110%" height="110%">
-          <feGaussianBlur stdDeviation={0.35} />
-        </filter>
-      </defs>
-      <rect x={0} y={top} width={100} height={height} fill={`url(#${open ? 'dusk' : 'sky'}${id})`} />
-      <g filter={`url(#soft${id})`} className={styles.far}>
-        {SPARKS.map(([x, f, s], i) => (
-          <path key={`${x},${f}`} d={sparkle(x, at(f), s)} className={styles.spark} style={{ animationDelay: `${-i * 0.6}s` }} />
-        ))}
-        <path d={`M 72 ${at(0.02)} l -14 5`} className={styles.shooting} />
-        <circle cx={86} cy={at(0.16)} r={10} fill={`url(#${glow})`} />
-        <circle cx={86} cy={at(0.16)} r={5} className={styles.moon} />
-        <circle cx={84.3} cy={at(0.16) - 1.3} r={1} className={styles.crater} />
-        <circle cx={87.8} cy={at(0.16) + 1.5} r={0.7} className={styles.crater} />
-        {rides && (
-          <>
-            {[
-              { x: 14, w: 24, peak: floor - 14, flag: '#ffd43b' },
-              { x: 52, w: 26, peak: floor - 12, flag: '#74ccff' },
-              { x: 92, w: 22, peak: floor - 11, flag: '#ff8270' },
-            ].map((t) => (
-              <g key={t.x}>
-                <path d={`M ${t.x} ${t.peak - 3.5} L ${t.x} ${t.peak}`} className={styles.flagPole} />
-                <path
-                  d={`M ${t.x} ${t.peak - 3.5} L ${t.x + 3} ${t.peak - 2.6} L ${t.x} ${t.peak - 1.7} Z`}
-                  fill={t.flag}
-                  className={`${styles.flag} ${styles.wave}`}
-                />
-                <path d={`M ${t.x - t.w / 2} ${floor + 2} L ${t.x} ${t.peak} L ${t.x + t.w / 2} ${floor + 2} Z`} className={styles.tent} />
-                <path
-                  d={`M ${t.x} ${t.peak} L ${t.x - 3} ${floor + 2} M ${t.x} ${t.peak} L ${t.x + 3} ${floor + 2}`}
-                  className={styles.tentSeam}
-                />
-              </g>
-            ))}
-            <Wheel x={wheel.x} y={wheel.y} r={r} ground={floor + 2} />
-            <Carousel x={100 - carouselW / 2 - 3} base={horizon + 1} w={carouselW} glow={glow} />
-            {/* Le bandierine fra la ruota e la giostra. */}
-            {(() => {
-              const x0 = wheel.x + r * 0.5
-              const y0 = wheel.y - r * 0.55
-              const x1 = 99
-              const y1 = horizon - carouselW * 0.75 - 4
-              const n = 9
-              return (
-                <g>
-                  <path d={`M ${x0} ${y0} Q ${(x0 + x1) / 2} ${Math.max(y0, y1) + 6} ${x1} ${y1}`} className={styles.wire} />
-                  {Array.from({ length: n }, (_, i) => {
-                    const t = (i + 0.5) / n
-                    const qx = (1 - t) * (1 - t) * x0 + 2 * t * (1 - t) * ((x0 + x1) / 2) + t * t * x1
-                    const qy = (1 - t) * (1 - t) * y0 + 2 * t * (1 - t) * (Math.max(y0, y1) + 6) + t * t * y1
-                    return (
-                      <path
-                        key={i}
-                        d={`M ${qx - 1.4} ${qy - 0.3} L ${qx + 1.4} ${qy - 0.3} L ${qx} ${qy + 2.6} Z`}
-                        fill={BUNTING[i % BUNTING.length]}
-                        className={styles.flag}
-                      />
-                    )
-                  })}
+    <div className={styles.sky} aria-hidden="true">
+      <svg viewBox={`0 ${top} 100 ${height}`} className={styles.back}>
+        <defs>
+          <linearGradient id={`sky${id}`} x1={0} y1={0} x2={0} y2={1}>
+            <stop offset="0%" stopColor="#1a1250" />
+            <stop offset="70%" stopColor="#3b2d93" />
+            <stop offset="100%" stopColor="#5140b0" />
+          </linearGradient>
+          {open && (
+            <>
+              <linearGradient id={`dusk${id}`} gradientUnits="userSpaceOnUse" x1={0} y1={top} x2={0} y2={horizon - FADE * 0.4}>
+                <stop offset="0%" stopColor="#2a1f80" />
+                <stop offset="55%" stopColor="#392c99" />
+                <stop offset="100%" stopColor={DUSK} />
+              </linearGradient>
+              {/* Sale piano e si chiude piano: con due soli colori si vedrebbe dove comincia. */}
+              <linearGradient id={`fade${id}`} gradientUnits="userSpaceOnUse" x1={0} y1={floor - FADE} x2={0} y2={floor}>
+                <stop offset="0%" stopColor={DUSK} stopOpacity={0} />
+                <stop offset="30%" stopColor={DUSK} stopOpacity={0.16} />
+                <stop offset="60%" stopColor={DUSK} stopOpacity={0.6} />
+                <stop offset="85%" stopColor={DUSK} stopOpacity={0.94} />
+                <stop offset="100%" stopColor={DUSK} />
+              </linearGradient>
+            </>
+          )}
+          <radialGradient id={glow}>
+            <stop offset="0%" stopColor="#ffe680" stopOpacity={0.7} />
+            <stop offset="100%" stopColor="#ffd43b" stopOpacity={0} />
+          </radialGradient>
+          {/* Lo sfondo un po' sfocato, per non distrarre dal gioco: restano nitidi solo il tendone e il gioco. */}
+          <filter id={`soft${id}`} x="-5%" y="-5%" width="110%" height="110%">
+            <feGaussianBlur stdDeviation={0.35} />
+          </filter>
+        </defs>
+        <rect x={0} y={top} width={100} height={height} fill={`url(#${open ? 'dusk' : 'sky'}${id})`} />
+        <g filter={soft} className={styles.far}>
+          <circle cx={86} cy={at(0.16)} r={10} fill={`url(#${glow})`} />
+          <circle cx={86} cy={at(0.16)} r={5} className={styles.moon} />
+          <circle cx={84.3} cy={at(0.16) - 1.3} r={1} className={styles.crater} />
+          <circle cx={87.8} cy={at(0.16) + 1.5} r={0.7} className={styles.crater} />
+          {rides && (
+            <>
+              {[
+                { x: 14, w: 24, peak: floor - 14, flag: '#ffd43b' },
+                { x: 52, w: 26, peak: floor - 12, flag: '#74ccff' },
+                { x: 92, w: 22, peak: floor - 11, flag: '#ff8270' },
+              ].map((t) => (
+                <g key={t.x}>
+                  <path d={`M ${t.x} ${t.peak - 3.5} L ${t.x} ${t.peak}`} className={styles.flagPole} />
+                  <path
+                    d={`M ${t.x} ${t.peak - 3.5} L ${t.x + 3} ${t.peak - 2.6} L ${t.x} ${t.peak - 1.7} Z`}
+                    fill={t.flag}
+                    className={styles.flag}
+                  />
+                  <path
+                    d={`M ${t.x - t.w / 2} ${floor + 2} L ${t.x} ${t.peak} L ${t.x + t.w / 2} ${floor + 2} Z`}
+                    className={styles.tent}
+                  />
+                  <path
+                    d={`M ${t.x} ${t.peak} L ${t.x - 3} ${floor + 2} M ${t.x} ${t.peak} L ${t.x + 3} ${floor + 2}`}
+                    className={styles.tentSeam}
+                  />
                 </g>
-              )
-            })()}
-            {[
-              { x: 60, y: at(0.42), color: '#ff8270', delay: 0 },
-              { x: 70, y: at(0.5), color: '#ffd43b', delay: -1.4 },
-              { x: 8, y: at(0.05), color: '#74ccff', delay: -2.6 },
-            ].map((b) => (
-              <g key={b.x} className={styles.balloon} style={{ animationDelay: `${b.delay}s` }}>
+              ))}
+              <path
+                d={`M ${wheel.x - r * 0.55} ${floor + 2} L ${wheel.x} ${wheel.y} L ${wheel.x + r * 0.55} ${floor + 2}`}
+                className={styles.wheelLeg}
+              />
+              <Carousel {...carousel} />
+              {/* Le bandierine fra la ruota e la giostra. */}
+              {(() => {
+                const x0 = wheel.x + r * 0.5
+                const y0 = wheel.y - r * 0.55
+                const x1 = 99
+                const y1 = horizon - carouselW * 0.75 - 4
+                const n = 9
+                return (
+                  <g>
+                    <path d={`M ${x0} ${y0} Q ${(x0 + x1) / 2} ${Math.max(y0, y1) + 6} ${x1} ${y1}`} className={styles.wire} />
+                    {Array.from({ length: n }, (_, i) => {
+                      const t = (i + 0.5) / n
+                      const qx = (1 - t) * (1 - t) * x0 + 2 * t * (1 - t) * ((x0 + x1) / 2) + t * t * x1
+                      const qy = (1 - t) * (1 - t) * y0 + 2 * t * (1 - t) * (Math.max(y0, y1) + 6) + t * t * y1
+                      return (
+                        <path
+                          key={i}
+                          d={`M ${qx - 1.4} ${qy - 0.3} L ${qx + 1.4} ${qy - 0.3} L ${qx} ${qy + 2.6} Z`}
+                          fill={BUNTING[i % BUNTING.length]}
+                          className={styles.flag}
+                        />
+                      )
+                    })}
+                  </g>
+                )
+              })()}
+            </>
+          )}
+        </g>
+      </svg>
+      {SPARKS.map(([x, f, s], i) => (
+        <Layer key={`${x},${f}`} x={x - 3} y={at(f) - 3} w={6} h={6} className={styles.twinkle} delay={-i * 0.6}>
+          <path d={sparkle(x, at(f), s)} className={styles.spark} />
+        </Layer>
+      ))}
+      <Layer x={65} y={at(0.02) - 2} w={9} h={6} className={styles.shooting}>
+        <path d={`M 72 ${at(0.02)} l -4.7 1.7`} className={styles.trail} />
+      </Layer>
+      {rides && (
+        <>
+          <Wheel {...wheel} r={r} soft={soft} />
+          <Glows at={lamps} glow={glow} late />
+          <Glows at={lamps} glow={glow} late={false} />
+          {[
+            { x: 60, y: at(0.42), color: '#ff8270', delay: 0 },
+            { x: 70, y: at(0.5), color: '#ffd43b', delay: -1.4 },
+            { x: 8, y: at(0.05), color: '#74ccff', delay: -2.6 },
+          ].map((b) => (
+            <Layer key={b.x} x={b.x - 4.5} y={b.y - 5.5} w={9} h={21} className={styles.balloon} delay={b.delay}>
+              <g filter={soft} className={styles.far}>
                 <path d={`M ${b.x} ${b.y + 4.2} q -1.2 3 0.4 5.5 t -0.4 5`} className={styles.string} />
                 <ellipse cx={b.x} cy={b.y} rx={3.4} ry={4.2} fill={b.color} className={styles.balloonBody} />
                 <path
@@ -318,16 +366,26 @@ function Sky({ height, horizon, reach, floor, open, rides }: SkyProps) {
                 />
                 <ellipse cx={b.x - 1.2} cy={b.y - 1.6} rx={0.8} ry={1.3} className={styles.balloonGloss} />
               </g>
-            ))}
-          </>
-        )}
-      </g>
-      {open && <rect x={0} y={floor - FADE} width={100} height={FADE + 0.5} fill={`url(#fade${id})`} />}
-      <rect x={0} y={floor} width={100} height={-floor + 1} className={open ? styles.open : styles.soil} />
-      <Awning top={top} glow={glow} />
-    </svg>
+            </Layer>
+          ))}
+        </>
+      )}
+      <Layer x={0} y={floor - FADE} w={100} h={FADE - floor}>
+        {open && <rect x={0} y={floor - FADE} width={100} height={FADE + 0.5} fill={`url(#fade${id})`} />}
+        <rect x={0} y={floor} width={100} height={-floor + 1} className={open ? styles.open : styles.soil} />
+      </Layer>
+      <Layer x={0} y={top - 2} w={100} h={24}>
+        <Awning top={top} />
+      </Layer>
+      {[false, true].map((late) => (
+        <Glows key={`${late}`} at={HANGING.map(([x, y, s]): Spark => [x, y + top, s])} glow={glow} late={late} />
+      ))}
+      {[false, true].map((late) => (
+        <Glows key={`${late}`} at={TUCKED.map(([x, y, s]): Spark => [x, y + top, s])} glow={glow} late={!late} />
+      ))}
+    </div>
   )
-}
+})
 
 /** La fiera di sera a tutto schermo, con il cartello delle istruzioni e il gioco in basso. */
 export function NightFair({ children, sign, groundInset = 4, reach = 0, floor, fill = false, rides = true }: Props) {

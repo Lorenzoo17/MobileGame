@@ -19,7 +19,6 @@ import { towerClient } from '../tower/towerClient.tsx'
 import { cupsClient } from '../cups/cupsClient.tsx'
 import { suitcaseClient } from '../suitcase/suitcaseClient.tsx'
 import { rollerClient } from '../roller/rollerClient.tsx'
-import { sliceClient } from '../slice/sliceClient.tsx'
 import { tennisClient } from '../tennis/tennisClient.tsx'
 import { trainClient } from '../train/trainClient.tsx'
 import type { ClientGame } from './types.ts'
@@ -30,7 +29,6 @@ type AnyClientGame = ClientGame<any, any, any, any>
 
 const CLIENT_GAMES: Partial<Record<GameId, AnyClientGame>> = {
   traghetto: ferryClient,
-  fetta: sliceClient,
   luci: lightsClient,
   torre: towerClient,
   cilindri: cupsClient,

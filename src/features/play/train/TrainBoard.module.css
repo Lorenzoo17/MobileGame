@@ -8,7 +8,7 @@
 
 .edge {
   stroke: #1d1445;
-  stroke-width: 0.5;
+  stroke-width: 0.7;
   stroke-linejoin: round;
 }
 
@@ -33,10 +33,51 @@
   }
 }
 
+.nail {
+  fill: #7a4a24;
+}
+
+/* Il centro della casella, appena più chiaro. */
+.bevel {
+  fill: rgb(255 255 255 / 38%);
+}
+
+.panel {
+  fill: #a86b3c;
+  stroke: #7a4a24;
+  stroke-width: 0.35;
+  stroke-linejoin: round;
+}
+
+.plank {
+  fill: #d79a5b;
+  stroke: #7a4a24;
+  stroke-width: 0.4;
+  stroke-linejoin: round;
+}
+
 .wheel {
   fill: #2c1f6b;
   stroke: #1d1445;
   stroke-width: 0.5;
+}
+
+.hub {
+  fill: #ffd43b;
+}
+
+.lip {
+  fill: #fff4e0;
+  stroke: #1d1445;
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+}
+
+.hold {
+  fill: #2c1f6b;
+  stroke: #1d1445;
+  stroke-width: 0.5;
+  stroke-linejoin: round;
 }
 
 .coin {
@@ -83,6 +124,19 @@
   stroke-width: 0.5;
 }
 
+.buttonRing {
+  fill: #ffd43b;
+  stroke: #1d1445;
+  stroke-width: 0.5;
+}
+
+.buttonShine {
+  fill: none;
+  stroke: rgb(255 255 255 / 80%);
+  stroke-width: 0.7;
+  stroke-linecap: round;
+}
+
 .buttonSide {
   fill: #b3262b;
   stroke: #1d1445;
@@ -113,8 +167,12 @@
   stroke-linecap: round;
 }
 
-.pennant {
+.check {
   fill: #e5484d;
+}
+
+.cloth {
+  fill: #ffffff;
   stroke: #1d1445;
   stroke-width: 0.6;
   stroke-linejoin: round;

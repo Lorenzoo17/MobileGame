@@ -58,11 +58,6 @@ main:has(.play) {
   inset: 0 0 clamp(6px, 5%, 40px);
 }
 
-/* Il dito può passare ovunque: nessun pezzo del disegno deve prendersi il tocco. */
-.court svg {
-  pointer-events: none;
-}
-
 .reveal {
   margin-block: auto;
 }

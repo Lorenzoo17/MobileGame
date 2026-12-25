@@ -3,10 +3,13 @@ import { memo, useLayoutEffect, useRef, type RefObject } from 'react'
 import { Plane, Raycaster, Vector2, Vector3, type Group } from 'three'
 import { boxOf, JAM, LANES, LENGTH, SIZES, WIDTH, type Car, type Kind, type World } from '../../../../shared/traffic.ts'
 import { Frame } from '../scene/Frame.tsx'
-import { Kiosk, Tree } from '../scene/fairground.tsx'
-import { Paint } from '../scene/Paint.tsx'
-import { coatOf, LAWN, PAVING, ROAD } from './look.ts'
+import { Model, Models, preload, type Spot } from '../scene/models.tsx'
+import { quickStart } from '../scene/Toon.tsx'
+import { Shadows } from '../scene/Shadow.tsx'
+import { coatOf, LAWN } from './look.ts'
 import { HIDDEN, Vehicle, type Rider } from './vehicles.tsx'
+
+preload('fair', 'friends', 'traffic')
 
 /*
  * L'incrocio in 3D, visto dall'alto e un po' da davanti. Un quadretto è un'unità; il fondo della mappa sta verso -z.
@@ -52,44 +55,9 @@ function Pointer({ aim }: { aim: RefObject<Aim | null> }) {
 
 // ---------------------------------------------------------------- La mappa
 
-type Slab = { x?: number; z?: number; w: number; d: number; y?: number; h?: number; color: string }
-/** Una lastra: prati, strade, marciapiedi. */
-const Slab = ({ x = 0, z = 0, w, d, y = 0, h = 0.04, color }: Slab) => (
-  <mesh position={[x, y, z]}>
-    <boxGeometry args={[w, h, d]} />
-    <Paint color={color} />
-  </mesh>
-)
-
-const FULL_W = WIDTH / 1000 + 1.4
-const FULL_L = LENGTH / 1000 + 1.4
 const STREET_Z = -(LANES[2]!.at + LANES[3]!.at) / 2000
 const TRACK_Z = -LANES[4]!.at / 1000
-
-/** Una tenda a strisce sopra l'inizio o la fine di una strada: i veicoli ci spariscono sotto. */
-function Awning({ x, z, w, d, stripes, high = 1.62 }: { x: number; z: number; w: number; d: number; stripes: number; high?: number }) {
-  const wide = w > d
-  const size = (wide ? w : d) / stripes
-  return (
-    <group position={[x, 0, z]}>
-      {Array.from({ length: stripes }, (_, i) => {
-        const at = (i + 0.5) * size - (wide ? w : d) / 2
-        return (
-          <mesh key={i} position={wide ? [at, high, 0] : [0, high, at]}>
-            <boxGeometry args={wide ? [size, 0.2, d] : [w, 0.2, size]} />
-            <Paint color={i % 2 ? '#fff4e0' : '#e5484d'} />
-          </mesh>
-        )
-      })}
-      {[-1, 1].map((side) => (
-        <mesh key={side} position={wide ? [side * (w / 2 - 0.06), high / 2, 0] : [0, high / 2, side * (d / 2 - 0.06)]}>
-          <boxGeometry args={wide ? [0.12, high, d * 0.8] : [w * 0.8, high, 0.12]} />
-          <Paint color="#ffd43b" />
-        </mesh>
-      ))}
-    </group>
-  )
-}
+const GRASS_Y = -0.08
 
 /** Una giostrina con i cavallucci che gira piano. */
 function Carousel({ x, z }: { x: number; z: number }) {
@@ -98,101 +66,88 @@ function Carousel({ x, z }: { x: number; z: number }) {
     if (ref.current && !reducedMotion) ref.current.rotation.y = clock.elapsedTime * 0.6
   })
   return (
-    <group position={[x, 0, z]}>
-      <mesh position={[0, 0.09, 0]}>
-        <cylinderGeometry args={[1.02, 1.08, 0.18, 18]} />
-        <Paint color="#ffd43b" />
-      </mesh>
+    <group position={[x, GRASS_Y, z]}>
+      <Model pack="traffic" name="carousel-base" />
       <group ref={ref}>
-        <mesh position={[0, 0.6, 0]}>
-          <cylinderGeometry args={[0.13, 0.13, 1, 8]} />
-          <Paint color="#ff8270" />
-        </mesh>
-        {[0, 1, 2, 3].map((i) => {
-          const a = (i * Math.PI) / 2
-          return (
-            <group key={i} position={[Math.cos(a) * 0.7, 0.48, Math.sin(a) * 0.7]} rotation={[0, -a, 0]}>
-              <mesh>
-                <boxGeometry args={[0.16, 0.2, 0.36]} />
-                <Paint color={['#ffffff', '#ffa6d5', '#74ccff', '#c6ee52'][i]!} />
-              </mesh>
-            </group>
-          )
-        })}
-        {Array.from({ length: 8 }, (_, i) => (
-          <mesh key={i} position={[0, 1.24, 0]}>
-            <coneGeometry args={[1.08, 0.5, 3, 1, false, (i * Math.PI) / 4, Math.PI / 4]} />
-            <Paint color={i % 2 ? '#fff4e0' : '#e5484d'} />
-          </mesh>
-        ))}
+        <Model pack="traffic" name="carousel" />
       </group>
     </group>
   )
 }
 
+const TREES: Spot[] = [
+  [4.9, -6.9, 1],
+  [2.4, -6.6, 0.8],
+  [-2.5, -6.4, 0.75],
+  [-4.6, -1.55, 0.75],
+  [3.1, -1.5, 0.7],
+  [-2.6, 1.95, 0.85],
+  [4.4, 2, 1],
+  [2.5, 6.1, 0.85],
+  [-2.5, 8.4, 1],
+  [5, 6.2, 0.8],
+  // Oltre l'incrocio, dove i telefoni più alti fanno vedere altro prato.
+  [-4.4, -11.6, 1.1],
+  [-1.6, -12.6, 1],
+  [3.4, -11.8, 0.9],
+  [4.8, -13.4, 1.1],
+  [-4.7, 10.6, 1],
+  [-2.4, 12, 0.8],
+  [2.7, 11, 0.9],
+  [4.6, 12.4, 1.1],
+].map(([x, z, s], i) => ({ x: x!, z: z!, s: s!, turn: i * 1.7 }))
+const KIOSKS = [
+  { x: 3.3, z: -7.9, color: '#74ccff' },
+  { x: -3.9, z: 7.3, color: '#ffa63d' },
+  { x: 3.6, z: 7.9, color: '#ffa6d5' },
+]
+const TUFTS: Spot[] = [[-3.4, -1.9], [4.2, -1.3], [-4.9, 1.7], [2.7, 2.4], [-4.8, 6.1], [2.4, 7.4], [-2.3, 6.6], [4.7, 9], [-2.4, -8.7], [4.6, -8.9], [2.3, -9.2], [-5.1, 2.3], [5.1, -1.8], [-3, 10.2], [3.3, -10.5]].map(([x, z], i) => ({ x: x!, z: z!, turn: i * 1.3, s: 1.5 })) // prettier-ignore
+const FLOWERS = ['#ffffff', '#ffa6d5', '#ffd43b'].map((color, k) => ({
+  color,
+  spots: [[-3.7, 1.6], [3.4, 1.7], [-3.2, -1.4], [5.1, 1.5], [-5.2, -1.9], [2.3, -8.4], [-2.7, 9.6], [4.9, 7.4], [2.4, 9.4]] // prettier-ignore
+    .filter((_, i) => i % 3 === k)
+    .map(([x, z]) => ({ x: x!, z: z!, s: 1.5 })),
+}))
+const SHADES = [
+  ...TREES.map(({ x, z, s = 1 }) => ({ x, z, w: 1.25 * s })),
+  ...KIOSKS.map(({ x, z }) => ({ x, z, w: 1.6 })),
+  { x: -3.7, z: -7.6, w: 2.7 },
+]
+/** Le tende all'inizio e alla fine di ogni strada. */
+const GATES = [-1, 1].flatMap((side) => [
+  { name: 'gate-avenue', x: 0, z: side * (HALF_L + HIDDEN), turn: 0 },
+  { name: 'gate-street', x: side * (HALF_W + HIDDEN), z: STREET_Z, turn: Math.PI / 2 },
+  { name: 'gate-rail', x: side * (HALF_W + HIDDEN), z: TRACK_Z, turn: Math.PI / 2 },
+  { name: 'gate-walk', x: side * (HALF_W + HIDDEN), z: 0, turn: Math.PI / 2 },
+])
+
 const Grounds = memo(function Grounds() {
   return (
     <>
-      <Slab w={FULL_W + 30} d={FULL_L + 40} y={-0.1} color={LAWN} />
-      {/* I marciapiedi sbordano un po' da ogni strada. */}
-      <Slab w={3.7} d={FULL_L} y={-0.05} color={PAVING} />
-      <Slab w={FULL_W} d={3.6} z={STREET_Z} y={-0.05} color={PAVING} />
-      <Slab w={FULL_W} d={1.9} y={-0.05} color={PAVING} />
-      <Slab w={3} d={FULL_L} y={-0.02} color={ROAD} />
-      <Slab w={FULL_W} d={2.9} z={STREET_Z} y={-0.018} color={ROAD} />
-      {/* La mezzeria, dove non c'è un attraversamento. */}
-      {Array.from({ length: 19 }, (_, i) => i - 9)
-        .filter((z) => Math.abs(z - STREET_Z) > 1.5 && Math.abs(z) > 1 && Math.abs(z - TRACK_Z) > 0.9)
-        .map((z) => (
-          <Slab key={z} w={0.09} d={0.5} z={z} y={0.004} color="#fff4e0" />
+      <mesh position={[0, GRASS_Y, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[45, 60]} />
+        <meshBasicMaterial color={LAWN} />
+      </mesh>
+      <Shadows spots={SHADES} y={GRASS_Y + 0.008} />
+      <Model pack="traffic" name="streets" />
+      <group position={[0, GRASS_Y, 0]}>
+        <Models pack="fair" name="tree" spots={TREES} />
+        <Models pack="fair" name="tuft" spots={TUFTS} />
+        {FLOWERS.map(({ color, spots }) => (
+          <Models key={color} pack="fair" name="flower" tint={color} spots={spots} />
         ))}
-      {Array.from({ length: 13 }, (_, i) => i - 6)
-        .filter((x) => Math.abs(x) > 1.7)
-        .map((x) => (
-          <Slab key={x} w={0.5} d={0.09} x={x} z={STREET_Z} y={0.006} color="#fff4e0" />
+        {KIOSKS.map(({ x, z, color }) => (
+          <group key={color} position={[x, 0, z]}>
+            <Model pack="fair" name="kiosk" tint={color} />
+          </group>
         ))}
-      {/* Le strisce. */}
-      {[-1.2, -0.72, -0.24, 0.24, 0.72, 1.2].map((x) => (
-        <Slab key={x} w={0.28} d={1.3} x={x} y={0.006} color="#ffffff" />
-      ))}
-      {/* Il binario: le traversine e le rotaie. */}
-      {Array.from({ length: 21 }, (_, i) => (i - 10) * 0.6).map((x) => (
-        <Slab key={x} w={0.22} d={1.1} x={x} z={TRACK_Z} y={0.002} color="#a5683a" />
-      ))}
-      {[-0.34, 0.34].map((z) => (
-        <Slab key={z} w={FULL_W} d={0.09} z={TRACK_Z + z} y={0.04} h={0.06} color="#dfe6f2" />
-      ))}
-      {[-1, 1].map((side) => (
-        <group key={side}>
-          <Awning x={0} z={side * (HALF_L + HIDDEN)} w={3.3} d={0.95} stripes={7} />
-          <Awning x={side * (HALF_W + HIDDEN)} z={STREET_Z} w={0.95} d={3.1} stripes={7} />
-          <Awning x={side * (HALF_W + HIDDEN)} z={TRACK_Z} w={0.95} d={1.5} stripes={3} />
-          <Awning x={side * (HALF_W + HIDDEN)} z={0} w={0.95} d={1.4} stripes={3} high={1.1} />
+      </group>
+      {GATES.map(({ name, x, z, turn }) => (
+        <group key={`${name}${x}${z}`} position={[x, 0, z]} rotation={[0, turn, 0]}>
+          <Model pack="traffic" name={name} />
         </group>
       ))}
       <Carousel x={-3.7} z={-7.6} />
-      <Kiosk x={3.3} z={-7.9} color="#74ccff" />
-      <Kiosk x={-3.9} z={7.3} color="#ffa63d" />
-      <Kiosk x={3.6} z={7.9} color="#ffa6d5" />
-      <Tree x={4.9} z={-6.9} />
-      <Tree x={2.4} z={-6.6} s={0.8} />
-      <Tree x={-2.5} z={-6.4} s={0.75} />
-      <Tree x={-4.6} z={-1.55} s={0.75} />
-      <Tree x={3.1} z={-1.5} s={0.7} />
-      <Tree x={-2.6} z={1.95} s={0.85} />
-      <Tree x={4.4} z={2} />
-      <Tree x={2.5} z={6.1} s={0.85} />
-      <Tree x={-2.5} z={8.4} />
-      <Tree x={5} z={6.2} s={0.8} />
-      {/* Oltre l'incrocio, dove i telefoni più alti fanno vedere altro prato. */}
-      <Tree x={-4.4} z={-11.6} s={1.1} />
-      <Tree x={-1.6} z={-12.6} />
-      <Tree x={3.4} z={-11.8} s={0.9} />
-      <Tree x={4.8} z={-13.4} s={1.1} />
-      <Tree x={-4.7} z={10.6} />
-      <Tree x={-2.4} z={12} s={0.8} />
-      <Tree x={2.7} z={11} s={0.9} />
-      <Tree x={4.6} z={12.4} s={1.1} />
     </>
   )
 })
@@ -252,18 +207,7 @@ function Moving({ n, kind, lane, held, film, rider }: Pick<Car, 'n' | 'kind' | '
 /** Il segnale di stop sopra chi è stato fermato: si legge anche da lontano. */
 const Halt = ({ kind }: { kind: Kind }) => (
   <group position={[0, kind === 'furgone' ? 2 : 1.65, 0]} rotation={[-TILT, 0, 0]}>
-    <mesh rotation={[Math.PI / 2, Math.PI / 8, 0]}>
-      <cylinderGeometry args={[0.52, 0.52, 0.07, 8]} />
-      <meshBasicMaterial color="#ffffff" />
-    </mesh>
-    <mesh position={[0, 0, 0.05]} rotation={[Math.PI / 2, Math.PI / 8, 0]}>
-      <cylinderGeometry args={[0.44, 0.44, 0.07, 8]} />
-      <meshBasicMaterial color="#e5344d" />
-    </mesh>
-    <mesh position={[0, 0, 0.1]}>
-      <boxGeometry args={[0.5, 0.15, 0.06]} />
-      <meshBasicMaterial color="#ffffff" />
-    </mesh>
+    <Model pack="traffic" name="halt" />
   </group>
 )
 
@@ -278,12 +222,15 @@ function Lamps({ lane, count }: { lane: number; count: number }) {
     if (ref.current) ref.current.scale.setScalar(count >= JAM - 1 ? 1.35 + (reducedMotion ? 0 : 0.2 * Math.sin(clock.elapsedTime * 11)) : 1)
   })
   return (
-    <group position={axis === 'x' ? [out, 1.86, -at / 1000] : [at / 1000, 1.86, -out]}>
+    <group position={axis === 'x' ? [out, 1.9, -at / 1000] : [at / 1000, 1.9, -out]}>
+      <group position={[0, -0.12, 0]}>
+        <Model pack="traffic" name="board" />
+      </group>
       <group ref={ref}>
         {Array.from({ length: JAM }, (_, i) => (
           // Sempre sopra a tutto: non le copre neanche un segnale di stop.
           <mesh key={i} position={[(i - 1) * 0.4, 0, 0]} renderOrder={1}>
-            <sphereGeometry args={[0.19, 12, 9]} />
+            <sphereGeometry args={[0.15, 18, 12]} />
             <meshBasicMaterial color={i < count ? LAMPS[Math.min(count, JAM) - 1] : '#4a4270'} depthTest={false} />
           </mesh>
         ))}
@@ -309,17 +256,7 @@ function Bang({ world, film }: { world: World; film: RefObject<Film> }) {
   return (
     <group position={[x, 1.9, -y]} rotation={[-TILT, 0, 0]}>
       <group ref={ref}>
-        {[
-          [1.5, '#ff5a3c', 0],
-          [1.05, '#ffd43b', 0.03],
-        ].map(([r, color, z]) =>
-          [0, 1, 2, 3].map((i) => (
-            <mesh key={`${color}${i}`} position={[0, 0, Number(z) + i * 0.004]} rotation={[0, 0, (i * Math.PI) / 6]}>
-              <circleGeometry args={[Number(r), 3]} />
-              <meshBasicMaterial color={String(color)} />
-            </mesh>
-          )),
-        )}
+        <Model pack="traffic" name="bang" />
       </group>
     </group>
   )
@@ -334,11 +271,9 @@ type Props = {
 
 export default function CrossingScene({ world, film, aim, riderOf }: Props) {
   return (
-    <Canvas flat dpr={[1, 2]} camera={{ fov: 21, near: 1, far: 220, position: [0, 40, 20] }}>
+    <Canvas flat dpr={[1, 2]} onCreated={quickStart} camera={{ fov: 21, near: 1, far: 220, position: [0, 40, 20] }}>
       <Frame corners={CORNERS} tilt={TILT} top={SIGN_PX} />
       <Pointer aim={aim} />
-      <ambientLight intensity={1.7} />
-      <directionalLight position={[-5, 12, 6]} intensity={2.1} />
       <Grounds />
       {world.cars.map((car) => (
         <Moving key={car.n} n={car.n} kind={car.kind} lane={car.lane} held={car.held} film={film} rider={riderOf(car.n)} />

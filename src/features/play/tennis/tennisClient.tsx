@@ -37,7 +37,7 @@ import {
   type RoundPlayProps,
   type RoundRevealProps,
 } from '../rounds/RoundFlow.tsx'
-import { onGround, sceneAt, TennisCourt, type Player, type Scene } from './TennisCourt.tsx'
+import { pushed, sceneAt, TennisCourt, type Player, type Scene } from './TennisCourt.tsx'
 import css from './tennisClient.module.css'
 
 /** Persa una pallina, si resta un attimo a guardarla rotolare via. */
@@ -153,10 +153,10 @@ function Play({ current, error, color, onMove }: RoundPlayProps<TennisData, Tenn
     const from = finger.current
     const matrix = svg.current?.getScreenCTM()
     if (!from || from.id !== event.pointerId || !matrix) return
-    const [dx, dy] = onGround((event.clientX - from.x) / matrix.a, (event.clientY - from.y) / matrix.d)
+    const [dx, dy] = [(event.clientX - from.x) / matrix.a, (event.clientY - from.y) / matrix.d]
     finger.current = { id: from.id, x: event.clientX, y: event.clientY }
     // Fermandosi sul bordo il punto d'arrivo non va oltre: tornando indietro il giocatore riparte subito.
-    goal.current = clampSpot([goal.current[0] + dx * DRAG, goal.current[1] + dy * DRAG])
+    goal.current = clampSpot(pushed(goal.current, dx * DRAG, dy * DRAG))
   }
   const release = (event: PointerEvent) => {
     if (finger.current?.id === event.pointerId) finger.current = null

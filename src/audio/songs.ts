@@ -88,30 +88,6 @@ export const SONGS: Record<GameId, Song> = {
       },
     },
   },
-  /** Pasticceria: passo saltellante, barre di legno e spazzole. */
-  fetta: {
-    bpm: 112,
-    beats: 4,
-    steps: 2,
-    swing: 0.3,
-    lead: { with: 'marimba', level: 0.32 },
-    comp: { with: 'corda', level: 0.08, play: '..x...x.' },
-    bass: { with: 'basso', level: 0.22, play: '1...5...' },
-    drums: { spazzola: 'o.xoo.xo' },
-    form: 'AaBA',
-    parts: {
-      A: {
-        chords: 'F Dm Gm C7 F Dm Gm C7',
-        tune: `A4 . C5 . F5 - C5 . | D5 . F5 . A5 - F5 . | G5 - F5 D5 . Bb4 D5 . | C5 - - . E5 . G5 . |
-               A5 . F5 . C5 - A4 . | F5 . D5 . A4 - D5 . | Bb4 - D5 G5 . F5 D5 . | E5 - C5 - - . . .`,
-      },
-      B: {
-        chords: 'Bb C7 Am Dm Gm C7 F F',
-        tune: `D5 - F5 . Bb5 - F5 . | E5 - G5 . Bb5 - G5 . | C6 - A5 . E5 - . . | F5 - E5 . D5 - . . |
-               Bb4 . D5 . G5 - D5 . | E5 . G5 . C6 - Bb5 . | A5 - . . F5 - . . | C5 . A4 . F4 - . .`,
-      },
-    },
-  },
   /** Notte in fiera: solo un tappeto e un arpeggio basso, perché le note da ricordare le fanno le facce. */
   luci: {
     bpm: 88,

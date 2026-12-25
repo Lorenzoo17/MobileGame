@@ -217,7 +217,8 @@ test('contano i gettoni, poi il tempo; i tocchi impossibili non passano', () => 
 })
 
 test('in gara: un turno solo, e i gettoni li conta il server', async () => {
-  const s = await setup({ games: [thiefGame] })
+  // Una partita sempre uguale: in una a caso, ogni tanto chi gioca per finta si fa prendere subito.
+  const s = await setup({ games: [{ ...thiefGame, generate: () => DAYS[0]! }] })
   const {
     people: [vale, luca],
     base,

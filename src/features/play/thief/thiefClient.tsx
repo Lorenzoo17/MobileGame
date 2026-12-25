@@ -1,11 +1,13 @@
 import { Hand } from 'lucide-react'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import type { ChallengeEntryDto } from '../../../../shared/api.ts'
+import { onDemand } from '../../../../shared/endless.ts'
 import {
   bagCoins,
   blockedOf,
   countCandies,
-  generateThiefData,
+  generateLevel,
+  LEVELS,
   opening,
   placeOf,
   replay,
@@ -308,7 +310,7 @@ const thiefRounds: RoundGame<ThiefData, ThiefMove> = {
 const Timed = makeTimed(thiefRounds)
 
 const Practice = makePractice<ThiefData, ThiefData, ThiefMove>(thiefRounds, {
-  generate: () => generateThiefData(),
+  generate: () => ({ levels: onDemand(LEVELS, (n) => generateLevel(n)) }),
   view: (data) => data,
   limitsMs: () => [THIEF_LIMIT_MS],
   outcome: ([done]) => coinsText(done ? scoreOf(done.view, done.move) : 0),
@@ -319,8 +321,9 @@ const Practice = makePractice<ThiefData, ThiefData, ThiefMove>(thiefRounds, {
 // ---------------------------------------------------------------- Lo schemino
 
 function Guide() {
+  const { shape } = useCurrentUser().avatar
   // Mentre si leggono le regole si prepara la scena: quando si comincia è già pronta.
-  useEffect(() => void loadScene(), [])
+  useEffect(() => void loadScene().then(({ prepare }) => prepare(shape)), [shape])
   return (
     <figure className={card.guide}>
       <ol className={card.guideSteps}>

@@ -8,6 +8,25 @@
 export const ENDLESS_LEVELS = 30
 
 /**
+ * Una lista di livelli che nascono solo quando si guardano, poi restano quelli. Serve nelle prove, dove i livelli li
+ * inventa il telefono: farli tutti prima di cominciare lo terrebbe fermo per qualche secondo.
+ */
+export function onDemand<T>(count: number, make: (level: number) => T): T[] {
+  const list = Array<T>(count)
+  for (let i = 0; i < count; i++)
+    Object.defineProperty(list, i, {
+      configurable: true,
+      enumerable: true,
+      get: () => {
+        const value = make(i)
+        Object.defineProperty(list, i, { configurable: true, enumerable: true, writable: true, value })
+        return value
+      },
+    })
+  return list
+}
+
+/**
  * Una curva di precisione: soglie [punteggio, precisione] con il punteggio in ordine crescente.
  * Fra due soglie si va in linea retta; sotto la prima vale la prima, dall'ultima in su vale l'ultima.
  * La precisione 100 va messa solo sull'ultima soglia: è la "partita perfetta" (medaglie, traguardi).

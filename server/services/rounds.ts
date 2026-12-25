@@ -82,7 +82,9 @@ export function createRounds(ctx: Context, challengeOn: (group: Group, day: stri
     const today = dayIn(group.timeZone, clock())
     for (const a of attempts.listOpen(group.id)) {
       const challenge = challenges.find(a.groupId, a.day)
-      if (challenge && abandoned(a, timed(challenge).limits, today)) finish(challenge, a, true)
+      // Le partite di un gioco tolto dal catalogo restano come sono: non c’è più chi sappia chiuderle.
+      if (!challenge || !games.find(challenge.gameId)) continue
+      if (abandoned(a, timed(challenge).limits, today)) finish(challenge, a, true)
     }
   }
 

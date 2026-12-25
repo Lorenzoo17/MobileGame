@@ -11,7 +11,7 @@ Su PowerShell usa `npm.cmd` al posto di `npm`.
 |---|---|
 | `npm run dev` | Avvia app (porta 5173) e API (porta 3001) insieme |
 | `npm test` | Esegue i test del server |
-| `npm run build` | Controlla i tipi e compila l'app in `dist` |
+| `npm run build` | Controlla i tipi e compila l'app in `dist`, con le copie compresse dei file per i telefoni |
 | `npm start` | Avvia la versione compilata su http://localhost:3001 |
 | `npm run demo -- tua@email.it` | Crea un gruppo con 4 amici finti: oggi giocano in due. Rilancialo per far giocare gli altri |
 
@@ -117,7 +117,7 @@ test/              Test: setup.ts (server in memoria, gioco e data a scelta), te
 2. L'app invia solo la mossa: è il server a ricontrollarla con il modulo del gioco e a calcolare il punteggio.
 3. I punteggi di oggi li vedono tutti; le mosse degli altri (per esempio le rotte) solo chi ha già giocato. Quando hanno giocato tutti la sfida si chiude; se poi entra qualcuno nel gruppo, la sfida di oggi si riapre e la gioca anche lui (le mosse degli altri tornano nascoste finché non gioca).
 4. Ogni partita ha una precisione da 0 a 100 (100 = partita perfetta), con la regola scelta dal gioco: in proporzione al massimo (il Traghetto), al minimo per i giochi in cui meno è meglio, o una sua. Si salva con il risultato e conta per profilo, medaglie e traguardi. È anche la base dei punti del giorno: precisione + 10% per ogni amico battuto, poi il bonus della settimana (`pointsOf` in `shared/season.ts`). Nella classifica di oggi si legge la precisione; toccando una riga si vede come sono arrivati i punti.
-5. A parità di punteggio decide lo spareggio del gioco (nel Traghetto il carburante avanzato); pari in tutto, nessuno batte l'altro.
+5. A parità di punteggio decide lo spareggio del gioco (nel Traghetto il tempo usato); pari in tutto, nessuno batte l'altro.
 
 ## Stagioni
 
@@ -135,10 +135,10 @@ Prima di disegnare la schermata di gioco, consulta le [linee guida per gli spazi
 
 1. `server/games/<gioco>.ts`: un `GameModule` (vedi `server/games/types.ts`), con la sua regola di precisione (`accuracyOf`, `accuracyOfLeast` in `shared/games.ts`, o una sua) e il massimo se il gioco ne ha uno; poi aggiungilo a `READY_GAMES` in `server/games/registry.ts`.
 2. `src/features/play/<gioco>/`: un `ClientGame` (vedi `src/features/play/games/types.ts`) e una riga nel suo registry.
-3. Il resto (regole, partita, prova, risultati, punti, classifica) è già comune. La prova libera usa solo il primo livello: gli altri si scoprono nella sfida vera. Punteggio e spareggio non possono essere negativi e più alto è meglio: se il gioco premia chi sbaglia meno, si parte da un massimo e si toglie l'errore (come fa La fetta perfetta).
+3. Il resto (regole, partita, prova, risultati, punti, classifica) è già comune. La prova libera usa solo il primo livello: gli altri si scoprono nella sfida vera. Punteggio e spareggio non possono essere negativi e più alto è meglio: se il gioco premia chi sbaglia meno, si parte da un massimo e si toglie l'errore.
 4. Durante lo sviluppo la sfida del giorno è sempre l'ultimo gioco di `READY_GAMES`, così si prova subito. La rotazione vera (in ordine o a caso) si decide quando i giochi sono pronti.
 5. **Giochi a tempo**: aggiungi `rounds` al modulo (tempi dei turni, cosa si vede di ogni turno, la mossa di un turno) e `Timed` al posto di `Play` nell'app. Il server mostra un turno alla volta, conta il tempo e salva ogni turno appena finisce: ricaricare riprende la partita, non la rifà. Allo zero il telefono manda la mossa che ha (anche vuota); se non arriva niente entro 5 secondi, o la partita non finisce entro la giornata, la sfida è persa: il risultato resta ma vale zero punti, e chi ha finito lo batte. I dati della sfida restano nascosti finché non si gioca.
-6. `npm test` controlla da solo il gioco nuovo (`test/games.test.ts`): mosse di esempio valide, sfida che sopravvive al JSON, precisione fra 0 e 100 (100 solo per il massimo), campi inventati rifiutati, una giornata intera dalle API. I test del gioco vero e proprio vanno in un file suo, come `test/ferry.test.ts` e `test/slice.test.ts`.
+6. `npm test` controlla da solo il gioco nuovo (`test/games.test.ts`): mosse di esempio valide, sfida che sopravvive al JSON, precisione fra 0 e 100 (100 solo per il massimo), campi inventati rifiutati, una giornata intera dalle API. I test del gioco vero e proprio vanno in un file suo, come `test/ferry.test.ts` e `test/tower.test.ts`.
 
 Nei test, `setup({ games, schedule, at })` sceglie i giochi, quale esce ogni giorno e l'ora di partenza; `clock.set()` e `clock.addDays()` spostano il tempo. Di base si usa il gioco di prova (un numero da 0 a 10), così i test comuni non dipendono da nessun gioco vero.
 

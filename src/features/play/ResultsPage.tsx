@@ -49,7 +49,7 @@ export function ResultsPage() {
   const back = backOf(from, home)
   const game = results && clientGame(results.game.id)
 
-  if (results && !game) return <UnknownGame backTo={home} />
+  if (results && !game) return <UnknownGame backTo={home} id={results.game.id} />
 
   return (
     <Page>

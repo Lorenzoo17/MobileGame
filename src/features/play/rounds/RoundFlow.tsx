@@ -239,6 +239,13 @@ export function makePractice<Data, View, Move>(game: RoundGame<View, Move>, loca
     const [done, setDone] = useState<DoneRound<View, Move>[]>([])
     const [attempt, setAttempt] = useState(1)
 
+    // Mentre si guarda com'è andata si prepara il livello dopo: toccando "avanti" è già pronto.
+    useEffect(() => {
+      if (current || !done.length || done.length >= total) return
+      const id = setTimeout(() => local.view(data, done.length), 400)
+      return () => clearTimeout(id)
+    }, [current, done.length, total, data])
+
     const restart = () => {
       const fresh = make()
       setData(fresh)

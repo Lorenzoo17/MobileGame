@@ -9,6 +9,7 @@ import {
   FLIP_MS,
   MAGNET,
   placeOf,
+  PRIZE_INFO,
   RINGS,
   TUB,
   type Caught,
@@ -18,10 +19,13 @@ import {
   type Haul,
 } from '../../../../shared/fishing.ts'
 import { Frame } from '../scene/Frame.tsx'
-import { Kiosk, Tree } from '../scene/fairground.tsx'
-import { Paint } from '../scene/Paint.tsx'
-import { FLOOR, WATER } from './look.ts'
-import { Magnet, MODELS, TOPS } from './prizes.tsx'
+import { Model, Models, preload, type Spot } from '../scene/models.tsx'
+import { quickStart } from '../scene/Toon.tsx'
+import { Shadows } from '../scene/Shadow.tsx'
+import { Pool } from '../scene/Water.tsx'
+import { Magnet, PrizeModel, TOPS } from './prizes.tsx'
+
+preload('duck', 'fair', 'fishing')
 
 /*
  * La vasca in 3D, vista un po' dall'alto. Un quadretto è un'unità; l'acqua sta a y = 0 e chi guarda verso +z.
@@ -78,33 +82,54 @@ function Sight({ project }: { project: RefObject<Project | null> }) {
 
 // ---------------------------------------------------------------- La vasca
 
-const STRIPES = 20
+const LAWN = -1.02
+const TREES: Spot[] = [
+  { x: -4.6, z: -6.2, s: 1.2 },
+  { x: 4.7, z: -6, s: 1.1, turn: 1 },
+  { x: -3.6, z: -10.4, s: 1.2, turn: 2 },
+  { x: 3.9, z: -10.8, s: 1.3, turn: 3 },
+  { x: -3.9, z: 5.9, s: 1.2, turn: 4 },
+  { x: 3.7, z: 6.4, s: 1.1, turn: 5 },
+  { x: 0.4, z: 7.6, turn: 1.5 },
+  { x: -2.4, z: 8.8, s: 1.2, turn: 2.5 },
+  { x: 3, z: 9.6, s: 1.2, turn: 3.5 },
+]
+const KIOSKS = [
+  { x: -2.6, z: -7.4, color: '#ffa63d' },
+  { x: 2.7, z: -7.7, color: '#ffa6d5' },
+  { x: 0, z: -8.6, color: '#74ccff' },
+]
+const TUFTS: Spot[] = [[-4.4, 4.6], [4.6, 4.4], [-1.6, 6.3], [2, 6.1], [-3.4, 7.8], [1.6, 8.7], [-4.6, -4.4], [4.4, -4.2], [-1.2, -6], [1.4, -6.3], [-4.2, -8.6], [4.3, -8.4]].map(([x, z], i) => ({ x: x!, z: z!, turn: i * 1.3 })) // prettier-ignore
+const FLOWERS = ['#ffffff', '#ffa6d5', '#ffd43b'].map((color, k) => ({
+  color,
+  spots: [[-3.1, 6.6], [2.7, 7.6], [-0.9, 7], [4.4, 5.4], [-4.7, 7.3], [1.1, 6.4], [-3.9, -5.2], [3.6, -5.3], [0.4, -6.4]] // prettier-ignore
+    .filter((_, i) => i % 3 === k)
+    .map(([x, z]) => ({ x: x!, z: z!, s: 1.5 })),
+}))
+const SHADES = [...TREES.map(({ x, z, s = 1 }) => ({ x, z, w: 1.25 * s })), ...KIOSKS.map(({ x, z }) => ({ x, z, w: 1.6 }))]
+
 const Tub = memo(function Tub() {
   return (
     <>
-      <mesh position={[0, -1.02, 0]}>
-        <boxGeometry args={[60, 0.1, 60]} />
-        <Paint color="#a5dc84" />
+      <mesh position={[0, LAWN, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[60, 60]} />
+        <meshBasicMaterial color="#a5dc84" />
       </mesh>
-      <mesh position={[0, -0.96, 0]}>
-        <cylinderGeometry args={[5.4, 5.4, 0.06, 40]} />
-        <Paint color={FLOOR} />
-      </mesh>
-      {/* La parete a strisce, e il bordo. */}
-      {Array.from({ length: STRIPES }, (_, i) => (
-        <mesh key={i} position={[0, -0.4, 0]}>
-          <cylinderGeometry args={[TUB + 0.2, TUB + 0.05, 1.08, 3, 1, true, (i * 2 * Math.PI) / STRIPES, (2 * Math.PI) / STRIPES]} />
-          <Paint color={i % 2 ? '#fff4e0' : '#e5484d'} />
-        </mesh>
-      ))}
-      <mesh position={[0, 0.14, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[TUB + 0.14, 0.15, 8, 48]} />
-        <Paint color="#ffd43b" />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[TUB + 0.06, 48]} />
-        <Paint color={WATER} />
-      </mesh>
+      <Shadows spots={SHADES} y={LAWN + 0.01} />
+      <group position={[0, LAWN, 0]}>
+        <Models pack="fair" name="tree" spots={TREES} />
+        <Models pack="fair" name="tuft" spots={TUFTS} />
+        {FLOWERS.map(({ color, spots }) => (
+          <Models key={color} pack="fair" name="flower" tint={color} spots={spots} />
+        ))}
+        {KIOSKS.map(({ x, z, color }) => (
+          <group key={x} position={[x, 0, z]}>
+            <Model pack="fair" name="kiosk" tint={color} />
+          </group>
+        ))}
+      </group>
+      <Model pack="fishing" name="tub" />
+      <Pool radius={TUB + 0.06} />
       {/* Dove può scendere il magnete. */}
       {Array.from({ length: 15 }, (_, i) => (i - 7) * 0.44).map((x) => (
         <mesh key={x} position={[x, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -112,37 +137,7 @@ const Tub = memo(function Tub() {
           <meshBasicMaterial color="#ffffff" transparent opacity={0.6} depthWrite={false} />
         </mesh>
       ))}
-      {/* Il ponte a cui è appeso. */}
-      {[-POST, POST].map((x) => (
-        <group key={x} position={[x, 0, 0]}>
-          <mesh position={[0, (BEAM - 0.9) / 2, 0]}>
-            <boxGeometry args={[0.22, BEAM + 0.9, 0.22]} />
-            <Paint color="#4739af" />
-          </mesh>
-          <mesh position={[0, BEAM + 0.32, 0]}>
-            <sphereGeometry args={[0.19, 12, 9]} />
-            <Paint color="#ffd43b" />
-          </mesh>
-        </group>
-      ))}
-      {Array.from({ length: 13 }, (_, i) => (
-        <mesh key={i} position={[((i - 6) * (POST * 2 - 0.22)) / 13, BEAM, 0]}>
-          <boxGeometry args={[(POST * 2 - 0.22) / 13, 0.2, 0.2]} />
-          <Paint color={i % 2 ? '#fff4e0' : '#4739af'} />
-        </mesh>
-      ))}
-      <Kiosk x={-2.6} z={-7.4} color="#ffa63d" />
-      <Kiosk x={2.7} z={-7.7} color="#ffa6d5" />
-      <Kiosk x={0} z={-8.6} color="#74ccff" />
-      <Tree x={-4.6} z={-6.2} s={1.2} />
-      <Tree x={4.7} z={-6} s={1.1} />
-      <Tree x={-3.6} z={-10.4} s={1.2} />
-      <Tree x={3.9} z={-10.8} s={1.3} />
-      <Tree x={-3.9} z={5.9} s={1.2} />
-      <Tree x={3.7} z={6.4} s={1.1} />
-      <Tree x={0.4} z={7.6} />
-      <Tree x={-2.4} z={8.8} s={1.2} />
-      <Tree x={3} z={9.6} s={1.2} />
+      <Model pack="fishing" name="bridge" />
     </>
   )
 })
@@ -238,10 +233,10 @@ function Bubbles({ data, floater, n, live }: { data: FishingData; floater: Float
 
 function Floating({ data, n, floater, live }: { data: FishingData; n: number; floater: Floater; live: RefObject<Live> }) {
   const ref = useRef<Group>(null)
-  const Model = MODELS[floater.kind]
+  const ripple = useRef<Mesh>(null)
   useFrame(() => {
     const group = ref.current
-    if (!group) return
+    if (!group || !ripple.current) return
     const { hauls, t } = live.current
     const haul = hauls.find((h) => h.caught.some((c: Caught) => c.n === n))
     const landed = haul && haul.at + DROP_MS
@@ -252,10 +247,15 @@ function Floating({ data, n, floater, live }: { data: FishingData; n: number; fl
     if (!haul || landed === undefined || t < landed) {
       const under = diveOf(floater, t)
       group.visible = under < 1
+      // L'anello d'acqua che si muove intorno a chi galleggia.
+      ripple.current.visible = under < 0.3
+      ripple.current.position.set(place.x, 0.018, place.y)
+      ripple.current.scale.setScalar(PRIZE_INFO[floater.kind].r * (1.02 + (reducedMotion ? 0 : 0.07 * Math.sin(t / 420 + n * 1.7))))
       group.position.set(place.x, (reducedMotion ? 0 : Math.sin(t / 420 + n * 1.7) * 0.03) - under * (TOPS[floater.kind] + 0.1), place.y)
       return
     }
     // Attaccato: si raccoglie sotto le punte e sale con il magnete, poi si mette via. In due restano dove sono, o si toccherebbero.
+    ripple.current.visible = false
     const ms = t - haul.at
     const near = Math.min(1, (t - landed) / 200)
     const x = haul.x / 1000
@@ -270,9 +270,15 @@ function Floating({ data, n, floater, live }: { data: FishingData; n: number; fl
     group.visible = away < 1
   })
   return (
-    <group ref={ref}>
-      <Model />
-    </group>
+    <>
+      <mesh ref={ripple} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.8, 1, 28]} />
+        <meshBasicMaterial color="#ffffff" transparent opacity={0.45} depthWrite={false} />
+      </mesh>
+      <group ref={ref}>
+        <PrizeModel kind={floater.kind} />
+      </group>
+    </>
   )
 }
 
@@ -310,14 +316,13 @@ function Crane({ live }: { live: RefObject<Live> }) {
   })
   return (
     <group ref={hook}>
-      <mesh position={[0, BEAM, 0]}>
-        <boxGeometry args={[0.5, 0.34, 0.4]} />
-        <Paint color="#ffd43b" />
-      </mesh>
+      <group position={[0, BEAM, 0]}>
+        <Model pack="fishing" name="trolley" />
+      </group>
       <group ref={swing} position={[0, BEAM, 0]}>
         <mesh ref={rope}>
           <cylinderGeometry args={[0.03, 0.03, 1, 6]} />
-          <Paint color="#33295c" />
+          <meshBasicMaterial color="#33295c" />
         </mesh>
         <group ref={magnet} position={[0, HOVER - BEAM, 0]}>
           <Magnet />
@@ -346,11 +351,9 @@ type Props = { data: FishingData; live: RefObject<Live>; project: RefObject<Proj
 
 export default function TubScene({ data, live, project }: Props) {
   return (
-    <Canvas flat dpr={[1, 2]} camera={{ fov: 24, near: 1, far: 220, position: [0, 20, 16] }}>
+    <Canvas flat dpr={[1, 2]} onCreated={quickStart} camera={{ fov: 24, near: 1, far: 220, position: [0, 20, 16] }}>
       <Frame corners={CORNERS} tilt={TILT} top={100} bottom={24} />
       <Sight project={project} />
-      <ambientLight intensity={1.7} />
-      <directionalLight position={[-5, 12, 6]} intensity={2.1} />
       <Tub />
       {data.currents.map((current, ring) => (
         <Stream key={ring} ring={ring} current={current} live={live} />

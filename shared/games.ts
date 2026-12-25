@@ -2,7 +2,6 @@
 
 export const GAME_IDS = [
   'traghetto',
-  'fetta',
   'luci',
   'torre',
   'cilindri',
@@ -26,6 +25,9 @@ export const GAME_IDS = [
   'ladro',
 ] as const
 export type GameId = (typeof GAME_IDS)[number]
+
+/** I giochi tolti dal catalogo: non escono più, ma chi li ha giocati li ritrova nello storico con il loro nome. */
+export const RETIRED_GAMES: Record<string, string> = { fetta: 'La fetta perfetta' }
 
 export type GameInfo = {
   /** Un gioco del catalogo, o uno che questa versione dell'app non conosce ancora. */
@@ -69,18 +71,6 @@ export const GAMES: Record<GameId, GameInfo> = {
       'Ogni **passeggero** vale 10 gettoni: caricane tanti.',
       'Il **carburante** è contato, e se avanza vale 7 gettoni l’uno.',
       'Hai 5 viaggi a **tempo**: se non arrivi alla Boa prendi zero.',
-    ],
-  },
-  fetta: {
-    id: 'fetta',
-    name: 'La fetta perfetta',
-    tagline: 'Dividi il dolce come vogliono gli invitati.',
-    duration: '30–50 secondi',
-    rules: [
-      'Taglia la **fetta richiesta**.',
-      '**Trascina**, correggi, conferma.',
-      '**3 dolci**, sempre meno tempo.',
-      'Vince chi **sbaglia di meno**.',
     ],
   },
   luci: {

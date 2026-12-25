@@ -21,7 +21,7 @@ export function RoundClock({ endsAt, limitMs, over = false }: { endsAt: number; 
   return (
     <div className={`${styles.clock} ${left <= 5000 ? styles.hurry : ''}`} role="timer" aria-label={`${seconds} secondi`}>
       <div className={styles.track} aria-hidden="true">
-        <i style={{ width: `${(100 * left) / limitMs}%` }} />
+        <i style={{ transform: `translateX(${(100 * left) / limitMs - 100}%)` }} />
       </div>
       <span>{seconds}</span>
     </div>

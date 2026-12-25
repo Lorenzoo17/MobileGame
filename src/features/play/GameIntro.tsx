@@ -1,4 +1,4 @@
-import type { GameInfo } from '../../../shared/games.ts'
+import { RETIRED_GAMES, type GameInfo } from '../../../shared/games.ts'
 import { Button, ButtonLink } from '../../components/Button.tsx'
 import { BackBar, Page } from '../../components/Page.tsx'
 import styles from './GameIntro.module.css'
@@ -43,13 +43,18 @@ export function GameIntro({ game, backTo, backLabel = 'Torna al gruppo', stakes,
   )
 }
 
-/** Il server propone un gioco che questa versione dell'app non conosce ancora. */
-export function UnknownGame({ backTo }: { backTo: string }) {
+/** Un gioco tolto dal catalogo, o uno che questa versione dell'app non conosce ancora. */
+export function UnknownGame({ backTo, id = '' }: { backTo: string; id?: string }) {
+  const retired = RETIRED_GAMES[id]
   return (
     <Page>
       <BackBar to={backTo} label="Torna al gruppo" />
-      <h1 className={styles.title}>Gioco nuovo</h1>
-      <p>Per giocare la sfida di oggi serve la versione più recente dell’app. Ricarica la pagina.</p>
+      <h1 className={styles.title}>{retired ?? 'Gioco nuovo'}</h1>
+      <p>
+        {retired
+          ? 'Questo gioco non c’è più. I punti di quella giornata restano in classifica.'
+          : 'Per giocare la sfida di oggi serve la versione più recente dell’app. Ricarica la pagina.'}
+      </p>
       <ButtonLink to={backTo}>Torna al gruppo</ButtonLink>
     </Page>
   )

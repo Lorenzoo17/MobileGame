@@ -193,19 +193,22 @@ export function guardAt(guard: Guard, ticks: number) {
 
 /** Quanto lontano arriva un raggio prima di sbattere su una cassa: da 0 a 1 del pezzo (dx, dy). */
 export function reach(level: ThiefLevel, x: number, y: number, dx: number, dy: number) {
+  // Si chiama centinaia di volte a fotogramma: qui niente liste, solo numeri.
   let free = 1
-  for (const [spot] of level.walls) {
-    const box = SPOTS[spot]!
-    let [near, far] = [0, free]
-    for (const [from, along, middle] of [
-      [x, dx, box.x],
-      [y, dy, box.y],
-    ] as const) {
+  for (let i = 0; i < level.walls.length; i++) {
+    const box = SPOTS[level.walls[i]![0]]!
+    let near = 0
+    let far = free
+    for (let side = 0; side < 2; side++) {
+      const from = side ? y : x
+      const along = side ? dy : dx
+      const middle = side ? box.y : box.x
       if (Math.abs(along) < 1e-9) {
         if (Math.abs(from - middle) >= WALL) far = -1
         continue
       }
-      const [a, b] = [(middle - WALL - from) / along, (middle + WALL - from) / along]
+      const a = (middle - WALL - from) / along
+      const b = (middle + WALL - from) / along
       near = Math.max(near, Math.min(a, b))
       far = Math.min(far, Math.max(a, b))
     }
