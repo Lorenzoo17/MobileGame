@@ -18,15 +18,17 @@ from palette import CREAM, INK, LEAF, LEAF_LIGHT, MINT, ORANGE, PINK, RED, SKY, 
 GLOW = "#fff1a8"
 
 
-def wheel(x, y, r=0.42, wide=0.34):
+def wheel(r=0.42, wide=0.34):
+    """Una ruota da sola, con il centro nell'origine e l'asse lungo x: la fa girare l'app (WHEELS, in RoadScene.tsx).
+    I tasselli e i raggi a due colori servono a vedere che gira."""
     h = wide / 2
-    tire = lathe([(r * 0.6, -h), (r * 0.9, -h), (r, -h * 0.5), (r, h * 0.5), (r * 0.9, h), (r * 0.55, h), (r * 0.45, h * 0.8), (0, h)], VIOLET, 14, smooth=50)
-    tire.paint(CREAM, lambda c, n: c.z > 0 and math.hypot(c.x, c.y) < r * 0.55)
-    return tire.at(tilt=90 if y < 0 else -90).at(x=x, y=y, z=r)
-
-
-def wheels(x, y, r=0.42):
-    return [wheel(i * x, j * y, r) for i in (-1, 1) for j in (-1, 1)]
+    side = [(0, h), (r * 0.5, h * 0.92), (r * 0.58, h), (r * 0.9, h)]
+    tire = lathe([*[(a, -b) for a, b in side], (r, -h * 0.55), (r, h * 0.55), *reversed(side)], VIOLET, 16, smooth=30)
+    turn = lambda c, n: math.floor((math.atan2(c.y, c.x) + math.pi) / (2 * math.pi / n))  # noqa: E731
+    tire.paint("#7e70bd", lambda c, n: math.hypot(c.x, c.y) > r * 0.92 and turn(c, 16) % 2 == 0)
+    tire.paint(CREAM, lambda c, n: math.hypot(c.x, c.y) < r * 0.55)
+    tire.paint(RED, lambda c, n: math.hypot(c.x, c.y) < r * 0.5 and turn(c, 8) % 2 == 0)
+    return finish([tire.at(lean=90)], reach=0.05)
 
 
 def ahead(parts):
@@ -57,7 +59,7 @@ def car():
         parts.append(tube([(s * 1.5, -0.86, 0.46), (s * 1.74, -0.5, 0.46), (s * 1.8, 0, 0.46), (s * 1.74, 0.5, 0.46), (s * 1.5, 0.86, 0.46)], 0.1, STEEL, 7))
     parts += rear_lights(-1.62, 0.58, 0.86)
     parts.append(plate_at(-1.78, 0.68))
-    return finish(ahead([*parts, *wheels(1.05, 0.88)]), reach=0.6, floor=0)
+    return finish(ahead(parts), reach=0.6, floor=0)
 
 
 def taxi():
@@ -72,7 +74,7 @@ def taxi():
     parts.append(box(0.36, 0.5, 0.12, INK, r=0.02, segments=1).at(x=-0.25, z=1.79))
     parts += rear_lights(-1.7, 0.72, 0.94, 0.13)
     parts.append(tube([(-1.62, -0.88, 0.44), (-1.84, -0.5, 0.44), (-1.88, 0, 0.44), (-1.84, 0.5, 0.44), (-1.62, 0.88, 0.44)], 0.1, STEEL, 7))
-    return finish(ahead([*parts, *wheels(1.1, 0.88)]), reach=0.6, floor=0)
+    return finish(ahead(parts), reach=0.6, floor=0)
 
 
 def van():
@@ -90,7 +92,7 @@ def van():
     cone = lathe([(0.2, 0), (0.44, 0.6), (0.48, 0.64), (0.4, 0.7)], "#f0b05f", 14, smooth=35)
     scoop = lathe([(0.1, -0.05), (0.52, -0.05), (0.56, 0.06), (0.47, 0.16), (0.44, 0.34), (0.26, 0.54), (0, 0.62)], "#ff9cc6", 16, smooth=80)
     parts += [cone.at(x=-1.1, z=2.36), scoop.at(x=-1.1, z=3.02), ball(0.15, RED, 10, 6).at(x=-1.1, z=3.68)]
-    return finish(ahead([*parts, *wheels(1.45, 0.94, 0.46)]), reach=0.7, floor=0)
+    return finish(ahead(parts), reach=0.7, floor=0)
 
 
 def cones():
@@ -211,6 +213,15 @@ def tent():
     return finish([wall, roof, door, tube([(0, 0, 3.8), (0, 0, 4.95)], 0.05, WHITE, 5), flag], reach=0.7, floor=0)
 
 
+def sailboat():
+    """Una barca a vela sul mare, di fianco: si vede da lontano, quindi è semplice."""
+    hull = loft([(-3.2, 0.5, 0.5, 1.5), (-2.8, 1.0, 0.0, 1.5), (0.5, 1.15, -0.2, 1.4), (2.6, 0.7, 0.1, 1.6), (3.7, 0.08, 1.2, 1.8)], RED, 14, 0.7, 50)
+    hull.paint(WHITE, lambda c, n: c.z > 1.0)
+    big = plate([(-0.15, 0), (-0.15, 7.2), (-2.9, 0)], 0.12, WHITE, 0.02, 1).at(tilt=90).at(z=2.3)
+    small = plate([(0.2, 0), (0.2, 5.6), (2.7, 0)], 0.12, YELLOW, 0.02, 1).at(tilt=90).at(z=2.3)
+    return finish([hull, big, small, tube([(0, 0, 1.2), (0, 0, 9.8)], 0.11, WOOD, 6)], reach=0.5)
+
+
 def lamp():
     parts = [lathe([(0.26, 0), (0.24, 0.2), (0.09, 0.32), (0.08, 3.5)], VIOLET, 8), ball(0.42, GLOW, 12, 8).at(z=3.85)]
     parts.append(lathe([(0.4, 4.1), (0.2, 4.35), (0, 4.38)], VIOLET, 10))
@@ -221,7 +232,7 @@ export(
     "roadside",
     {
         "car": car(), "taxi": taxi(), "furgone": van(), "coni": cones(), "transenna": barrier(), "gomme": tyres(), "pallone": beach_ball(),
-        "arrow": arrow(), "bang": bang(),
+        "arrow": arrow(), "bang": bang(), "ruota": wheel(), "barca": sailboat(),
         "palma": palm(), "ombrellone": umbrella(), "albero": tree(), "fieno": hay(), "girasole": sunflower(), "tendone": tent(), "lampione": lamp(),
     },
 )

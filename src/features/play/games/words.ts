@@ -48,6 +48,8 @@ export const GAME_WORDS: Record<GameId, GameWords> = {
   ladro: { score: coins, moves: 'partite' },
   magneti: { score: points, moves: 'partite' },
   strada: { score: metres, moves: 'corse' },
+  conquista: { score: points, moves: 'partite' },
+  volo: { score: points, moves: 'partite' },
 }
 
 /** null se questa versione dell'app non conosce ancora il gioco (o non lo conosce più). */

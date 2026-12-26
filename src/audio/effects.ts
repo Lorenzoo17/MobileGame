@@ -605,6 +605,75 @@ const RECIPES = {
     breath(out, { filter: 'lowpass', freq: 2600, slide: 300, q: 0.7, at, level: 0.26, attack: 0.002, decay: 0.34 })
     run(out, at + 0.18, 'marimba', [64, 59, 62, 55], 0.09, 0.16)
   },
+
+  // ---------------------------------------------------------------- Conquista la pista
+  /** Si esce di casa e comincia la scia: un soffio che sale. */
+  'conquest.out': (out, at) =>
+    breath(out, { filter: 'bandpass', freq: 600, slide: 1500, q: 1.2, at, level: 0.1, attack: 0.03, decay: 0.16 }),
+  /** Il giro si chiude: più è grande, più la scala sale. */
+  'conquest.claim': (out, at, n) => {
+    knock(out, at, 210, 0.2)
+    run(out, at, 'marimba', [rung(0, 67), rung(n / 2 + 1, 67), rung(n + 2, 67)], 0.06, 0.26)
+  },
+  'conquest.coin': (out, at, n) =>
+    run(
+      out,
+      at,
+      'carillon',
+      Array.from({ length: Math.min(4, n) }, (_, i) => 84 + i * 2),
+      0.07,
+      0.15,
+    ),
+  /** Un nemico resta chiuso dentro. */
+  'conquest.cage': (out, at) => {
+    tone(out, { freq: 720, slide: 180, glide: 0.22, at, level: 0.14, attack: 0.005, hold: 0.12, decay: 0.12 })
+    run(out, at + 0.16, 'carillon', [79, 86], 0.07, 0.16)
+  },
+  /** La scia si spezza: uno strappo e due note giù. */
+  'conquest.cut': (out, at) => {
+    breath(out, { filter: 'highpass', freq: 2600, slide: 700, q: 0.8, at, level: 0.24, attack: 0.002, decay: 0.2 })
+    knock(out, at, 130, 0.34)
+    run(out, at + 0.07, 'corda', [57, 50], 0.1, 0.26)
+  },
+  /** L'autoscontro prende la mira. */
+  'conquest.aim': (out, at) => {
+    for (const gap of [0, 0.13]) tone(out, { freq: 392, at: at + gap, level: 0.08, attack: 0.006, hold: 0.05, decay: 0.05 })
+  },
+  'conquest.arena': (out, at) => run(out, at, 'carillon', [72, 76, 79, 84, 88], 0.08, 0.2),
+
+  // ---------------------------------------------------------------- Il grande volo
+  /** La mano prende l'anello. */
+  'swing.grab': (out, at) => {
+    knock(out, at, 260, 0.22)
+    run(out, at + 0.02, 'carillon', [76], 0.05, 0.1)
+  },
+  /** La molla che si tende. */
+  'swing.spring': (out, at) => {
+    tone(out, { freq: 180, slide: 640, glide: 0.22, at, level: 0.18, attack: 0.005, hold: 0.12, decay: 0.16 })
+    tone(out, { freq: 270, slide: 900, glide: 0.24, at: at + 0.05, level: 0.08, attack: 0.005, hold: 0.1, decay: 0.14 })
+  },
+  /** Si lascia la presa: più si va in su, più il soffio sale. */
+  'swing.leap': (out, at, n) =>
+    breath(out, { filter: 'bandpass', freq: 520, slide: 1000 + n * 110, q: 1.1, at, level: 0.15, attack: 0.03, decay: 0.3 }),
+  'swing.flip': (out, at, n) => run(out, at, 'carillon', [79, 83, 86, 91].slice(0, Math.min(4, n + 1)), 0.06, 0.17),
+  /** Il fuoco soffia, e le campanelle salgono a ogni cerchio di fila. */
+  'swing.hoop': (out, at, n) => {
+    breath(out, { filter: 'lowpass', freq: 1500, slide: 420, q: 0.7, at, level: 0.2, attack: 0.02, decay: 0.32 })
+    run(out, at, 'marimba', [rung(n, 72), rung(n + 2, 72), rung(n + 4, 72)], 0.055, 0.26)
+  },
+  'swing.bounce': (out, at) => {
+    tone(out, { freq: 130, slide: 420, glide: 0.16, at, level: 0.32, attack: 0.004, hold: 0.06, decay: 0.2 })
+    knock(out, at, 150, 0.24)
+  },
+  'swing.burst': (out, at) => {
+    breath(out, { filter: 'highpass', freq: 1400, q: 0.7, at, level: 0.34, attack: 0.001, decay: 0.09 })
+    tone(out, { freq: 480, slide: 120, glide: 0.08, at, level: 0.24, attack: 0.001, decay: 0.1 })
+  },
+  /** A terra, nella segatura. */
+  'swing.fall': (out, at) => {
+    knock(out, at, 85, 0.44)
+    breath(out, { filter: 'lowpass', freq: 900, slide: 240, q: 0.6, at, level: 0.24, attack: 0.004, decay: 0.32 })
+  },
 } satisfies Record<string, Recipe>
 
 export type EffectName = keyof typeof RECIPES

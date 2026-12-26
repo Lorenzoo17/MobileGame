@@ -32,6 +32,8 @@ const LOADERS: Record<GameId, () => Promise<AnyClientGame>> = {
   ladro: () => import('../thief/thiefClient.tsx').then((m) => m.thiefClient),
   magneti: () => import('../magnets/magnetsClient.tsx').then((m) => m.magnetsClient),
   strada: () => import('../road/roadClient.tsx').then((m) => m.roadClient),
+  conquista: () => import('../conquest/conquestClient.tsx').then((m) => m.conquestClient),
+  volo: () => import('../swing/swingClient.tsx').then((m) => m.swingClient),
 }
 
 /** false se questa versione dell'app non conosce ancora il gioco. */

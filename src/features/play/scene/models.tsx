@@ -7,6 +7,8 @@ import bomb from './models/bomb.glb?url&no-inline'
 import candythief from './models/candythief.glb?url&no-inline'
 import canoe from './models/canoe.glb?url&no-inline'
 import chest from './models/chest.glb?url&no-inline'
+import conquest from './models/conquest.glb?url&no-inline'
+import conquestpreview from './models/conquestpreview.glb?url&no-inline'
 import cups from './models/cups.glb?url&no-inline'
 import drum from './models/drum.glb?url&no-inline'
 import duck from './models/duck.glb?url&no-inline'
@@ -36,6 +38,8 @@ import road from './models/road.glb?url&no-inline'
 import roadside from './models/roadside.glb?url&no-inline'
 import roller from './models/roller.glb?url&no-inline'
 import suitcase from './models/suitcase.glb?url&no-inline'
+import swing from './models/swing.glb?url&no-inline'
+import swingpreview from './models/swingpreview.glb?url&no-inline'
 import thief from './models/thief.glb?url&no-inline'
 import ticket from './models/ticket.glb?url&no-inline'
 import traffic from './models/traffic.glb?url&no-inline'
@@ -48,6 +52,8 @@ const FILES = {
   candythief,
   canoe,
   chest,
+  conquest,
+  conquestpreview,
   cups,
   drum,
   duck,
@@ -77,6 +83,8 @@ const FILES = {
   roadside,
   roller,
   suitcase,
+  swing,
+  swingpreview,
   thief,
   ticket,
   traffic,

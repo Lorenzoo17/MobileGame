@@ -71,9 +71,6 @@ const FAR: Record<LookName, ReactNode> = {
       {hills('#7cc7b0', 15, 0)}
       {hills('#63b88f', 8, 2)}
       {wheelAt(560, '#ffffff')}
-      {[90, 330].map((x) => (
-        <path key={x} d={`M${x} 38l0 -14l9 12zM${x - 6} 38h17l-3 3h-11z`} fill="#ffffff" />
-      ))}
     </>
   ),
   campagna: (

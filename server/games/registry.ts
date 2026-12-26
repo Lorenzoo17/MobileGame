@@ -1,6 +1,8 @@
 import { canoeGame } from './canoe.ts'
 import { magnetsGame } from './magnets.ts'
+import { conquestGame } from './conquest.ts'
 import { roadGame } from './road.ts'
+import { swingGame } from './swing.ts'
 import { marblesGame } from './marbles.ts'
 import { bandGame } from './band.ts'
 import { fishingGame } from './fishing.ts'
@@ -51,6 +53,8 @@ export const READY_GAMES: readonly AnyGame[] = [
   thiefGame,
   magnetsGame,
   roadGame,
+  conquestGame,
+  swingGame,
 ]
 
 export type GameRegistry = {

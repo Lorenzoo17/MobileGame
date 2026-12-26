@@ -25,6 +25,8 @@ export const GAME_IDS = [
   'ladro',
   'magneti',
   'strada',
+  'conquista',
+  'volo',
 ] as const
 export type GameId = (typeof GAME_IDS)[number]
 
@@ -339,6 +341,30 @@ export const GAMES: Record<GameId, GameInfo> = {
       '**Schiva** gli ostacoli: una corsia **libera** c’è sempre.',
       'Se un taxi accende la **freccia**, sta per cambiare corsia.',
       'Ogni metro è un **punto**, ma al primo **urto** è finita.',
+    ],
+  },
+  conquista: {
+    id: 'conquista',
+    name: 'Conquista la pista',
+    tagline: 'Esci, gira attorno e torna a casa: quello che chiudi è tuo.',
+    duration: 'finché hai cuori',
+    rules: [
+      '**Trascina** il dito: il tuo amico va da quella parte.',
+      'Esci, fai un giro e **torna a casa**: quello che chiudi è tuo.',
+      'Se un nemico tocca la **scia** o te, perdi uno dei 3 **cuori**.',
+      'Chiudi **gettoni**, **stelle** e nemici per fare più punti.',
+    ],
+  },
+  volo: {
+    id: 'volo',
+    name: 'Il grande volo',
+    tagline: 'Dondola, lascia e vola: quanta strada fai in un minuto?',
+    duration: '60 secondi, se non cadi',
+    rules: [
+      '**Tieni premuto** per agganciarti e dondolare, **lascia** per volare.',
+      'Hai **60 secondi** per andare lontano, ma se cadi è finita.',
+      'I **trampolini** ti salvano, i **palloncini** scoppiano presto.',
+      'Metri, **cerchi di fuoco** e **capriole** in aria fanno punti.',
     ],
   },
 }

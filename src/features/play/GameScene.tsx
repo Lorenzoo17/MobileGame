@@ -595,6 +595,56 @@ const OpenRoad = () => (
   </Floating>
 )
 
+/** Il giro sta per chiudersi attorno al gettone: chi gioca corre verso casa, e un'ape vuole pungere la striscia. */
+const LoopTheLoop = () => (
+  <Floating sway={0.05}>
+    <group rotation={[0.5, 0, 0]} position={[-0.05, -0.2, -0.3]}>
+      <Model pack="conquestpreview" name="ribbon" />
+      <Moving
+        at={[-1.04, 0.1, 0.36]}
+        turn={[0, 0.5, 0]}
+        move={(it, t) => {
+          it.position.y = 0.1 + Math.abs(Math.sin(t * 5)) * 0.18
+          it.scale.y = 0.94 + Math.abs(Math.sin(t * 5)) * 0.1
+        }}
+      >
+        <group scale={1.15}>
+          <Model pack="conquestpreview" name="friend" />
+        </group>
+      </Moving>
+      <Moving at={[0, 0.15, 0]} move={(it, t) => (it.rotation.y = t * 1.6)}>
+        <group scale={1.35}>
+          <Model pack="conquestpreview" name="coin" />
+        </group>
+      </Moving>
+      <Moving
+        at={[1.35, 0.5, -0.75]}
+        turn={[0, Math.PI * 1.1, 0.2]}
+        move={(it, t) => it.position.set(1.35 + Math.sin(t * 1.7) * 0.12, 0.5 + Math.sin(t * 3.1) * 0.1, -0.75)}
+      >
+        <Model pack="conquestpreview" name="ape" />
+      </Moving>
+    </group>
+  </Floating>
+)
+
+/** Chi dondola appeso alla corda passa avanti e indietro nel cerchio di fuoco. */
+const BigFlight = () => (
+  <Floating sway={0.04}>
+    <group position={[-0.12, -0.08, 0]} scale={0.8}>
+      <group position={[0, 1.35, 0]}>
+        <Model pack="swingpreview" name="hook" />
+        <Moving move={(it, t) => (it.rotation.z = 0.62 * Math.sin(t * 1.9))}>
+          <Model pack="swingpreview" name="flyer" />
+        </Moving>
+      </group>
+      <group position={[1.12, -0.45, 0]} rotation={[0, 1, 0.12]} scale={1.05}>
+        <Model pack="swingpreview" name="hoop" />
+      </group>
+    </group>
+  </Floating>
+)
+
 const SCENES: Record<GameId, () => ReactNode> = {
   traghetto: Ferry,
   luci: Lights,
@@ -620,6 +670,8 @@ const SCENES: Record<GameId, () => ReactNode> = {
   ladro: CandyThief,
   magneti: CrazyMagnets,
   strada: OpenRoad,
+  conquista: LoopTheLoop,
+  volo: BigFlight,
 }
 
 /** Un gioco senza scena sua (uno nuovo, che l'app non conosce ancora) usa quella del Traghetto. */

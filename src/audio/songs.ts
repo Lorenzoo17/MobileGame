@@ -661,6 +661,56 @@ export const SONGS: Record<GameId, Song> = {
       },
     },
   },
+  /** Alla conquista: una marcetta furba, in punta di piedi, che poi parte di corsa. */
+  conquista: {
+    bpm: 138,
+    beats: 4,
+    steps: 2,
+    lead: { with: 'marimba', level: 0.2 },
+    comp: { with: 'corda', level: 0.1, play: '..0...12' },
+    bass: { with: 'basso', level: 0.24, play: '1..15.5.' },
+    pad: 0.04,
+    drums: { cassa: 'x...x...', legnetto: '..x..x.o', spazzola: 'o.o.o.o.' },
+    form: 'AABAB',
+    parts: {
+      A: {
+        chords: 'Gm Gm Cm D Gm Eb D Gm',
+        tune: `G4 . Bb4 . D5 . Bb4 . | G4 . Bb4 D5 G5 - . . | Eb5 . C5 . G4 . C5 . | D5 . F#5 . A4 - - . |
+               G4 . Bb4 . D5 . G5 . | Bb5 . G5 . Eb5 . Bb4 . | A4 . D5 . F#5 . A5 . | G5 - - . D5 . . .`,
+      },
+      B: {
+        chords: 'Bb F Gm D Eb Bb Cm D',
+        tune: `D5 . F5 . Bb5 - F5 . | C5 . F5 . A5 - F5 . | Bb4 . D5 . G5 . D5 . | F#5 - A5 - D5 . . . |
+               G5 . Eb5 . Bb4 . Eb5 . | F5 . D5 . Bb4 . D5 . | Eb5 . G5 . C5 . Eb5 . | D5 - - A4 F#4 . . .`,
+      },
+    },
+  },
+  /** Nel tendone: un valzer da trapezisti, che dondola e poi prende il volo. */
+  volo: {
+    bpm: 168,
+    beats: 3,
+    steps: 2,
+    lead: { with: 'clarinetto', level: 0.15 },
+    comp: { with: 'corda', level: 0.11, play: '..0.1.' },
+    bass: { with: 'basso', level: 0.25, play: '1.....' },
+    pad: 0.05,
+    drums: { cassa: 'x.....', spazzola: '..x.x.' },
+    form: 'AABA',
+    parts: {
+      A: {
+        chords: 'F F C7 C7 Gm C7 F F Bb F D7 Gm C7 C7 F F',
+        tune: `C5 . A5 - - . | F5 . C5 . A4 . | Bb4 . G5 - - . | E5 . C5 . Bb4 . |
+               D5 . Bb5 - - . | G5 . A5 . E5 . | F5 - - . A5 . | C5 - - . . . |
+               D5 . F5 . Bb5 . | A5 - - . F5 . | F#5 . A5 . D5 . | G5 - - . Bb5 . |
+               G5 . F5 . E5 . | Bb5 . G5 . E5 . | F5 - - - - . | A4 . C5 . . .`,
+      },
+      B: {
+        chords: 'Dm Dm A A Bb F Gm C7',
+        tune: `D5 . F5 . A5 . | F5 . D5 . A4 . | C#5 . E5 . A5 . | E5 - - . C#5 . |
+               D5 . Bb4 . F5 . | C5 . F5 . A5 . | Bb5 . G5 . D5 . | E5 - - . G5 .`,
+      },
+    },
+  },
 }
 
 // ---------------------------------------------------------------- Dallo spartito alle note

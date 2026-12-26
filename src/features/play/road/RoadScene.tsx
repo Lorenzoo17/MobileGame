@@ -130,9 +130,10 @@ const LANDS = LOOKS.map(({ name, ground, band }) =>
     ...Array.from({ length: Math.floor(LOOK_LONG / 16) }, (_, i): Patch => [-300, 300, i * 16 + 2, i * 16 + 10, band]),
     ...(name === 'mare'
       ? ([
-          [-15, -EDGE - 1.1, 0, LOOK_LONG + 24, SEA.sand],
-          [-WIDE, -15, 0, LOOK_LONG + 24, SEA.foam],
-          [-WIDE, -15.7, 0, LOOK_LONG + 24, SEA.water],
+          // Il mare arriva fino all'orizzonte: la terra che viene dopo gli si stende sopra.
+          [-15, -EDGE - 1.1, 0, HORIZON_FAR, SEA.sand],
+          [-WIDE, -15, 0, HORIZON_FAR, SEA.foam],
+          [-WIDE, -15.7, 0, HORIZON_FAR, SEA.water],
         ] satisfies Patch[])
       : []),
   ]),
@@ -277,8 +278,22 @@ const THINGS: Record<string, { room: number; shade?: [w: number, d: number]; mod
   tendone: { room: 40, shade: [5.6, 5], tint: '#ff8270' },
   tendina: { room: 40, shade: [5.6, 5], model: 'tendone', tint: '#5f8df0' },
   lampione: { room: 48, shade: [1.1, 0.9] },
+  ruota: { room: 80 },
+  barca: { room: 6 },
 }
 const NAMES = Object.keys(THINGS)
+/** Le ruote di chi le ha: quanto distano dal centro, di lato e in lungo, e quanto sono grandi rispetto al modello. */
+const WHEELS: Record<string, [side: number, along: number, size: number]> = {
+  car: [0.88, 1.05, 1],
+  taxi: [0.88, 1.1, 1],
+  furgone: [0.94, 1.45, 1.1],
+}
+const WHEEL_R = 0.42
+const CORNERS = [-1, 1].flatMap((i) => [-1, 1].map((j) => [i, j] as const))
+/** Quanto girano al secondo, in radianti. Meno del vero: a velocità piena l'occhio le vedrebbe ferme o girare al contrario. */
+const rollAt = (speed: number) => 9 + speed * 0.2
+/** Ogni quanti metri c'è una barca, dove c'è il mare. */
+const BOAT_EVERY = 62
 const SHADES = 260
 /** Ogni quanti metri, ai lati, c'è posto per qualcosa. */
 const SIDE_EVERY = 11
@@ -288,6 +303,8 @@ const HOP = 9
 const spot = new Vector3()
 const facing = new Quaternion()
 const angles = new Euler()
+/** Prima rotola, poi sterza. */
+const wheelAngles = new Euler(0, 0, 0, 'YXZ')
 const big = new Vector3()
 const place = new Matrix4()
 /** Aggiunge una copia; se sono già tutte in scena, quella in più non si vede. */
@@ -300,7 +317,8 @@ function put(pool: InstancedMesh | null | undefined, x: number, y: number, z: nu
 const Things = memo(function Things({ data, film }: { data: RoadData; film: RefObject<Film> }) {
   const pools = useRef<Record<string, InstancedMesh | null>>({})
   const shades = useRef<InstancedMesh>(null)
-  useFrame(() => {
+  const rolled = useRef(0)
+  useFrame(({ clock }, dt) => {
     const all = pools.current
     const y = placeNow(film.current)
     for (const name of NAMES) if (all[name]) all[name].count = 0
@@ -319,6 +337,23 @@ const Things = memo(function Things({ data, film }: { data: RoadData; film: RefO
     }
 
     const { obstacles, pace } = data
+    // Furgoni e taxi vanno più piano di chi gioca: anche le loro ruote.
+    if (film.current.crashed === null) rolled.current -= rollAt(speedAt(pace, y)) * 0.5 * dt
+    const addWheels = (kind: string, x: number, ahead: number, turn: number) => {
+      const s = Math.min(1, (VIEW - ahead) / 28)
+      const pool = all.ruota
+      if (!pool || ahead < GONE || s <= 0) return
+      const [side, along, size] = WHEELS[kind]!
+      const unit = s * size * (pool.userData.unit as number)
+      for (const [i, j] of CORNERS) {
+        if (pool.count >= pool.instanceMatrix.count) return
+        const [dx, dz] = [i * side * s, j * along * s]
+        spot.set(x + dx * Math.cos(turn) + dz * Math.sin(turn), WHEEL_R * size * s, -ahead - dx * Math.sin(turn) + dz * Math.cos(turn))
+        // Quelle davanti sterzano un po' di più.
+        facing.setFromEuler(wheelAngles.set(rolled.current, turn * (j < 0 ? 2 : 1), 0))
+        pool.setMatrixAt(pool.count++, place.compose(spot, facing, big.setScalar(unit)))
+      }
+    }
     for (let i = firstFrom(obstacles, y - 16); i < obstacles.length && obstacles[i]![2] < y + FAR; i++) {
       const obstacle = obstacles[i]!
       const [kind, lane, meet, from] = obstacle
@@ -332,6 +367,7 @@ const Things = memo(function Things({ data, film }: { data: RoadData; film: RefO
         const left = (meet - y) / speedAt(pace, y)
         const steer = from === undefined || left > TAXI.go || left < TAXI.done ? 0 : (from - lane) * 0.2
         add(kind, x, ahead, { view: VIEW, turn: steer })
+        addWheels(kind, x, ahead, steer)
         // La freccia lampeggia sopra al taxi; da lontano è più grande, se no non si vede.
         if (from !== undefined && left < TAXI.arrow && left > TAXI.done)
           add('arrow', x, ahead, {
@@ -360,6 +396,13 @@ const Things = memo(function Things({ data, film }: { data: RoadData; film: RefO
             size: 0.9 + chance(n + 0.15) * 0.25,
           })
         }
+    }
+
+    for (let i = Math.floor((y + GONE) / BOAT_EVERY); i * BOAT_EVERY < y + FAR; i++) {
+      const at = i * BOAT_EVERY + 30 + chance(i + 0.21) * 30
+      if (at < 0 || lookAt(at).name !== 'mare' || lookAt(at + 20).name !== 'mare') continue
+      const sway = calm ? 0 : Math.sin(clock.elapsedTime * 1.3 + i)
+      add('barca', -23 - chance(i + 0.77) * 13, at - y, { up: sway * 0.12, roll: 0, turn: (i % 2 ? Math.PI : 0) + sway * 0.06 })
     }
 
     for (const pool of [...NAMES.map((name) => all[name]), shades.current]) {
@@ -392,6 +435,8 @@ const Car = memo(function Car({ film, color, shape }: { film: RefObject<Film> } 
   const ref = useRef<Group>(null)
   const body = useRef<Group>(null)
   const bang = useRef<Group>(null)
+  const wheels = useRef<(Group | null)[]>([])
+  const rolled = useRef(0)
   /** Quanto è girata, che insegue la sterzata con dolcezza. */
   const turn = useRef(0)
   useFrame(({ clock }, dt) => {
@@ -401,6 +446,8 @@ const Car = memo(function Car({ film, color, shape }: { film: RefObject<Film> } 
     ref.current.position.x = across(x)
     const want = crashed === null ? Math.max(-1, Math.min(1, (x - after.lane) * 1.8)) : 0
     turn.current += (want - turn.current) * Math.min(1, dt * 22)
+    if (crashed === null) rolled.current -= rollAt((after.y - before.y) * 60) * Math.min(dt, 0.05)
+    wheels.current.forEach((it, i) => it?.rotation.set(rolled.current, CORNERS[i]![1] < 0 ? turn.current * 0.35 : 0, 0, 'YXZ'))
     const t = crashed === null ? 0 : Math.min(1, crashed / 650)
     const gone = 1 - (1 - t) * (1 - t)
     // Lo schianto: un salto all'indietro e una mezza giravolta, così si vede la faccia di chi guidava.
@@ -425,6 +472,11 @@ const Car = memo(function Car({ film, color, shape }: { film: RefObject<Film> } 
       </group>
       <group ref={body}>
         <Model pack={PACK} name="car" tint={color} />
+        {CORNERS.map(([i, j], n) => (
+          <group key={n} ref={(it) => void (wheels.current[n] = it)} position={[i * WHEELS.car![0], WHEEL_R, j * WHEELS.car![1]]}>
+            <Model pack={PACK} name="ruota" />
+          </group>
+        ))}
         <group rotation={[0, Math.PI / 2, 0]}>
           <Friend at={[-0.42, 1.72, 0]} size={0.72} color={color} shape={shape} up={0.1} />
         </group>
