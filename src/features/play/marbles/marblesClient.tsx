@@ -380,7 +380,5 @@ export const marblesClient: ClientGame<MarbleData, MarbleMove, MarbleData, Marbl
   Practice,
   Guide,
   Comparison,
-  describeScore: (score) => cm(totalMmOf(score)),
-  moveName: { one: 'pista', many: 'piste' },
   tiebreakNote: 'A parità di centimetri vince chi ha la biglia più vicina al centro.',
 }

@@ -20,6 +20,7 @@ import {
 import { generateFerryData } from '../../../../shared/ferryGenerator.ts'
 import { Button } from '../../../components/Button.tsx'
 import type { ClientGame, VisibleResults } from '../games/types.ts'
+import { GAME_WORDS } from '../games/words.ts'
 import card from '../rounds/card.module.css'
 import { EntryList, makePractice, makeTimed, useRivals, Who, type RoundGame, type RoundRevealProps } from '../rounds/RoundFlow.tsx'
 import css from './ferryClient.module.css'
@@ -33,7 +34,7 @@ type AnyData = FerryData | FerryMap
 type AnyMove = FerryMove | OldFerryMove
 
 const peopleText = (n: number) => (n === 1 ? '1 passeggero' : `${n.toLocaleString('it-IT')} passeggeri`)
-const coinsText = (n: number) => (n === 1 ? '1 gettone' : `${n.toLocaleString('it-IT')} gettoni`)
+const coinsText = GAME_WORDS.traghetto.score
 const secondsText = (ms: number) => `${(ms / 1000).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} s`
 const scoreOf = (data: FerryData, move: FerryMove | null) => countCoins(data, move ?? NO_TRIPS)?.score ?? 0
 
@@ -178,9 +179,7 @@ export const ferryClient: ClientGame<AnyData, AnyMove, FerryData, FerryMove> = {
   Practice,
   Guide: FerryGuide,
   Comparison,
-  describeScore: coinsText,
   bestNote: (best, data) => `Il massimo era ${data && isOld(data) ? peopleText(best) : coinsText(best)}.`,
-  moveName: { one: 'rotta', many: 'rotte' },
   tiebreakNote: (data) =>
     isOld(data)
       ? 'A parità di passeggeri sta davanti chi ha avanzato più carburante.'

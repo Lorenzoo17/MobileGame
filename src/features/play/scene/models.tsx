@@ -1,5 +1,5 @@
 import { useLoader } from '@react-three/fiber'
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, type Ref } from 'react'
 import { Euler, Matrix4, Mesh, Quaternion, Vector3, type InstancedMesh, type Plane } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import boat from './models/boat.glb?url&no-inline'
@@ -20,6 +20,7 @@ import hedgehog from './models/hedgehog.glb?url&no-inline'
 import jam from './models/jam.glb?url&no-inline'
 import lights from './models/lights.glb?url&no-inline'
 import loco from './models/loco.glb?url&no-inline'
+import magnets from './models/magnets.glb?url&no-inline'
 import marbles from './models/marbles.glb?url&no-inline'
 import maskFantasma from './models/mask-fantasma.glb?url&no-inline'
 import maskFiore from './models/mask-fiore.glb?url&no-inline'
@@ -31,6 +32,8 @@ import panel from './models/panel.glb?url&no-inline'
 import plush from './models/plush.glb?url&no-inline'
 import popcorn from './models/popcorn.glb?url&no-inline'
 import racket from './models/racket.glb?url&no-inline'
+import road from './models/road.glb?url&no-inline'
+import roadside from './models/roadside.glb?url&no-inline'
 import roller from './models/roller.glb?url&no-inline'
 import suitcase from './models/suitcase.glb?url&no-inline'
 import thief from './models/thief.glb?url&no-inline'
@@ -58,6 +61,7 @@ const FILES = {
   jam,
   lights,
   loco,
+  magnets,
   marbles,
   'mask-fantasma': maskFantasma,
   'mask-fiore': maskFiore,
@@ -69,6 +73,8 @@ const FILES = {
   plush,
   popcorn,
   racket,
+  road,
+  roadside,
   roller,
   suitcase,
   thief,
@@ -122,5 +128,24 @@ export function Models({ spots, ...model }: Omit<ModelProps, 'clip'> & { spots: 
   if (!spots.length) return null
   return (
     <instancedMesh key={spots.length} ref={ref} args={[geometry, toonOf(model.tint), spots.length]} dispose={null} frustumCulled={false} />
+  )
+}
+
+/**
+ * Un posto per tante copie che vanno e vengono: ne tiene al massimo `room`, e sono sempre le stesse. Chi lo usa, a ogni
+ * fotogramma, dice quante se ne vedono (`count`) e dove stanno; `userData.unit` riporta il modello alle misure vere.
+ */
+export function Pool({ pack, name, tint, room, ref }: Omit<ModelProps, 'clip'> & { room: number; ref: Ref<InstancedMesh> }) {
+  const { geometry, scale } = useModel(pack, name)
+  return (
+    <instancedMesh
+      ref={ref}
+      args={[geometry, toonOf(tint), room]}
+      userData={{ unit: scale.x }}
+      count={0}
+      visible={false}
+      dispose={null}
+      frustumCulled={false}
+    />
   )
 }

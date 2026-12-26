@@ -57,12 +57,8 @@ export type ClientGame<Data, Move, View = unknown, RoundMove = unknown> = {
   Guide?: ComponentType
   /** Il confronto fra le mosse nella pagina dei risultati. */
   Comparison: ComponentType<{ results: VisibleResults<Data, Move> }>
-  /** Il punteggio a parole: "18 passeggeri". */
-  describeScore: (score: number) => string
   /** La frase sul massimo nei risultati, se "Il massimo era …" non suona bene. */
   bestNote?: (best: number, data: Data | null) => string
-  /** Come si chiama una mossa: "rotta", "rotte". */
-  moveName: { one: string; many: string }
   /** Cosa decide fra due punteggi uguali, per la nota sotto il confronto. */
   tiebreakNote: string | ((data: Data) => string)
 }

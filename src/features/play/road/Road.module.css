@@ -1,0 +1,257 @@
+/* --u: quanto è larga una corsia accanto alla macchina. --g: lo spazio fra l'orizzonte e le ruote. */
+.scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  background: #5cc3ff;
+  pointer-events: none;
+  user-select: none;
+}
+
+.stage {
+  --u: min(100cqw / 3.2, 100cqh / 2.6);
+  --top: 30cqh;
+  --g: calc(100cqh - var(--u) * 0.3 - var(--top));
+
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+
+.shaken {
+  animation: shake 300ms linear;
+}
+
+@keyframes shake {
+  20% {
+    transform: translate(-9px, 5px);
+  }
+  45% {
+    transform: translate(8px, -6px);
+  }
+  70% {
+    transform: translate(-5px, 3px);
+  }
+}
+
+/* Il cielo arriva appena sotto l'orizzonte. */
+.sky {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: calc(var(--top) + 1px);
+  overflow: hidden;
+}
+
+.mare {
+  background: linear-gradient(#4bb8fb, #c9efff);
+}
+
+.campagna {
+  background: linear-gradient(#ff9d6e, #ffe2a8);
+}
+
+.fiera {
+  background: linear-gradient(#33248f, #b9579f);
+}
+
+.sun {
+  position: absolute;
+  right: 14%;
+  bottom: 16%;
+  width: calc(var(--u) * 0.5);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff1a8;
+}
+
+.campagna .sun {
+  right: 60%;
+  bottom: -4%;
+  width: calc(var(--u) * 0.85);
+  background: #ffd43b;
+}
+
+.fiera .sun {
+  bottom: 44%;
+  background: #fff4e0;
+}
+
+.clouds {
+  position: absolute;
+  inset: 20% 0 30%;
+  opacity: 0.85;
+}
+
+.clouds svg {
+  overflow: visible;
+}
+
+.clouds svg,
+.far svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Il disegno è doppio: scorre di metà e ricomincia. */
+.far {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--u) * 22);
+  height: calc(var(--u) * 0.55);
+  will-change: transform;
+}
+
+.road {
+  position: absolute;
+  top: var(--top);
+  left: calc(50% - var(--u) * 6);
+  width: calc(var(--u) * 12);
+  height: calc(var(--g) * 1.75);
+}
+
+/* Da qui si misurano le figurine: il centro della strada, all'orizzonte. */
+.origin {
+  position: absolute;
+  top: var(--top);
+  left: 50%;
+  width: 0;
+  height: 0;
+}
+
+.figure,
+.car {
+  position: absolute;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+
+.drawing {
+  position: absolute;
+  bottom: calc(var(--u) * -0.08);
+  left: 0;
+  max-width: none;
+  overflow: visible;
+  translate: -50% 0;
+}
+
+.shade {
+  position: absolute;
+  top: calc(var(--u) * -0.09);
+  left: calc(var(--u) * -0.36);
+  width: calc(var(--u) * 0.72);
+  height: calc(var(--u) * 0.14);
+  border-radius: 50%;
+  background: rgb(29 20 69 / 30%);
+}
+
+/* Il pallone gira attorno al suo centro. */
+.hop {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transform-origin: 0 calc(var(--u) * -0.4);
+}
+
+.arrow {
+  position: absolute;
+  bottom: calc(var(--u) * 0.9);
+  left: calc(var(--u) * -0.33);
+  width: calc(var(--u) * 0.66);
+  transform-origin: 50% 100%;
+}
+
+.arrow svg,
+.gate svg,
+.car svg,
+.burst svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.gate {
+  position: absolute;
+  bottom: calc(var(--u) * -0.04);
+  left: calc(var(--u) * -2);
+  width: calc(var(--u) * 4);
+}
+
+.car {
+  z-index: 1000;
+}
+
+/* La macchina è disegnata in un quadrato largo una corsia e un po'. */
+.rolling,
+.bumped {
+  position: absolute;
+  bottom: calc(var(--u) * -0.06);
+  left: calc(var(--u) * -0.52);
+  width: calc(var(--u) * 1.04);
+  transform-origin: 50% 90%;
+}
+
+.rolling {
+  animation: roll 260ms ease-in-out infinite alternate;
+}
+
+@keyframes roll {
+  to {
+    transform: translateY(-1.5%);
+  }
+}
+
+.bumped {
+  animation: bump 620ms ease-out both;
+}
+
+@keyframes bump {
+  30% {
+    transform: translateY(-34%) rotate(-16deg) scale(1.06);
+  }
+  65% {
+    transform: translateY(0) rotate(9deg);
+  }
+  80% {
+    transform: translateY(-7%) rotate(5deg);
+  }
+  100% {
+    transform: rotate(7deg);
+  }
+}
+
+.burst {
+  position: absolute;
+  bottom: calc(var(--u) * 0.1);
+  left: calc(var(--u) * -0.75);
+  width: calc(var(--u) * 1.5);
+  animation: burst 700ms ease-out both;
+}
+
+@keyframes burst {
+  from {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.3) rotate(30deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shaken,
+  .rolling,
+  .bumped,
+  .burst {
+    animation: none;
+  }
+}

@@ -33,7 +33,7 @@ type MovingProps = {
   move: (it: Group, t: number) => void
   at?: [number, number, number]
   turn?: [number, number, number]
-  scale?: number
+  scale?: number | [number, number, number]
   children: ReactNode
 }
 /** Un pezzo che si muove da solo; chi preferisce meno animazioni lo vede fermo al suo posto. */
@@ -534,6 +534,67 @@ const CandyThief = () => (
   </Floating>
 )
 
+/** I due magneti ai lati e la pallina di ferro che scende dentro all'anello. */
+const CrazyMagnets = () => (
+  <Floating>
+    <group position={[0, 0.25, 0]}>
+      <Model pack="magnets" name="hoop" />
+      <Moving
+        at={[0, 0.12, 0]}
+        move={(it, t) => {
+          const p = part(t, 2.4, 0.45)
+          it.position.set(Math.sin(p * Math.PI * 2) * 0.22, 1.35 - 2.7 * p, 0)
+          it.scale.setScalar(Math.min(1, p * 8, (1 - p) * 8))
+        }}
+      >
+        <Model pack="magnets" name="ball" />
+      </Moving>
+      {[-1, 1].map((side) => (
+        <Moving
+          key={side}
+          at={[side * 1.5, 0, 0]}
+          turn={[0, side > 0 ? Math.PI : 0, 0]}
+          move={(it, t) => it.position.set(side * (1.5 - Math.max(0, Math.sin(t * 2.6) * side) * 0.16), 0, 0)}
+        >
+          <Model pack="magnets" name="magnet" />
+        </Moving>
+      ))}
+    </group>
+  </Floating>
+)
+
+/** La decappottabile che fa lo slalom fra i coni: quando un cono passa, lei è dall'altra parte. */
+const SLALOM = 3.4
+const OpenRoad = () => (
+  <Floating sway={0.04}>
+    <group position={[0, -0.8, 0]}>
+      <Moving
+        at={[0, 0, -0.4]}
+        move={(it, t) => {
+          const a = (t / SLALOM) * Math.PI * 2
+          it.position.z = -0.4 * Math.cos(a)
+          it.rotation.y = -0.22 * Math.sin(a)
+        }}
+      >
+        <Model pack="road" name="car" />
+      </Moving>
+      {[0, 1].map((i) => (
+        <Moving
+          key={i}
+          at={[i ? -0.5 : 1.1, 0, i ? -0.95 : 0.95]}
+          move={(it, t) => {
+            const p = part(t, SLALOM, i * 0.5)
+            it.position.set(1.7 - 3.4 * p, 0, i ? 0.85 : -0.85)
+            it.scale.setScalar(Math.min(1, p * 7, (1 - p) * 7))
+          }}
+        >
+          <Model pack="road" name="cone" />
+        </Moving>
+      ))}
+    </group>
+  </Floating>
+)
+
 const SCENES: Record<GameId, () => ReactNode> = {
   traghetto: Ferry,
   luci: Lights,
@@ -557,6 +618,8 @@ const SCENES: Record<GameId, () => ReactNode> = {
   biglietto: Tickets,
   pannello: PrizePanel,
   ladro: CandyThief,
+  magneti: CrazyMagnets,
+  strada: OpenRoad,
 }
 
 /** Un gioco senza scena sua (uno nuovo, che l'app non conosce ancora) usa quella del Traghetto. */

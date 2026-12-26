@@ -1,15 +1,22 @@
 import { ArrowLeft } from 'lucide-react'
-import type { ComponentProps, ReactNode } from 'react'
+import { useRef, type ComponentProps, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ApiError } from '../api/http.ts'
 import { SoundButton } from '../audio/SoundButton.tsx'
+import { useSteadyTouch } from '../lib/useSteadyTouch.ts'
 import { Button, ButtonLink } from './Button.tsx'
 import styles from './Page.module.css'
 
 type PageProps = { children: ReactNode; /** Riempie esattamente lo schermo: per le partite. */ fill?: boolean }
-export const Page = ({ children, fill }: PageProps) => (
-  <main className={fill ? `${styles.page} ${styles.fill}` : styles.page}>{children}</main>
-)
+export function Page({ children, fill = false }: PageProps) {
+  const main = useRef<HTMLElement>(null)
+  useSteadyTouch(main, fill)
+  return (
+    <main ref={main} className={fill ? `${styles.page} ${styles.fill}` : styles.page}>
+      {children}
+    </main>
+  )
+}
 
 /** Modulo che riempie la pagina, con il pulsante in fondo. La validazione la fanno gli schemi condivisi. */
 export const PageForm = (props: Omit<ComponentProps<'form'>, 'className'>) => (

@@ -22,6 +22,7 @@ import {
 import { play } from '../../../audio/engine.ts'
 import { FormError } from '../../../components/FormError.tsx'
 import type { ClientGame, VisibleResults } from '../games/types.ts'
+import { GAME_WORDS } from '../games/words.ts'
 import card from '../rounds/card.module.css'
 import { RoundClock } from '../RoundClock.tsx'
 import {
@@ -51,7 +52,7 @@ const GEAR = 1.25
 /** A che altezza compare quanto si è pescato: sopra il ponte, dove non copre l'acqua. */
 const ABOVE = 5.6
 
-const pointsText = (n: number) => `${n} ${n === 1 ? 'punto' : 'punti'}`
+const pointsText = GAME_WORDS.pesca.score
 const scoreOf = (data: FishingData, move: FishingMove | null) => countFishing(data, move ?? NO_MOVE)?.score ?? 0
 const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`)
 
@@ -429,7 +430,5 @@ export const fishingClient: ClientGame<FishingData, FishingMove, FishingData, Fi
   Practice,
   Guide,
   Comparison,
-  describeScore: pointsText,
-  moveName: { one: 'partita', many: 'partite' },
   tiebreakNote: 'A parità di punti vince chi ha preso i premi più vicino al centro.',
 }

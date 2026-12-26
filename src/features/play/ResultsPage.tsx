@@ -6,17 +6,19 @@ import { BackBar, BottomActions, LoadError, Loading, Page } from '../../componen
 import { formatDay, formatMissing } from '../../lib/format.ts'
 import { useCurrentUser } from '../auth/currentUser.ts'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
-import { clientGame } from './games/registry.ts'
-import type { ClientGame } from './games/types.ts'
+import { knowsGame, retryGame, useClientGame, type AnyClientGame } from './games/registry.ts'
+import { scoreText, wordsOf } from './games/words.ts'
 import { UnknownGame } from './GameIntro.tsx'
 import styles from './ResultsPage.module.css'
 
-type Game = ClientGame<unknown, unknown, unknown, unknown>
+const tiebreakNote = ({ tiebreakNote: note }: AnyClientGame, data: unknown) => (typeof note === 'string' ? note : note(data))
 
-const tiebreakNote = ({ tiebreakNote: note }: Game, data: unknown) => (typeof note === 'string' ? note : note(data))
-
-function noteFor({ closed, season, bestScore, waiting, data }: ChallengeResultsDto, game: Game, myId: string): string {
-  const best = bestScore === null ? '' : (game.bestNote?.(bestScore, data) ?? `Il massimo era ${game.describeScore(bestScore)}.`)
+function noteFor(
+  { closed, season, bestScore, waiting, data, game: { id } }: ChallengeResultsDto,
+  game: AnyClientGame,
+  myId: string,
+): string {
+  const best = bestScore === null ? '' : (game.bestNote?.(bestScore, data) ?? `Il massimo era ${scoreText(id, bestScore)}.`)
   const notes = [
     best,
     !closed && `Oggi ${formatMissing(waiting, myId)}.`,
@@ -26,11 +28,11 @@ function noteFor({ closed, season, bestScore, waiting, data }: ChallengeResultsD
 }
 
 /** Subito dopo la partita il titolo dice com'è andata; per le sfide passate, di che giorno si parla. */
-function titleFor({ closed, entries }: ChallengeResultsDto, game: Game, myId: string, day: string): string {
+function titleFor({ closed, entries, game }: ChallengeResultsDto, myId: string, day: string): string {
   if (entries.find((e) => e.player.id === myId)?.accuracy === 100) {
     return closed ? `Perfetto, ${formatDay(day)}` : 'Perfetto!'
   }
-  return closed ? `Le ${game.moveName.many} di ${formatDay(day)}` : 'Consegnato!'
+  return closed ? `Le ${wordsOf(game.id)?.moves ?? 'partite'} di ${formatDay(day)}` : 'Consegnato!'
 }
 
 function backOf(state: unknown, home: string): string | null {
@@ -47,9 +49,9 @@ export function ResultsPage() {
   // Dal calendario si torna alla classifica; si accetta solo un indirizzo di questo gruppo.
   const from: unknown = useLocation().state
   const back = backOf(from, home)
-  const game = results && clientGame(results.game.id)
+  const { game, error: codeError } = useClientGame(results?.game.id)
 
-  if (results && !game) return <UnknownGame backTo={home} id={results.game.id} />
+  if (results && !knowsGame(results.game.id)) return <UnknownGame backTo={home} id={results.game.id} />
 
   return (
     <Page>
@@ -57,7 +59,7 @@ export function ResultsPage() {
       {results && game && (
         <>
           <header>
-            <h1 className={styles.title}>{titleFor(results, game, me.id, day)}</h1>
+            <h1 className={styles.title}>{titleFor(results, me.id, day)}</h1>
             <p className={styles.note}>{noteFor(results, game, me.id)}</p>
           </header>
           {results.data === null ? (
@@ -81,7 +83,13 @@ export function ResultsPage() {
           </BottomActions>
         </>
       )}
-      {!results && (error ? <LoadError error={error} onRetry={() => void refetch()} /> : <Loading />)}
+      {!results && error ? (
+        <LoadError error={error} onRetry={() => void refetch()} />
+      ) : codeError ? (
+        <LoadError error={codeError} onRetry={retryGame} />
+      ) : (
+        !game && <Loading />
+      )}
     </Page>
   )
 }

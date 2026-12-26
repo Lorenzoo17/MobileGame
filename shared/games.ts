@@ -23,6 +23,8 @@ export const GAME_IDS = [
   'biglietto',
   'pannello',
   'ladro',
+  'magneti',
+  'strada',
 ] as const
 export type GameId = (typeof GAME_IDS)[number]
 
@@ -313,6 +315,30 @@ export const GAMES: Record<GameId, GameInfo> = {
       'Resta fuori dalla **luce delle torce**: se ti prendono, è finita.',
       '**Casse e banchi** ti nascondono.',
       'Presa una caramella puoi **scappare**, o **rischiare** per altre.',
+    ],
+  },
+  magneti: {
+    id: 'magneti',
+    name: 'Magneti impazziti',
+    tagline: 'Guida la pallina di ferro nel centro degli anelli.',
+    duration: 'finché hai cuori',
+    rules: [
+      '**Tieni premuto** un lato per accendere il suo **magnete**.',
+      'Il magnete attira la pallina: più è vicina, più **tira forte**.',
+      'Passa negli **anelli**: più sei al **centro**, più punti prendi.',
+      'Un anello mancato o un **riccio** toccato ti costa uno dei 3 **cuori**.',
+    ],
+  },
+  strada: {
+    id: 'strada',
+    name: 'Strada libera',
+    tagline: 'Schiva tutto e arriva più lontano che puoi.',
+    duration: 'finché non sbatti',
+    rules: [
+      '**Tocca una corsia**, o trascina il dito: la macchina ci va subito.',
+      '**Schiva** gli ostacoli: una corsia **libera** c’è sempre.',
+      'Se un taxi accende la **freccia**, sta per cambiare corsia.',
+      'Ogni metro è un **punto**, ma al primo **urto** è finita.',
     ],
   },
 }

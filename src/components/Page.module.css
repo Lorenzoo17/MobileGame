@@ -16,6 +16,16 @@
   padding-bottom: calc(14px + var(--safe-bottom));
 }
 
+/*
+ * Durante una partita non si seleziona nessun testo, nemmeno il titolo: tenendo premuto lo schermo
+ * il telefono sceglierebbe quello più vicino e mostrerebbe «copia / seleziona».
+ */
+body:has(.fill) {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 .bar {
   display: flex;
   align-items: center;

@@ -37,6 +37,8 @@ const shade = (clip?: Plane[]) =>
     `,
   })
 const plain = shade()
+/** Per chi tiene da sé le sue ombre, tutte in un colpo solo. */
+export const [spotShape, spotPaint] = [flat, plain]
 const cut = new Map<Plane[], ShaderMaterial>()
 const shadeOf = (clip?: Plane[]) => {
   if (!clip) return plain

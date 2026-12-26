@@ -6,7 +6,7 @@ import { useChallengeResults, useReact } from '../../api/hooks.ts'
 import { Avatar } from '../../components/Avatar.tsx'
 import { useCurrentUser } from '../auth/currentUser.ts'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
-import { precisionText } from './games/registry.ts'
+import { precisionText } from './games/words.ts'
 import { PointsSheet } from './PointsSheet.tsx'
 import styles from './TodayStandings.module.css'
 

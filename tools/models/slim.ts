@@ -22,6 +22,7 @@ const MOST: Record<string, number> = {
   thief: 0.011,
   friends: 0.014,
   traffic: 0.012,
+  roadside: 0.02,
   fishing: 0.006,
   ferry: 0.007,
   boat: 0.012,

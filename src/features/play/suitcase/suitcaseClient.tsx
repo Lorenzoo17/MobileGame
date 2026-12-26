@@ -547,9 +547,7 @@ export const suitcaseClient: ClientGame<SuitcaseData, SuitcaseMove, Box, Packing
   Practice,
   Guide,
   Comparison,
-  describeScore: (score) => `${score} punti`,
   // Solo per le sfide nate con una valigia sola: allora il massimo era il valore.
   bestNote: (best) => `La valigia migliore valeva ${best}.`,
-  moveName: { one: 'valigia', many: 'valigie' },
   tiebreakNote: 'A parità di punti sta davanti chi ha chiuso le valigie prima.',
 }

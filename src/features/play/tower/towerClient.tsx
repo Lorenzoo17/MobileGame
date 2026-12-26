@@ -352,7 +352,5 @@ export const towerClient: ClientGame<TowerData, TowerMove, TowerLevel, number[]>
   Practice,
   Guide,
   Comparison,
-  describeScore: (score) => prizesText(score),
-  moveName: { one: 'torre', many: 'torri' },
   tiebreakNote: 'A parità di premi sta davanti chi ha lasciato più margine nell’appoggio più precario.',
 }

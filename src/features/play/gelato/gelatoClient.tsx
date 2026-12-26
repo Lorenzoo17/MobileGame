@@ -24,6 +24,7 @@ import { FormError } from '../../../components/FormError.tsx'
 import { STRANGERS, useGuests } from '../fair/guests.ts'
 import { NightFair } from '../fair/NightFair.tsx'
 import type { ClientGame, VisibleResults } from '../games/types.ts'
+import { GAME_WORDS } from '../games/words.ts'
 import card from '../rounds/card.module.css'
 import {
   EntryList,
@@ -44,7 +45,7 @@ import { Parlour } from './Parlour.tsx'
 const END_PAUSE_MS = 1_500
 const NO_MOVE: GelatoMove = { taps: [] }
 
-const pointsText = (n: number) => `${n} ${n === 1 ? 'punto' : 'punti'}`
+const pointsText = GAME_WORDS.gelati.score
 const servedText = (n: number) => (n === 1 ? '1 gelato servito' : `${n} gelati serviti`)
 const scoreOf = (data: GelatoData, move: GelatoMove | null) => countGelato(data, move ?? NO_MOVE)?.score ?? 0
 
@@ -310,7 +311,5 @@ export const gelatoClient: ClientGame<GelatoData, GelatoMove, GelatoData, Gelato
   Practice,
   Guide,
   Comparison,
-  describeScore: pointsText,
-  moveName: { one: 'gelateria', many: 'gelaterie' },
   tiebreakNote: 'A parità di punti vince chi ha fatto cadere meno coni.',
 }

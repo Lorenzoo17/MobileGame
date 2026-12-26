@@ -19,6 +19,7 @@ import { play } from '../../../audio/engine.ts'
 import { FormError } from '../../../components/FormError.tsx'
 import { NightFair } from '../fair/NightFair.tsx'
 import type { ClientGame, VisibleResults } from '../games/types.ts'
+import { GAME_WORDS } from '../games/words.ts'
 import card from '../rounds/card.module.css'
 import {
   EntryList,
@@ -45,7 +46,7 @@ const WARNING_MS = 500
 const HURRY_MS = 2_000
 const NO_MOVE: WiresMove = { cuts: [] }
 
-const levelsText = (n: number) => `${n} ${n === 1 ? 'livello' : 'livelli'}`
+const levelsText = GAME_WORDS.filo.score
 const secondsText = (ms: number) => `${(ms / 1000).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`
 const scoreOf = (data: WiresData, move: WiresMove | null) => countWires(data, move ?? NO_MOVE)?.score ?? 0
 
@@ -429,7 +430,5 @@ export const wiresClient: ClientGame<WiresData, WiresMove, WiresData, WiresMove>
   Practice,
   Guide,
   Comparison,
-  describeScore: levelsText,
-  moveName: { one: 'partita', many: 'partite' },
   tiebreakNote: 'A parità di livelli vince chi ha risparmiato più tempo.',
 }

@@ -25,6 +25,7 @@ import { Button } from '../../../components/Button.tsx'
 import { FormError } from '../../../components/FormError.tsx'
 import { useCurrentUser } from '../../auth/currentUser.ts'
 import type { ClientGame, VisibleResults } from '../games/types.ts'
+import { GAME_WORDS } from '../games/words.ts'
 import { RoundClock } from '../RoundClock.tsx'
 import card from '../rounds/card.module.css'
 import {
@@ -51,7 +52,7 @@ const FALL_MS = 550
 const CLEAR_MS = 1_000
 
 const ease = (t: number) => 1 - (1 - t) ** 2
-const boardsText = (n: number) => `${n} ${n === 1 ? 'pedana' : 'pedane'}`
+const boardsText = GAME_WORDS.rullo.score
 const movesText = (n: number) => `${n} ${n === 1 ? 'mossa' : 'mosse'}`
 const againText = (n: number) => `${n} ${n === 1 ? 'ripasso' : 'ripassi'}`
 const cellsText = (board: Board, state: RollerState) => `${state.colored.size}/${allCells(board).length} caselle`
@@ -423,7 +424,5 @@ export const rollerClient: ClientGame<RollerData, SavedMove, Board, string> = {
   Practice,
   Guide,
   Comparison,
-  describeScore: boardsText,
-  moveName: { one: 'pedana', many: 'pedane' },
   tiebreakNote: 'A parità di pedane conta quante caselle hai colorato sull’ultima, poi chi ha fatto meno mosse.',
 }

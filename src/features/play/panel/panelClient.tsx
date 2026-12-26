@@ -20,6 +20,7 @@ import { play } from '../../../audio/engine.ts'
 import { FormError } from '../../../components/FormError.tsx'
 import { NightFair } from '../fair/NightFair.tsx'
 import type { ClientGame, VisibleResults } from '../games/types.ts'
+import { GAME_WORDS } from '../games/words.ts'
 import card from '../rounds/card.module.css'
 import {
   EntryList,
@@ -40,7 +41,7 @@ const END_PAUSE_MS = 3_400
 const NO_MOVE: PanelMove = { steps: [] }
 const ENDINGS = { premi: 'Nessun premio!', tempo: 'Tempo finito!', finito: 'Pannelli finiti!' }
 
-const coinsText = (n: number) => `${n.toLocaleString('it-IT')} ${n === 1 ? 'gettone' : 'gettoni'}`
+const coinsText = GAME_WORDS.pannello.score
 const secondsText = (ms: number) => `${(ms / 1000).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`
 const scoreOf = (data: PanelData, move: PanelMove | null) => countPrizes(data, move ?? NO_MOVE)?.score ?? 0
 
@@ -384,7 +385,5 @@ export const panelClient: ClientGame<PanelData, PanelMove, PanelData, PanelMove>
   Practice,
   Guide,
   Comparison,
-  describeScore: coinsText,
-  moveName: { one: 'partita', many: 'partite' },
   tiebreakNote: 'A parità di gettoni vince chi ci ha messo meno.',
 }

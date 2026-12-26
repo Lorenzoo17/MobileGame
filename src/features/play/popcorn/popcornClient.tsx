@@ -22,6 +22,7 @@ import { play } from '../../../audio/engine.ts'
 import { FormError } from '../../../components/FormError.tsx'
 import { NightFair } from '../fair/NightFair.tsx'
 import type { ClientGame, VisibleResults } from '../games/types.ts'
+import { GAME_WORDS } from '../games/words.ts'
 import card from '../rounds/card.module.css'
 import {
   EntryList,
@@ -44,7 +45,7 @@ const HOLD_MS = 300
 const END_PAUSE_MS = 2_200
 const NO_MOVE: PopcornMove = { taps: [] }
 
-const popcornText = (n: number) => `${n} popcorn`
+const popcornText = GAME_WORDS.popcorn.score
 const secondsText = (ms: number) => `${(ms / 1000).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`
 const scoreOf = (data: PopcornData, move: PopcornMove | null) => countPopcorn(data, move ?? NO_MOVE)?.score ?? 0
 const ENDINGS = { rosso: 'Popcorn bruciati!', tempo: 'Tempo finito!', finito: 'Secchielli finiti!' }
@@ -399,7 +400,5 @@ export const popcornClient: ClientGame<PopcornData, PopcornMove, PopcornData, Po
   Practice,
   Guide,
   Comparison,
-  describeScore: popcornText,
-  moveName: { one: 'partita', many: 'partite' },
   tiebreakNote: 'A parità di popcorn vince chi ci ha messo meno.',
 }

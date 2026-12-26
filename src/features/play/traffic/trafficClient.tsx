@@ -26,6 +26,7 @@ import { FormError } from '../../../components/FormError.tsx'
 import { AVATAR_FILL } from '../../../styles/theme.ts'
 import { useGuests } from '../fair/guests.ts'
 import type { ClientGame, VisibleResults } from '../games/types.ts'
+import { GAME_WORDS } from '../games/words.ts'
 import card from '../rounds/card.module.css'
 import {
   EntryList,
@@ -50,7 +51,7 @@ const CrossingScene = lazy(loadScene)
 const END_PAUSE_MS = 2_000
 const NO_MOVE: TrafficMove = { taps: [] }
 
-const passedText = (n: number) => `${n} ${n === 1 ? 'veicolo' : 'veicoli'}`
+const passedText = GAME_WORDS.ingorgo.score
 const scoreOf = (data: TrafficData, move: TrafficMove | null) => countTraffic(data, move ?? NO_MOVE)?.score ?? 0
 const secondsText = (ms: number) => `${(ms / 1000).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`
 
@@ -342,7 +343,5 @@ export const trafficClient: ClientGame<TrafficData, TrafficMove, TrafficData, Tr
   Practice,
   Guide,
   Comparison,
-  describeScore: passedText,
-  moveName: { one: 'partita', many: 'partite' },
   tiebreakNote: 'A parità di veicoli vince chi li ha fatti aspettare meno.',
 }

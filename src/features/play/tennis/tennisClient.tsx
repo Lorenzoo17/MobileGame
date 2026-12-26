@@ -25,6 +25,7 @@ import { FormError } from '../../../components/FormError.tsx'
 import { useCurrentUser } from '../../auth/currentUser.ts'
 import { NightFair } from '../fair/NightFair.tsx'
 import type { ClientGame, VisibleResults } from '../games/types.ts'
+import { GAME_WORDS } from '../games/words.ts'
 import card from '../rounds/card.module.css'
 import {
   EntryList,
@@ -48,7 +49,7 @@ const DRAG = 1.25
 const STEP_MS = 8
 const SWING_MS = 260
 
-const pointsText = (n: number) => `${n} ${n === 1 ? 'punto' : 'punti'}`
+const pointsText = GAME_WORDS.tennis.score
 const stepsText = (gap: number) => `${gap.toFixed(1).replace('.', ',')} passi`
 
 /** L'avversario della fiera: viola, o giallo se viola somiglia troppo a chi gioca. */
@@ -454,7 +455,5 @@ export const tennisClient: ClientGame<TennisData, TennisMove, TennisData, Tennis
   Practice,
   Guide,
   Comparison,
-  describeScore: pointsText,
-  moveName: { one: 'pallina', many: 'palline' },
   tiebreakNote: 'A parità di punti vince chi è arrivato più vicino alla pallina persa.',
 }

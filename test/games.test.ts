@@ -193,6 +193,19 @@ test('se il gioco del giorno cambia, la sfida si rifà finché nessuno l’ha co
   assert.deepEqual([seen.game.id, seen.entries.find((e) => e.move)?.score], ['pochi', 7])
 })
 
+test('se cambiano le regole del gioco del giorno, la sfida si rifà solo dove nessuno ha giocato', async () => {
+  const game = { ...testGame }
+  const s = await setup({ games: [game] })
+  const first = await s.groupOf('vale', 'luca')
+  const second = await s.groupOf('sara', 'gino')
+  const versionOf = async (g: typeof first) =>
+    ((await g.owner.call('GET', `${g.base}/challenges/${(await g.today()).date}`)).body as ChallengeDto).rulesVersion
+  await first.play(first.owner, 10)
+  assert.deepEqual([await versionOf(first), await versionOf(second)], [1, 1])
+  game.rulesVersion = 2
+  assert.deepEqual([await versionOf(first), await versionOf(second)], [1, 2])
+})
+
 test('la precisione la decide il gioco, anche senza un massimo, e vale per profilo e traguardi', async () => {
   const s = await setup({ games: [fewestGame] })
   const { owner: vale, others: [luca], base, play, today } = await s.groupOf('vale', 'luca')

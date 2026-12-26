@@ -1,8 +1,8 @@
+import type { ComponentType } from 'react'
 import { RETIRED_GAMES, type GameInfo } from '../../../shared/games.ts'
 import { Button, ButtonLink } from '../../components/Button.tsx'
 import { BackBar, Page } from '../../components/Page.tsx'
 import styles from './GameIntro.module.css'
-import { clientGame } from './games/registry.ts'
 
 type Props = {
   game: GameInfo
@@ -12,11 +12,12 @@ type Props = {
   stakes: string
   startLabel: string
   onStart: () => void
+  /** Lo schemino sotto le regole, se il gioco ne ha uno. */
+  Guide?: ComponentType
 }
 
 /** Le regole, prima di ogni partita. Il gioco parte solo quando si tocca il pulsante: vale anche per quelli a tempo. */
-export function GameIntro({ game, backTo, backLabel = 'Torna al gruppo', stakes, startLabel, onStart }: Props) {
-  const Guide = clientGame(game.id)?.Guide
+export function GameIntro({ game, backTo, backLabel = 'Torna al gruppo', stakes, startLabel, onStart, Guide }: Props) {
   const start = () => {
     // L'indirizzo non cambia, quindi qui lo scorrimento va riportato in cima a mano.
     window.scrollTo(0, 0)

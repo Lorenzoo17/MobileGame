@@ -1,0 +1,302 @@
+/* --u: quanto vale un metro. --pads: quanto è alta la pulsantiera, che copre il fondo della macchina. */
+.scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(#33248f, #4a35b5 55%, #2f2183);
+  container-type: size;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* L'origine è il bordo sinistro del campo, all'altezza della pallina. */
+.stage {
+  --deck: var(--pads, 0px);
+  --u: min(100cqw / 11.1, (100cqh - var(--deck)) / 11.8);
+
+  position: absolute;
+  top: calc(100% - var(--deck) - var(--u) * 9.5);
+  left: calc(50% - var(--u) * 4.5);
+  width: calc(var(--u) * 9);
+  height: 0;
+}
+
+.near .stage {
+  --u: calc(100cqw / 7.4);
+
+  top: 40%;
+  left: 0;
+}
+
+/* Ogni strato lo sposta la scheda grafica: non si ridisegna. */
+.panel,
+.world,
+.rail > div,
+.magnet,
+.ball {
+  position: absolute;
+  will-change: transform;
+}
+
+.panel {
+  top: calc(var(--u) * -9);
+  left: calc(var(--u) * -1.05);
+  width: calc(var(--u) * 11.1);
+}
+
+.panel svg,
+.rail svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.world {
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+
+.hoop {
+  position: absolute;
+  overflow: visible;
+}
+
+.thing {
+  position: absolute;
+}
+
+.thing svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.struck {
+  animation: struck 260ms ease-out;
+}
+
+@keyframes struck {
+  30% {
+    transform: scale(1.3);
+  }
+}
+
+/* Fin dove spinge un magnete blu. */
+.wave {
+  position: absolute;
+  border: 3px solid #74ccff;
+  border-radius: 50%;
+  background: rgb(116 204 255 / 16%);
+  opacity: 0;
+  animation: wave 1100ms linear infinite;
+}
+
+@keyframes wave {
+  from {
+    opacity: 0.9;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 0.15;
+    transform: scale(1);
+  }
+}
+
+/* I binari, con le lampadine che scorrono. */
+.rail {
+  position: absolute;
+  top: calc(var(--u) * -14);
+  left: calc(var(--u) * -1.05);
+  width: calc(var(--u) * 1.05);
+  height: calc(var(--u) * 26);
+  overflow: hidden;
+  border-inline: 2px solid #1d1445;
+  background: #241a63;
+}
+
+.far {
+  left: 100%;
+}
+
+.rail > div {
+  inset: 0;
+}
+
+/* I magneti stanno sul binario, all'altezza della pallina. */
+.magnet {
+  top: 0;
+  width: 0;
+  height: 0;
+}
+
+.left {
+  left: calc(var(--u) * -0.36);
+}
+
+.right {
+  left: calc(100% + var(--u) * 0.36);
+}
+
+.magnet span {
+  position: absolute;
+  inset: calc(var(--u) * -0.7);
+  transition: scale 50ms;
+}
+
+.right span {
+  transform: scaleX(-1);
+}
+
+.on span {
+  scale: 1.18;
+}
+
+.magnet svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.beam {
+  position: absolute;
+  top: calc(var(--u) * -0.62);
+  left: calc(var(--u) * 0.36);
+  width: calc(var(--u) * 9);
+  height: calc(var(--u) * 1.24);
+  background: repeating-linear-gradient(90deg, #ff8270 0 7%, rgb(255 212 59 / 55%) 7% 14%);
+  clip-path: polygon(0 0, 100% 38%, 100% 62%, 0 100%);
+  transform-origin: 0 50%;
+}
+
+.right .beam {
+  right: calc(var(--u) * 0.36);
+  left: auto;
+  background: repeating-linear-gradient(-90deg, #ff8270 0 7%, rgb(255 212 59 / 55%) 7% 14%);
+  clip-path: polygon(100% 0, 0 38%, 0 62%, 100% 100%);
+  transform-origin: 100% 50%;
+}
+
+.ball {
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+
+.ball > div {
+  position: absolute;
+}
+
+.ball svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hurt {
+  animation: blink 160ms steps(2) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* Parte dal centro della pallina, che la copre. */
+.tail {
+  position: absolute;
+  top: calc(var(--u) * -0.42);
+  left: 0;
+  width: calc(var(--u) * 3.4);
+  height: calc(var(--u) * 0.84);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  opacity: 0.75;
+  transform-origin: 0 50%;
+}
+
+/* Un cuore perso si sente in tutta la macchina. */
+.shaken {
+  animation: shake 240ms linear;
+}
+
+@keyframes shake {
+  20% {
+    translate: -7px 3px;
+  }
+  40% {
+    translate: 6px -4px;
+  }
+  60% {
+    translate: -4px -2px;
+  }
+  80% {
+    translate: 3px 2px;
+  }
+}
+
+/* I punti di ogni anello, appena passato. */
+.pop {
+  position: absolute;
+  width: calc(var(--u) * 8);
+  margin: calc(var(--u) * -1.5) 0 0 calc(var(--u) * -4);
+  color: #4be0b0;
+  font-size: calc(var(--u) * 0.8);
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+  text-shadow:
+    0 2px 0 #1d1445,
+    0 -1px 0 #1d1445,
+    2px 0 0 #1d1445,
+    -2px 0 0 #1d1445;
+  opacity: 0;
+  animation: rise 900ms ease-out;
+}
+
+.centre {
+  color: #ffd43b;
+  font-size: calc(var(--u) * 0.95);
+}
+
+.miss {
+  color: #ff9a8f;
+}
+
+@keyframes rise {
+  from {
+    opacity: 1;
+    transform: scale(0.6);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  75% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-40%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .struck,
+  .shaken,
+  .hurt {
+    animation: none;
+  }
+
+  .wave {
+    opacity: 0.4;
+    animation: none;
+  }
+
+  .hurt {
+    opacity: 0.5;
+  }
+}

@@ -24,6 +24,7 @@ import { play } from '../../../audio/engine.ts'
 import { FormError } from '../../../components/FormError.tsx'
 import { NightFair } from '../fair/NightFair.tsx'
 import type { ClientGame, VisibleResults } from '../games/types.ts'
+import { GAME_WORDS } from '../games/words.ts'
 import card from '../rounds/card.module.css'
 import {
   EntryList,
@@ -45,7 +46,7 @@ const END_PAUSE_MS = 2_400
 const DRAG_PX = 10
 const NO_MOVE: PipesMove = { levels: [] }
 
-const drinksText = (n: number) => `${n} ${n === 1 ? 'granita' : 'granite'}`
+const drinksText = GAME_WORDS.tubi.score
 const secondsText = (ms: number) => `${(ms / 1000).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`
 const scoreOf = (data: PipesData, move: PipesMove | null) => countPipes(data, move ?? NO_MOVE)?.score ?? 0
 const ENDINGS = { pieno: 'Tutte piene!', perdita: 'Che perdita!', peperoncino: 'Che bruciore!' }
@@ -467,7 +468,5 @@ export const pipesClient: ClientGame<PipesData, PipesMove, PipesData, PipesMove>
   Practice,
   Guide,
   Comparison,
-  describeScore: drinksText,
-  moveName: { one: 'partita', many: 'partite' },
   tiebreakNote: 'A parità di granite vince chi ci ha messo meno.',
 }

@@ -381,7 +381,5 @@ export const cupsClient: ClientGame<CupsData, CupsMove, CupsView, Slot[]> = {
   Practice,
   Guide,
   Comparison,
-  describeScore: (score) => foundText(score),
-  moveName: { one: 'giro', many: 'giri' },
   tiebreakNote: 'A parità di premi si è pari merito.',
 }

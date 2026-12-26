@@ -22,6 +22,7 @@ import { FormError } from '../../../components/FormError.tsx'
 import { STRANGERS, useGuests } from '../fair/guests.ts'
 import { NightFair } from '../fair/NightFair.tsx'
 import type { ClientGame, VisibleResults } from '../games/types.ts'
+import { GAME_WORDS } from '../games/words.ts'
 import card from '../rounds/card.module.css'
 import {
   EntryList,
@@ -44,7 +45,7 @@ const END_PAUSE_MS = 1_900
 const NO_MOVE: BandMove = { presses: [] }
 
 const number = (n: number) => n.toLocaleString('it-IT')
-const pointsText = (n: number) => `${number(n)} ${n === 1 ? 'punto' : 'punti'}`
+const pointsText = GAME_WORDS.banda.score
 const scoreOf = (data: BandData, move: BandMove | null) => countBand(data, move ?? NO_MOVE)?.score ?? 0
 
 /** Sul computer: le frecce, i numeri, o tre tasti vicini. */
@@ -425,7 +426,5 @@ export const bandClient: ClientGame<BandData, BandMove, BandData, BandMove> = {
   Practice,
   Guide,
   Comparison,
-  describeScore: pointsText,
-  moveName: { one: 'esibizione', many: 'esibizioni' },
   tiebreakNote: 'A parità di punti vince chi ha fatto meno errori.',
 }

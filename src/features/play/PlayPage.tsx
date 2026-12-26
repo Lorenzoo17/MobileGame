@@ -10,10 +10,8 @@ import { BackBar, LoadError, Loading, Page } from '../../components/Page.tsx'
 import { AVATAR_FILL } from '../../styles/theme.ts'
 import { useCurrentUser } from '../auth/currentUser.ts'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
-import { clientGame } from './games/registry.ts'
+import { knowsGame, retryGame, useClientGame, type AnyClientGame } from './games/registry.ts'
 import { GameIntro, UnknownGame } from './GameIntro.tsx'
-
-type Game = NonNullable<ReturnType<typeof clientGame>>
 
 /** La partita ufficiale, uguale per ogni gioco: prima le regole, un solo invio, poi il confronto. */
 export function PlayPage() {
@@ -29,7 +27,7 @@ export function PlayPage() {
   const home = `/gruppi/${group.id}`
   const resultsPath = `${home}/sfide/${day}`
   const showResults = () => navigate(resultsPath, { replace: true })
-  const game = challenge && clientGame(challenge.game.id)
+  const { game, error: codeError } = useClientGame(challenge?.game.id)
 
   const send = (move: unknown) =>
     submit.mutate(move, {
@@ -40,9 +38,23 @@ export function PlayPage() {
       },
     })
 
-  if (challenge && !game) return <UnknownGame backTo={home} />
-  if (challenge && game?.Timed) return <TimedPlay challenge={challenge} game={game} home={home} resultsPath={resultsPath} />
-  if (challenge && !ready) {
+  if (challenge && !knowsGame(challenge.game.id)) return <UnknownGame backTo={home} />
+  if (!challenge || !game) {
+    return (
+      <Page>
+        <BackBar to={home} label="Torna al gruppo" title={challenge?.game.name} />
+        {error && !challenge ? (
+          <LoadError error={error} onRetry={() => void refetch()} />
+        ) : codeError ? (
+          <LoadError error={codeError} onRetry={retryGame} />
+        ) : (
+          <Loading />
+        )}
+      </Page>
+    )
+  }
+  if (game.Timed) return <TimedPlay challenge={challenge} game={game} home={home} resultsPath={resultsPath} />
+  if (!ready) {
     return (
       <GameIntro
         game={challenge.game}
@@ -50,15 +62,16 @@ export function PlayPage() {
         stakes="Sfida di oggi: un solo invio."
         startLabel="Inizia la sfida"
         onStart={() => setReady(true)}
+        Guide={game.Guide}
       />
     )
   }
 
   return (
     <Page fill>
-      <BackBar to={home} label="Torna al gruppo" title={challenge?.game.name} sound />
-      {challenge && <GameMusic game={challenge.game.id} />}
-      {challenge && game?.Play && challenge.data !== null && (
+      <BackBar to={home} label="Torna al gruppo" title={challenge.game.name} sound />
+      <GameMusic game={challenge.game.id} />
+      {game.Play && challenge.data !== null && (
         <game.Play
           data={challenge.data}
           color={AVATAR_FILL[me.avatar.color]}
@@ -68,7 +81,6 @@ export function PlayPage() {
           onStarted={setStarted}
         />
       )}
-      {!challenge && (error ? <LoadError error={error} onRetry={() => void refetch()} /> : <Loading />)}
       <LeaveGuard
         when={started && !submit.isPending}
         except={resultsPath}
@@ -83,7 +95,17 @@ export function PlayPage() {
  * I giochi a tempo: un turno alla volta, con il tempo contato dal server.
  * Chi ricarica riprende da dove era (il tempo intanto è andato avanti); chi esce e non torna perde la sfida.
  */
-function TimedPlay({ challenge, game, home, resultsPath }: { challenge: ChallengeDto; game: Game; home: string; resultsPath: string }) {
+function TimedPlay({
+  challenge,
+  game,
+  home,
+  resultsPath,
+}: {
+  challenge: ChallengeDto
+  game: AnyClientGame
+  home: string
+  resultsPath: string
+}) {
   const me = useCurrentUser()
   const group = useOpenGroup()
   const navigate = useNavigate()
@@ -116,6 +138,7 @@ function TimedPlay({ challenge, game, home, resultsPath }: { challenge: Challeng
         stakes="Un solo tentativo: se esci, la perdi."
         startLabel="Inizia la sfida"
         onStart={() => step.mutate({ kind: 'next' })}
+        Guide={game.Guide}
       />
     )
   }

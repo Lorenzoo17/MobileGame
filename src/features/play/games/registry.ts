@@ -1,64 +1,64 @@
+import { useQuery, type QueryClient } from '@tanstack/react-query'
 import type { GameId } from '../../../../shared/games.ts'
-import { canoeClient } from '../canoe/canoeClient.tsx'
-import { marblesClient } from '../marbles/marblesClient.tsx'
-import { bandClient } from '../band/bandClient.tsx'
-import { trafficClient } from '../traffic/trafficClient.tsx'
-import { fishingClient } from '../fishing/fishingClient.tsx'
-import { wiresClient } from '../wires/wiresClient.tsx'
-import { pipesClient } from '../pipes/pipesClient.tsx'
-import { popcornClient } from '../popcorn/popcornClient.tsx'
-import { lockClient } from '../lock/lockClient.tsx'
-import { ticketClient } from '../ticket/ticketClient.tsx'
-import { panelClient } from '../panel/panelClient.tsx'
-import { thiefClient } from '../thief/thiefClient.tsx'
-import { gelatoClient } from '../gelato/gelatoClient.tsx'
-import { runnerClient } from '../runner/runnerClient.tsx'
-import { ferryClient } from '../ferry/ferryClient.tsx'
-import { lightsClient } from '../lights/lightsClient.tsx'
-import { towerClient } from '../tower/towerClient.tsx'
-import { cupsClient } from '../cups/cupsClient.tsx'
-import { suitcaseClient } from '../suitcase/suitcaseClient.tsx'
-import { rollerClient } from '../roller/rollerClient.tsx'
-import { tennisClient } from '../tennis/tennisClient.tsx'
-import { trainClient } from '../train/trainClient.tsx'
 import type { ClientGame } from './types.ts'
 
 // Ogni gioco ha dati e mosse di forma diversa: le pagine li passano al modulo senza guardarci dentro.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyClientGame = ClientGame<any, any, any, any>
+export type AnyClientGame = ClientGame<any, any, any, any>
 
-const CLIENT_GAMES: Partial<Record<GameId, AnyClientGame>> = {
-  traghetto: ferryClient,
-  luci: lightsClient,
-  torre: towerClient,
-  cilindri: cupsClient,
-  valigia: suitcaseClient,
-  rullo: rollerClient,
-  trenino: trainClient,
-  tennis: tennisClient,
-  canoa: canoeClient,
-  corsa: runnerClient,
-  biglie: marblesClient,
-  gelati: gelatoClient,
-  banda: bandClient,
-  ingorgo: trafficClient,
-  pesca: fishingClient,
-  filo: wiresClient,
-  tubi: pipesClient,
-  popcorn: popcornClient,
-  scrigno: lockClient,
-  biglietto: ticketClient,
-  pannello: panelClient,
-  ladro: thiefClient,
+/** Il codice di ogni gioco si scarica solo quando serve: chi gioca alla Canoa non aspetta gli altri venti. */
+const LOADERS: Record<GameId, () => Promise<AnyClientGame>> = {
+  traghetto: () => import('../ferry/ferryClient.tsx').then((m) => m.ferryClient),
+  luci: () => import('../lights/lightsClient.tsx').then((m) => m.lightsClient),
+  torre: () => import('../tower/towerClient.tsx').then((m) => m.towerClient),
+  cilindri: () => import('../cups/cupsClient.tsx').then((m) => m.cupsClient),
+  valigia: () => import('../suitcase/suitcaseClient.tsx').then((m) => m.suitcaseClient),
+  rullo: () => import('../roller/rollerClient.tsx').then((m) => m.rollerClient),
+  trenino: () => import('../train/trainClient.tsx').then((m) => m.trainClient),
+  tennis: () => import('../tennis/tennisClient.tsx').then((m) => m.tennisClient),
+  canoa: () => import('../canoe/canoeClient.tsx').then((m) => m.canoeClient),
+  corsa: () => import('../runner/runnerClient.tsx').then((m) => m.runnerClient),
+  biglie: () => import('../marbles/marblesClient.tsx').then((m) => m.marblesClient),
+  gelati: () => import('../gelato/gelatoClient.tsx').then((m) => m.gelatoClient),
+  banda: () => import('../band/bandClient.tsx').then((m) => m.bandClient),
+  ingorgo: () => import('../traffic/trafficClient.tsx').then((m) => m.trafficClient),
+  pesca: () => import('../fishing/fishingClient.tsx').then((m) => m.fishingClient),
+  filo: () => import('../wires/wiresClient.tsx').then((m) => m.wiresClient),
+  tubi: () => import('../pipes/pipesClient.tsx').then((m) => m.pipesClient),
+  popcorn: () => import('../popcorn/popcornClient.tsx').then((m) => m.popcornClient),
+  scrigno: () => import('../lock/lockClient.tsx').then((m) => m.lockClient),
+  biglietto: () => import('../ticket/ticketClient.tsx').then((m) => m.ticketClient),
+  pannello: () => import('../panel/panelClient.tsx').then((m) => m.panelClient),
+  ladro: () => import('../thief/thiefClient.tsx').then((m) => m.thiefClient),
+  magneti: () => import('../magnets/magnetsClient.tsx').then((m) => m.magnetsClient),
+  strada: () => import('../road/roadClient.tsx').then((m) => m.roadClient),
 }
 
-/** Il punteggio a parole; chi ha abbandonato una partita a tempo ha perso la sfida. */
-export const scoreText = (gameId: string, score: number, forfeit = false) =>
-  forfeit ? 'sfida persa' : (clientGame(gameId)?.describeScore(score) ?? String(score))
+/** false se questa versione dell'app non conosce ancora il gioco. */
+export const knowsGame = (id: string): id is GameId => Object.hasOwn(LOADERS, id)
 
-/** Quello che si legge in classifica per tutti i giochi: la precisione, base dei punti. */
-export const precisionText = (accuracy: number, forfeit = false) => (forfeit ? 'sfida persa' : `precisione ${accuracy}%`)
+const codeOf = (id: GameId) => ({
+  queryKey: ['game-code', id],
+  queryFn: () =>
+    LOADERS[id]().catch(() => {
+      throw new Error('Il gioco non si è caricato. Controlla la connessione e riprova.')
+    }),
+  staleTime: Infinity,
+  gcTime: Infinity,
+  networkMode: 'always' as const,
+})
 
-/** null se questa versione dell'app non conosce ancora il gioco. */
-export const clientGame = (id: string): AnyClientGame | null =>
-  Object.hasOwn(CLIENT_GAMES, id) ? (CLIENT_GAMES[id as GameId] ?? null) : null
+/** Si porta avanti il lavoro: mentre si guarda la sfida di oggi il suo gioco si scarica già. */
+export const prepareGame = (client: QueryClient, id: string) => {
+  if (knowsGame(id)) void client.prefetchQuery(codeOf(id))
+}
+
+/** Il modulo di un gioco: finché non è arrivato game manca, e se non arriva c'è error. */
+export function useClientGame(id: string | undefined) {
+  const known = id !== undefined && knowsGame(id)
+  const { data, error } = useQuery({ ...codeOf(known ? id : 'traghetto'), enabled: known })
+  return { game: known ? data : undefined, error: known ? error : null }
+}
+
+/** Dopo un aggiornamento dell'app i file vecchi non ci sono più: per riprovare si ricarica la pagina. */
+export const retryGame = () => window.location.reload()

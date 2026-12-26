@@ -28,6 +28,7 @@ import { FormError } from '../../../components/FormError.tsx'
 import { useCurrentUser } from '../../auth/currentUser.ts'
 import { NightFair } from '../fair/NightFair.tsx'
 import type { ClientGame, VisibleResults } from '../games/types.ts'
+import { GAME_WORDS } from '../games/words.ts'
 import { Arrows, SteerHint, useSteer } from '../iso/steer.tsx'
 import { RoundClock } from '../RoundClock.tsx'
 import card from '../rounds/card.module.css'
@@ -52,7 +53,7 @@ const END_PAUSE_MS = 1_100
 /** Quante mosse possono aspettare che il trenino arrivi: chi tocca in fretta non ne perde. */
 const MAX_QUEUE = 4
 
-const pointsText = (n: number) => `${n} ${n === 1 ? 'punto' : 'punti'}`
+const pointsText = GAME_WORDS.trenino.score
 const movesText = (n: number) => `${n} ${n === 1 ? 'mossa' : 'mosse'}`
 const ease = (t: number) => 1 - (1 - t) ** 2
 /** Le frecce sulle caselle dove il trenino può andare. */
@@ -421,7 +422,5 @@ export const trainClient: ClientGame<TrainData, TrainMove, TrainMap, TrainRun> =
   Practice,
   Guide,
   Comparison,
-  describeScore: pointsText,
-  moveName: { one: 'livello', many: 'livelli' },
   tiebreakNote: 'A parità di punti vince chi ha finito i livelli in meno tempo.',
 }

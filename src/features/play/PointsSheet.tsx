@@ -6,7 +6,7 @@ import { Avatar } from '../../components/Avatar.tsx'
 import { formatNames, formatNumber } from '../../lib/format.ts'
 import { useCurrentUser } from '../auth/currentUser.ts'
 import { PlayerLink } from '../profile/PlayerLink.tsx'
-import { scoreText } from './games/registry.ts'
+import { scoreText } from './games/words.ts'
 import styles from './PointsSheet.module.css'
 
 const WEEK_NAMES = ['della prima settimana', 'della seconda settimana', 'della terza settimana', 'della settimana del boss']

@@ -612,6 +612,55 @@ export const SONGS: Record<GameId, Song> = {
       },
     },
   },
+  /** Nella macchina dei magneti: saltellante e un po' storta, come una pallina che cambia idea. */
+  magneti: {
+    bpm: 126,
+    beats: 4,
+    steps: 2,
+    lead: { with: 'marimba', level: 0.2 },
+    comp: { with: 'corda', level: 0.09, play: '.0.1.0.2' },
+    bass: { with: 'basso', level: 0.22, play: '1.5.1.5.' },
+    pad: 0.04,
+    drums: { legnetto: 'o..x..o.', cassa: 'o...o...' },
+    form: 'AABA',
+    parts: {
+      A: {
+        chords: 'Dm Dm Gm A Dm Bb A Dm',
+        tune: `D5 . F5 D5 . A4 . . | D5 . F5 A5 . F5 . . | G5 . Bb5 G5 . D5 . . | E5 . C#5 A4 . . . . |
+               D5 . F5 D5 . A4 . . | Bb4 . D5 F5 . D5 . . | E5 . A5 G5 . E5 . . | D5 - . D5 . . . .`,
+      },
+      B: {
+        chords: 'F C Dm A F C Gm A',
+        tune: `C5 . A5 . F5 . C5 . | G5 . E5 . C5 . G4 . | F5 . D5 . A5 . F5 . | E5 - C#5 - A4 . . . |
+               A5 . F5 . C5 . F5 . | G5 . C5 . E5 . G5 . | Bb5 . G5 . D5 . G5 . | A5 - - E5 C#5 . . .`,
+      },
+    },
+  },
+
+  /** In macchina sul lungomare: finestrini giù, di corsa, con il ritornello che si apre. */
+  strada: {
+    bpm: 158,
+    beats: 4,
+    steps: 2,
+    lead: { with: 'clarinetto', level: 0.15 },
+    comp: { with: 'marimba', level: 0.11, play: '0.12.012' },
+    bass: { with: 'basso', level: 0.24, play: '1.1.5.5.' },
+    pad: 0.04,
+    drums: { cassa: 'x..xx...', spazzola: '..x...x.', legnetto: 'oooooooo' },
+    form: 'AABAB',
+    parts: {
+      A: {
+        chords: 'D D G A D Bm G A',
+        tune: `F#5 . A5 . F#5 . D5 . | A4 . D5 . F#5 - - . | G5 . F#5 . D5 . B4 . | C#5 . E5 . A4 - - . |
+               F#5 . A5 . D6 . A5 . | B5 . A5 . F#5 . D5 . | G5 . B5 . A5 . G5 . | E5 - - . A5 . . .`,
+      },
+      B: {
+        chords: 'G D Em A G D A D',
+        tune: `B5 - G5 . D5 . G5 . | A5 - F#5 . D5 . . . | G5 . E5 . B4 . E5 . | C#5 . E5 . A5 - - . |
+               B5 . A5 . G5 . D5 . | F#5 . A5 . D5 . F#5 . | E5 . C#5 . A4 . C#5 . | D5 - - - . . . .`,
+      },
+    },
+  },
 }
 
 // ---------------------------------------------------------------- Dallo spartito alle note

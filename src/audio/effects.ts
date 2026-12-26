@@ -565,6 +565,46 @@ const RECIPES = {
       tone(out, { freq: 2100, slide: 2350, glide: 0.12, at: at + after, level: 0.13, attack: 0.01, decay: 0.16 })
     knock(out, at, 150, 0.4)
   },
+
+  // ---------------------------------------------------------------- Magneti impazziti
+  /** Un magnete si accende: un ronzio corto che sale. */
+  'magnet.on': (out, at) =>
+    tone(out, { freq: 95, slide: 150, glide: 0.12, at, level: 0.13, attack: 0.01, hold: 0.06, decay: 0.12, vibrato: [30, 60] }),
+  /** Un anello: la nota sale di anello in anello (n). */
+  'magnet.ring': (out, at, n) => run(out, at, 'marimba', [rung(n, 69), rung(n + 2, 69)], 0.06, 0.2),
+  /** Proprio in mezzo: la stessa salita, che brilla. */
+  'magnet.centre': (out, at, n) => run(out, at, 'carillon', [rung(n, 74), rung(n + 2, 74), rung(n + 4, 74)], 0.05, 0.2),
+  'magnet.miss': (out, at) => run(out, at, 'corda', [60, 55], 0.12, 0.24),
+  /** Rimbalzo sulla gomma. */
+  'magnet.bounce': (out, at) => tone(out, { freq: 210, slide: 520, glide: 0.1, at, level: 0.2, attack: 0.004, hold: 0.03, decay: 0.14 }),
+  /** Ferro contro ferro. */
+  'magnet.clank': (out, at) => run(out, at, 'carillon', [83, 78], 0.02, 0.1),
+  'magnet.spike': (out, at) => {
+    run(out, at, 'corda', [54, 48], 0.05, 0.26)
+    breath(out, { filter: 'highpass', freq: 1800, slide: 900, q: 0.7, at, level: 0.16, attack: 0.002, decay: 0.12 })
+  },
+  /** Finiti i cuori: la pallina cade in fondo alla macchina. */
+  'magnet.fall': (out, at) => tone(out, { freq: 640, slide: 110, glide: 0.7, at, level: 0.16, attack: 0.01, hold: 0.5, decay: 0.2 }),
+
+  // ---------------------------------------------------------------- Strada libera
+  /** Si cambia corsia: una sterzata corta. */
+  'road.swerve': (out, at) =>
+    breath(out, { filter: 'bandpass', freq: 900, slide: 1900, q: 1.6, at, level: 0.13, attack: 0.015, decay: 0.13 }),
+  /** Un ostacolo passa di fianco: un soffio che scende. */
+  'road.pass': (out, at) => breath(out, { filter: 'bandpass', freq: 1500, slide: 420, q: 0.8, at, level: 0.08, attack: 0.03, decay: 0.2 }),
+  /** Il taxi avvisa: due colpi di clacson. */
+  'road.horn': (out, at) => {
+    for (const gap of [0, 0.16]) {
+      tone(out, { freq: 466, at: at + gap, level: 0.07, attack: 0.008, hold: 0.07, decay: 0.05 })
+      tone(out, { freq: 587, at: at + gap, level: 0.06, attack: 0.008, hold: 0.07, decay: 0.05 })
+    }
+  },
+  /** Lo schianto: un botto e qualcosa che rotola via. */
+  'road.crash': (out, at) => {
+    knock(out, at, 95, 0.46)
+    breath(out, { filter: 'lowpass', freq: 2600, slide: 300, q: 0.7, at, level: 0.26, attack: 0.002, decay: 0.34 })
+    run(out, at + 0.18, 'marimba', [64, 59, 62, 55], 0.09, 0.16)
+  },
 } satisfies Record<string, Recipe>
 
 export type EffectName = keyof typeof RECIPES

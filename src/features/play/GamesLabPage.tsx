@@ -3,10 +3,10 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { GAME_IDS, GAMES } from '../../../shared/games.ts'
 import { GameMusic } from '../../audio/GameMusic.tsx'
-import { BackBar, Page } from '../../components/Page.tsx'
+import { BackBar, LoadError, Loading, Page } from '../../components/Page.tsx'
 import { AVATAR_FILL } from '../../styles/theme.ts'
 import { useCurrentUser } from '../auth/currentUser.ts'
-import { clientGame } from './games/registry.ts'
+import { retryGame, useClientGame } from './games/registry.ts'
 import { GameIntro, UnknownGame } from './GameIntro.tsx'
 import styles from './GamesLabPage.module.css'
 
@@ -20,8 +20,6 @@ const HOME = '/sala-prove'
 
 /** La lista dei giochi fatti finora: si sceglie, si leggono le regole, si gioca e si torna qui. */
 export function GamesLabPage() {
-  // Il più nuovo in cima.
-  const ready = [...GAME_IDS].reverse().filter((id) => clientGame(id))
   return (
     <Page>
       <BackBar to="/" label="Torna ai gruppi" />
@@ -31,7 +29,8 @@ export function GamesLabPage() {
         Solo per lo sviluppo: qui provi ogni gioco con tutti i livelli. Non dà punti e non va in classifica.
       </p>
       <ul className={styles.list}>
-        {ready.map((id) => (
+        {/* Il più nuovo in cima. */}
+        {[...GAME_IDS].reverse().map((id) => (
           <li key={id}>
             <Link to={`${HOME}/${id}`} className={styles.game}>
               <span className={styles.name}>{GAMES[id].name}</span>
@@ -50,9 +49,17 @@ export function GamesLabGamePage() {
   const { gameId = '' } = useParams()
   const me = useCurrentUser()
   const [playing, setPlaying] = useState(false)
-  const game = clientGame(gameId)
+  const { game, error } = useClientGame(gameId)
   const info = Object.hasOwn(GAMES, gameId) ? GAMES[gameId as keyof typeof GAMES] : null
-  if (!game || !info) return <UnknownGame backTo={HOME} />
+  if (!info) return <UnknownGame backTo={HOME} />
+  if (!game) {
+    return (
+      <Page>
+        <BackBar to={HOME} label="Torna ai giochi" title={info.name} />
+        {error ? <LoadError error={error} onRetry={retryGame} /> : <Loading />}
+      </Page>
+    )
+  }
 
   if (!playing) {
     return (
@@ -63,6 +70,7 @@ export function GamesLabGamePage() {
         stakes="Prova libera: non dà punti."
         startLabel="Gioca"
         onStart={() => setPlaying(true)}
+        Guide={game.Guide}
       />
     )
   }

@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react'
-import { lazy, Suspense } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { lazy, Suspense, useEffect } from 'react'
 import type { PlayerDto, TodayDto } from '../../../shared/api.ts'
 import { useToday } from '../../api/hooks.ts'
 import { Avatar } from '../../components/Avatar.tsx'
@@ -8,7 +9,8 @@ import { LoadError, Loading } from '../../components/Page.tsx'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
 import { PlayerLink } from '../profile/PlayerLink.tsx'
 import { Countdown } from './Countdown.tsx'
-import { clientGame, precisionText } from './games/registry.ts'
+import { prepareGame } from './games/registry.ts'
+import { precisionText, wordsOf } from './games/words.ts'
 import { SceneBoundary } from './scene/SceneBoundary.tsx'
 import styles from './TodayPage.module.css'
 import { TodayStandings } from './TodayStandings.tsx'
@@ -53,7 +55,7 @@ function Players({ members, today }: { members: PlayerDto[]; today: TodayDto }) 
 }
 
 function Actions({ today }: { today: TodayDto }) {
-  const game = clientGame(today.game.id)
+  const words = wordsOf(today.game.id)
   if (today.mine) {
     const { accuracy, points, forfeit } = today.mine
     return (
@@ -61,7 +63,7 @@ function Actions({ today }: { today: TodayDto }) {
         <p className={styles.mine}>
           {precisionText(accuracy, forfeit)}, <strong>{points}</strong> punti
         </p>
-        <ButtonLink to={`sfide/${today.date}`}>Confronta {game ? `le ${game.moveName.many}` : 'i risultati'}</ButtonLink>
+        <ButtonLink to={`sfide/${today.date}`}>Confronta {words ? `le ${words.moves}` : 'i risultati'}</ButtonLink>
       </div>
     )
   }
@@ -79,6 +81,11 @@ function Actions({ today }: { today: TodayDto }) {
 export function TodayPage() {
   const group = useOpenGroup()
   const { data: today, error, refetch } = useToday(group.id)
+  const client = useQueryClient()
+  const gameId = today?.game.id
+  useEffect(() => {
+    if (gameId) prepareGame(client, gameId)
+  }, [client, gameId])
 
   if (!today) return error ? <LoadError error={error} onRetry={() => void refetch()} /> : <Loading />
 

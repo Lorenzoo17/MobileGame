@@ -24,6 +24,7 @@ import { Button } from '../../../components/Button.tsx'
 import { FormError } from '../../../components/FormError.tsx'
 import { useCurrentUser } from '../../auth/currentUser.ts'
 import type { ClientGame, VisibleResults } from '../games/types.ts'
+import { GAME_WORDS } from '../games/words.ts'
 import card from '../rounds/card.module.css'
 import {
   EntryList,
@@ -43,7 +44,7 @@ import { bladeAt, River, type Paddler, type Ring } from './River.tsx'
 const END_PAUSE_MS = 1_300
 const NO_MOVE: CanoeMove = { strokes: [] }
 
-const metresText = (n: number) => `${n} ${n === 1 ? 'metro' : 'metri'}`
+const metresText = GAME_WORDS.canoa.score
 const metresOf = (data: CanoeData, move: CanoeMove | null) => countCanoe(data, move ?? NO_MOVE)?.score ?? 0
 const HIT_TEXT: Record<Hit, string> = {
   sponda: 'contro la sponda',
@@ -404,7 +405,5 @@ export const canoeClient: ClientGame<CanoeData, CanoeMove, CanoeData, CanoeMove>
   Practice,
   Guide,
   Comparison,
-  describeScore: metresText,
-  moveName: { one: 'discesa', many: 'discese' },
   tiebreakNote: 'A parità di metri vince chi è arrivato qualche centimetro più in là.',
 }

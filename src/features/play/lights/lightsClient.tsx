@@ -244,7 +244,5 @@ export const lightsClient: ClientGame<LightsData, LightsMove, LightsRound, numbe
   Practice,
   Guide,
   Comparison,
-  describeScore: (score) => lightsText(score),
-  moveName: { one: 'sequenza', many: 'sequenze' },
   tiebreakNote: 'A parità di luci si è pari merito.',
 }

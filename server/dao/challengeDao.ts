@@ -40,7 +40,7 @@ export function createChallengeDao(db: Database) {
   // Tutto in una istruzione: se nel frattempo qualcuno consegna, la sfida non cambia più.
   const replace = db.prepare(
     `UPDATE challenges SET game_id = ?, rules_version = ?, data = ?, best_score = ?, created_at = ?
-     WHERE group_id = ? AND day = ? AND game_id <> ? AND closed_at IS NULL
+     WHERE group_id = ? AND day = ? AND (game_id <> ? OR rules_version <> ?) AND closed_at IS NULL
        AND NOT EXISTS (SELECT 1 FROM results r WHERE r.group_id = challenges.group_id AND r.day = challenges.day)
        AND NOT EXISTS (SELECT 1 FROM attempts a WHERE a.group_id = challenges.group_id AND a.day = challenges.day)`,
   )
@@ -58,12 +58,12 @@ export function createChallengeDao(db: Database) {
       return this.find(groupId, day)!
     },
     /**
-     * Mette un altro gioco al posto di quello della sfida, ma solo se ancora nessuno l'ha consegnata né iniziata.
+     * Mette un altro gioco (o le sue regole nuove) al posto di quello della sfida, ma solo se ancora nessuno l'ha consegnata né iniziata.
      * Restituisce la sfida che c'è davvero dopo il tentativo.
      */
     replaceUnplayed(challenge: Challenge): Challenge {
       const { groupId, day, gameId, rulesVersion, data, bestScore, createdAt } = challenge
-      replace.run(gameId, rulesVersion, JSON.stringify(data), bestScore, createdAt, groupId, day, gameId)
+      replace.run(gameId, rulesVersion, JSON.stringify(data), bestScore, createdAt, groupId, day, gameId, rulesVersion)
       return this.find(groupId, day)!
     },
     find(groupId: string, day: string): Challenge | null {

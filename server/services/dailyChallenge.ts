@@ -30,8 +30,8 @@ export function createDailyChallenge({ daos, games, clock }: Pick<Context, 'daos
 
   /**
    * La prima persona che apre la giornata fa nascere la sfida; da lì in poi è la stessa per tutti.
-   * Se oggi il gioco del giorno è cambiato (per ora succede quando arriva un minigioco nuovo)
-   * e nessuno l'ha ancora consegnata né iniziata, la sfida si rifà con il gioco nuovo.
+   * Se oggi il gioco del giorno è cambiato, o sono cambiate le sue regole (rulesVersion),
+   * e nessuno l'ha ancora consegnata né iniziata, la sfida si rifà con quello nuovo.
    * Da rivedere quando si decide la rotazione vera.
    */
   const challengeOn = (group: Group, day: string): Challenge => {
@@ -39,7 +39,8 @@ export function createDailyChallenge({ daos, games, clock }: Pick<Context, 'daos
     // Chi è entrato dopo che avevano giocato tutti: la sfida di oggi si riapre anche per lui.
     if (isToday) reopenIfMissing(group.id, day)
     const existing = challenges.find(group.id, day)
-    if (existing && (!isToday || existing.closedAt !== null || existing.gameId === games.forDay(day).id)) return existing
+    const upToDate = (c: Challenge) => c.gameId === games.forDay(day).id && c.rulesVersion === games.forDay(day).rulesVersion
+    if (existing && (!isToday || existing.closedAt !== null || upToDate(existing))) return existing
     if (!isToday) throw notFound('Non c’è nessuna sfida in questo giorno.')
     const fresh = newChallenge(group, day)
     return existing ? challenges.replaceUnplayed(fresh) : challenges.insertOrFind(fresh)
