@@ -1,0 +1,284 @@
+/* La corda riempie tutto lo schermo sotto il titolo, fino ai bordi. */
+.play {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 calc(-1 * var(--gutter)) calc(-14px - var(--safe-bottom));
+  overflow: hidden;
+  background: #8fdcff;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+
+/* Sta tutto in una schermata, anche sui telefoni più bassi. */
+main:has(.play) {
+  min-height: 0;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+}
+
+.top {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  left: 14px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.sign {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 7px 16px 8px;
+  white-space: nowrap;
+  border-radius: 999px;
+  background: #1d1445;
+  color: #ffffff;
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.count {
+  color: #ffd43b;
+  font-size: 1.8rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* Per quanto si moltiplicano i metri: verde se si è dritti, arancione se in più si corre. */
+.bonus {
+  min-width: 2.2em;
+  padding: 2px 9px 3px;
+  border-radius: 999px;
+  background: #473a80;
+  text-align: center;
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.lit {
+  background: #19c98f;
+  color: #1d1445;
+}
+
+.hot {
+  background: #ff9f43;
+}
+
+.over {
+  margin: 0;
+  padding: 6px 18px;
+  border: 3px solid #1d1445;
+  border-radius: 14px;
+  background: #ffd43b;
+  color: #1d1445;
+  font-size: 1.3rem;
+  font-weight: 900;
+  rotate: -3deg;
+  animation: pop 220ms ease-out;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.5);
+  }
+}
+
+/* Cosa sta per succedere: sotto ai punti, e se ne va da solo. */
+.notice {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  padding: 4px 14px 5px;
+  border: 3px solid #1d1445;
+  border-radius: 12px;
+  background: #ffd43b;
+  color: #1d1445;
+  font-size: 1.2rem;
+  font-weight: 900;
+  white-space: nowrap;
+  animation: tell 1700ms ease-out both;
+}
+
+@keyframes tell {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  10% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  16%,
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.bottom {
+  position: absolute;
+  right: 0;
+  bottom: calc(14px + var(--safe-bottom));
+  left: 0;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  pointer-events: none;
+  transition: opacity 160ms;
+}
+
+.gauge {
+  width: min(56vw, 230px);
+}
+
+.pace {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-width: 196px;
+  min-height: 54px;
+  padding: 0 20px;
+  border: 3px solid #1d1445;
+  border-radius: 999px;
+  background: #ffd43b;
+  color: #1d1445;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 900;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.fast {
+  background: #ffffff;
+}
+
+.pace:active {
+  transform: scale(0.96);
+}
+
+/* Prima di salire sulla corda: cosa si deve fare. */
+.hint {
+  margin: 0 0 8px;
+  padding: 10px 18px;
+  border-radius: 18px;
+  background: rgb(29 20 69 / 88%);
+  color: #ffffff;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* Sulla prima corda: la mano dalla parte dove toccare. */
+.help {
+  position: absolute;
+  top: 58%;
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: rgb(29 20 69 / 82%);
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 160ms;
+}
+
+.left {
+  left: 10px;
+}
+
+.right {
+  right: 10px;
+}
+
+.gone {
+  opacity: 0;
+}
+
+.reveal {
+  margin-block: auto;
+}
+
+.small {
+  height: clamp(170px, 34svh, 300px);
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.guide {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.finger {
+  position: absolute;
+  bottom: 6%;
+  left: 6%;
+  color: #ffffff;
+  filter: drop-shadow(0 1px 0 #1d1445) drop-shadow(0 -1px 0 #1d1445) drop-shadow(1px 0 0 #1d1445) drop-shadow(-1px 0 0 #1d1445);
+}
+
+.side {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.side figure {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.side .small {
+  height: 168px;
+}
+
+.side figcaption {
+  display: grid;
+  gap: 2px;
+  font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .over,
+  .notice {
+    animation-name: none;
+  }
+}
+
+/* Sui telefoni più piccoli le regole devono stare tutte in una schermata. */
+@media (max-height: 600px) {
+  .guide {
+    aspect-ratio: 1 / 0.88;
+  }
+
+  .reveal .small {
+    height: 170px;
+  }
+}

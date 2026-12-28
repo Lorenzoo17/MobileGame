@@ -6,7 +6,8 @@ import { GAME_WORDS, scoreText } from '../src/features/play/games/words.ts'
 
 test('ogni gioco sa dire il suo punteggio senza essere scaricato', () => {
   assert.deepEqual(Object.keys(GAME_WORDS).sort(), [...GAME_IDS].sort())
-  for (const id of GAME_IDS) assert.match(scoreText(id, 1), /^[\d.,]+ \S/)
+  // Un numero e la sua unità: staccata («12 metri»), oppure il segno di percentuale attaccato («97,52%»).
+  for (const id of GAME_IDS) assert.match(scoreText(id, 1), /^[\d.,]+(%| \S)/)
   assert.equal(scoreText('canoa', 1), '1 metro')
   assert.equal(scoreText('canoa', 1234), '1234 metri')
   assert.equal(scoreText('canoa', 12, true), 'sfida persa')

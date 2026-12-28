@@ -14,6 +14,12 @@ const metres = counted('metro', 'metri')
 const points = counted('punto', 'punti')
 const coins = counted('gettone', 'gettoni')
 const prizes = counted('premio', 'premi')
+/** I secondi con la virgola: "12,40 s". */
+export const secondsText = (ms: number, digits = 2) =>
+  `${(ms / 1000).toLocaleString('it-IT', { minimumFractionDigits: digits, maximumFractionDigits: digits })} s`
+
+export const percentText = (percent: number) =>
+  `${percent.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`
 
 export type GameWords = {
   /** Il punteggio a parole: "18 passeggeri". */
@@ -50,6 +56,29 @@ export const GAME_WORDS: Record<GameId, GameWords> = {
   strada: { score: metres, moves: 'corse' },
   conquista: { score: points, moves: 'partite' },
   volo: { score: points, moves: 'partite' },
+  gravita: { score: points, moves: 'corse' },
+  equilibrio: { score: points, moves: 'camminate' },
+  tocchi: { score: counted('tocco', 'tocchi'), moves: 'partite' },
+  // Qui il punteggio è quanto manca al tempo peggiore: 5 secondi in cinque prove, 190 secondi in dieci conti (shared/quick).
+  riflessi: { score: (score) => secondsText(1_000 - score / 5, 3), moves: 'prove' },
+  conti: { score: (score) => secondsText(190_000 - score), moves: 'risposte' },
+  centro: { score: (score) => percentText(score / 100), moves: 'mire' },
+  blocchi: { score: counted('blocco', 'blocchi'), moves: 'torri' },
+  coltelli: { score: points, moves: 'partite' },
+  frecce: { score: counted('freccia', 'frecce'), moves: 'partite' },
+  serpente: { score: counted('caramella', 'caramelle'), moves: 'partite' },
+  corda: { score: counted('salto', 'salti'), moves: 'partite' },
+  // Anche qui si parte dal peggio: 9 secondi di errore, 190 e 105 secondi di tempo, 100% di errore (shared/quick).
+  cronometro: { score: (score) => `${secondsText(9_000 - score, 3)} totali`, moves: 'prove' },
+  palloncini: { score: (score) => secondsText(190_000 - score), moves: 'partite' },
+  colori: { score: points, moves: 'risposte' },
+  rana: { score: points, moves: 'partite' },
+  intruso: { score: counted('intruso', 'intrusi'), moves: 'partite' },
+  misura: { score: (score) => `${percentText((10_000 - score) / 100)} di errore`, moves: 'misure' },
+  ghiaccio: { score: points, moves: 'partite' },
+  mosca: { score: points, moves: 'partite' },
+  quanti: { score: points, moves: 'risposte' },
+  gonfia: { score: (score) => secondsText(105_000 - score), moves: 'partite' },
 }
 
 /** null se questa versione dell'app non conosce ancora il gioco (o non lo conosce più). */

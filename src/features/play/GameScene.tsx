@@ -645,6 +645,395 @@ const BigFlight = () => (
   </Floating>
 )
 
+/** La casetta sta in bilico sul tetto, e chi gioca corre su quello che era il pavimento. */
+const UpsideDown = () => (
+  <Floating sway={0.05}>
+    <Moving at={[0, 0.62, 0]} move={(it, t) => (it.rotation.z = Math.PI + Math.sin(t * 1.5) * 0.07)}>
+      <group rotation={[0, -0.45, 0]} scale={0.82}>
+        <Model pack="gravitypreview" name="house" />
+      </group>
+    </Moving>
+    <Moving
+      at={[0, 0.62, 0]}
+      move={(it, t) => {
+        it.position.set(Math.sin(t * 1.5) * 0.36, 0.62 + Math.abs(Math.sin(t * 6)) * 0.12, 0)
+        it.rotation.y = Math.cos(t * 1.5) > 0 ? 0.35 : -0.35
+      }}
+    >
+      <Model pack="gravitypreview" name="runner" />
+    </Moving>
+    {[-1, 1].map((s) => (
+      <Moving key={s} at={[s * 1.12, s * 0.42 - 0.1, 0.1]} move={(it, t) => (it.rotation.y = t * 1.8 + s)}>
+        <Model pack="gravitypreview" name="coin" />
+      </Moving>
+    ))}
+  </Floating>
+)
+
+/** Sulla corda: chi cammina pende di qua e di là, con l'uccellino sull'asta. */
+const Tightrope = () => (
+  <Floating sway={0.03}>
+    <group position={[0, -0.95, 0.1]} scale={1.14}>
+      <group rotation={[0, -0.35, 0]}>
+        <Model pack="tightropepreview" name="cord" />
+      </group>
+      <Moving move={(it, t) => (it.rotation.z = Math.sin(t * 1.4) * 0.13 + Math.sin(t * 3.1) * 0.03)}>
+        <Model pack="tightropepreview" name="walker" />
+      </Moving>
+    </group>
+  </Floating>
+)
+
+// ---------------------------------------------------------------- I giochi veloci
+
+/** Il pallone che si gonfia, una pompata alla volta. */
+const Taps = () => (
+  <Floating sway={0.03}>
+    <Moving
+      at={[-0.35, -0.75, 0]}
+      move={(it, t) => {
+        const beat = part(t, 3.2) * 8
+        it.scale.setScalar(0.68 + 0.05 * Math.min(8, Math.floor(beat) + Math.min(1, (beat % 1) * 4)))
+      }}
+    >
+      <Model pack="tapspreview" name="balloon" />
+    </Moving>
+    <group position={[0.75, -1.2, 0.1]}>
+      <Model pack="tapspreview" name="pump" />
+      <Moving at={[0, 0.72, 0]} move={(it, t) => (it.position.y = 0.5 + 0.22 * Math.abs(Math.cos(part(t, 3.2) * 8 * Math.PI)))}>
+        <Model pack="tapspreview" name="handle" />
+      </Moving>
+    </group>
+  </Floating>
+)
+
+/** Il lampione dorme, poi si accende di colpo. */
+function Reflexes() {
+  const [on, setOn] = useState(reducedMotion)
+  useFrame(({ clock }) => {
+    if (!reducedMotion) setOn(clock.elapsedTime % 2.6 > 1.6)
+  })
+  return (
+    <Floating sway={0.03}>
+      <group position={[0, -1.3, 0]}>
+        <Model pack="reactpreview" name={on ? 'on' : 'off'} />
+      </group>
+    </Floating>
+  )
+}
+
+const SIGNS = ['piu', 'per', 'meno']
+const Maths = () => (
+  <Floating sway={0.03}>
+    <group position={[0, -1.15, 0]}>
+      <Model pack="mathspreview" name="board" />
+    </group>
+    {SIGNS.map((name, i) => (
+      <Moving
+        key={name}
+        at={[(i - 1) * 0.85, 1.05, 0.2]}
+        move={(it, t) => {
+          it.position.y = 1.05 + Math.sin(t * 2 + i * 2) * 0.09
+          it.rotation.y = Math.sin(t * 1.4 + i) * 0.5
+        }}
+      >
+        <Model pack="mathspreview" name={name} />
+      </Moving>
+    ))}
+  </Floating>
+)
+
+/** Il mirino gira intorno e si ferma nel mezzo. */
+const Center = () => (
+  <Floating>
+    <group scale={1.08}>
+      <Model pack="centerpreview" name="paper" />
+      <Moving
+        at={[0, 0, 0.3]}
+        move={(it, t) => {
+          const far = 0.62 * Math.max(0, 1 - part(t, 3) * 1.7)
+          it.position.set(Math.cos(t * 2.4) * far, Math.sin(t * 2.4) * far, 0.3)
+        }}
+      >
+        <Model pack="centerpreview" name="aim" />
+      </Moving>
+    </group>
+  </Floating>
+)
+
+/** L'ultimo blocco scorre sopra la torre. */
+const Blocks = () => (
+  <Floating sway={0.02}>
+    <group position={[0, -1.25, 0]}>
+      <Model pack="stackpreview" name="tower" />
+      <Moving at={[0.3, 1.8, 0]} move={(it, t) => (it.position.x = Math.sin(t * 2) * 0.62)}>
+        <Model pack="stackpreview" name="block" />
+      </Moving>
+    </group>
+  </Floating>
+)
+
+/** Il bersaglio gira, il coltello aspetta il suo momento. */
+const Knives = () => (
+  <Floating sway={0.03}>
+    <Moving at={[0, 0.3, 0]} move={(it, t) => (it.rotation.z = t * 0.9)}>
+      <Model pack="knivespreview" name="wheel" />
+    </Moving>
+    <Moving at={[0, -0.75, 0.1]} move={(it, t) => (it.position.y = -0.72 + Math.sin(t * 4) * 0.04)}>
+      <Model pack="knivespreview" name="knife" />
+    </Moving>
+  </Floating>
+)
+
+/** Tre frecce, e ognuna scatta dalla sua parte. */
+const WAYS = [
+  { name: 'su', x: 0, y: 0.62, way: [0, 1], turn: 0 },
+  { name: 'destra', x: 0.62, y: -0.42, way: [1, 0], turn: -Math.PI / 2 },
+  { name: 'sinistra', x: -0.62, y: -0.42, way: [-1, 0], turn: Math.PI / 2 },
+] as const
+const Arrows = () => (
+  <Floating sway={0.03}>
+    {WAYS.map(({ name, x, y, way, turn }, i) => (
+      <Moving
+        key={name}
+        at={[x, y, 0]}
+        turn={[0, 0, turn]}
+        scale={0.88}
+        move={(it, t) => {
+          const push = Math.max(0, Math.sin(part(t, 2.4, -i / 3) * Math.PI * 3)) * (part(t, 2.4, 1 - i / 3) < 1 / 3 ? 0.24 : 0)
+          it.position.set(x + way[0] * push, y + way[1] * push, 0)
+        }}
+      >
+        <Model pack="arrowspreview" name={name} />
+      </Moving>
+    ))}
+  </Floating>
+)
+
+const Snake = () => (
+  <Floating sway={0.04}>
+    <group position={[0.05, -0.75, 0]} scale={1.05}>
+      <Model pack="snakepreview" name="snake" />
+      <Moving at={[0.25, 1.25, 0.35]} move={(it, t) => void ((it.position.y = 1.25 + Math.sin(t * 3) * 0.08), (it.rotation.y = t * 1.2))}>
+        <Model pack="snakepreview" name="sweet" />
+      </Moving>
+    </group>
+  </Floating>
+)
+
+/** La corda gira, e chi salta stacca i piedi quando gli passa sotto. */
+const ROUND = 1.15
+const Skipping = () => (
+  <Floating sway={0}>
+    <Moving
+      at={[0, -0.95, 0]}
+      move={(it, t) => (it.position.y = -0.95 + 0.42 * Math.max(0, Math.cos(part(t, ROUND) * Math.PI * 2)) ** 0.7)}
+    >
+      <Model pack="ropepreview" name="jumper" />
+      <Moving at={[0, 0.72, 0]} move={(it, t) => (it.rotation.x = part(t, ROUND) * Math.PI * 2)}>
+        <Model pack="ropepreview" name="rope" />
+      </Moving>
+    </Moving>
+  </Floating>
+)
+
+/** La lancetta corre, poi si ferma: chissà se era il momento giusto. */
+const Stopwatch = () => (
+  <Floating>
+    <group position={[0, -0.18, 0]} scale={1.12}>
+      <Model pack="stopwatchpreview" name="watch" />
+      <Moving at={[0, 0, 0.22]} move={(it, t) => (it.rotation.z = -Math.min(1, part(t, 3.4) * 1.5) * Math.PI * 2)}>
+        <Model pack="stopwatchpreview" name="hand" />
+      </Moving>
+    </group>
+  </Floating>
+)
+
+/** Uno, due, tre: ognuno sale quando tocca a lui. */
+const COUNTED = [
+  { name: 'uno', x: -0.72, y: -0.62 },
+  { name: 'due', x: 0.02, y: 0.02 },
+  { name: 'tre', x: 0.76, y: -0.5 },
+]
+const Numbers = () => (
+  <Floating sway={0.03}>
+    {COUNTED.map(({ name, x, y }, i) => (
+      <Moving
+        key={name}
+        at={[x, y, 0]}
+        move={(it, t) => {
+          const now = part(t, 3, -i / 3)
+          it.scale.setScalar(0.92 + (now < 1 / 3 ? 0.14 * Math.sin(now * 3 * Math.PI) : 0))
+          it.position.y = y + Math.sin(t * 1.8 + i * 2) * 0.05
+        }}
+      >
+        <Model pack="orderpreview" name={name} />
+      </Moving>
+    ))}
+  </Floating>
+)
+
+const Painter = () => (
+  <Floating>
+    <group position={[0, -0.15, 0]} scale={1.05}>
+      <Model pack="inkpreview" name="board" />
+      <Moving
+        at={[0.4, 0.42, 0.24]}
+        turn={[0.35, 0, -0.5]}
+        move={(it, t) => {
+          it.position.x = 0.4 + Math.sin(t * 2.6) * 0.09
+          it.position.y = 0.42 + Math.cos(t * 2.6) * 0.06
+        }}
+      >
+        <Model pack="inkpreview" name="brush" />
+      </Moving>
+    </group>
+  </Floating>
+)
+
+/** Si schiaccia, salta e torna giù al centro della ninfea. */
+const Frog = () => (
+  <Floating sway={0.04}>
+    <group position={[0, -0.95, 0]} rotation={[0.18, -0.35, 0]} scale={1.4}>
+      <Model pack="frogpreview" name="lily" />
+      <Moving
+        at={[0, 0.15, 0]}
+        move={(it, t) => {
+          const now = part(t, 2)
+          const up = now > 0.4 && now < 0.85 ? Math.sin(((now - 0.4) / 0.45) * Math.PI) : 0
+          const flat = now < 0.4 ? 1 - 0.22 * Math.sin((now / 0.4) * (Math.PI / 2)) : 1 + up * 0.12
+          it.position.y = 0.15 + up * 0.72
+          it.scale.set(2 - flat, flat, 2 - flat)
+        }}
+      >
+        <Model pack="frogpreview" name="frog" />
+      </Moving>
+    </group>
+  </Floating>
+)
+
+/** Tre uguali e uno che fa l'occhiolino: la lente gli passa davanti. */
+const Impostor = () => (
+  <Floating sway={0.03}>
+    {[0, 1, 2, 3].map((i) => (
+      <group key={i} position={[(i % 2) * 1.16 - 0.58, i < 2 ? 0.58 : -0.58, 0]} scale={0.54}>
+        <Model pack="oddpreview" name={i === 1 ? 'odd' : 'same'} />
+      </group>
+    ))}
+    <Moving
+      at={[0.6, 0.52, 0.62]}
+      move={(it, t) => {
+        it.position.x = 0.6 + Math.min(0, Math.sin(t * 1.1)) * 1.05
+        it.position.y = 0.52 + Math.min(0, Math.sin(t * 1.1 + 0.8)) * 0.6
+      }}
+    >
+      <Model pack="oddpreview" name="lens" />
+    </Moving>
+  </Floating>
+)
+
+/** La riga si allunga e si accorcia sopra il righello. */
+const Measure = () => {
+  const long = (t: number) => 1.15 + Math.sin(t * 1.6) * 0.62
+  return (
+    <Floating>
+      <group rotation={[0, 0, 0.16]} scale={1.25}>
+        <group position={[0, -0.34, 0]}>
+          <Model pack="measurepreview" name="ruler" />
+        </group>
+        <Moving at={[-1, 0.4, 0.05]} move={(it, t) => (it.scale.x = long(t))}>
+          <Model pack="measurepreview" name="line" />
+        </Moving>
+        <group position={[-1, 0.4, 0.05]}>
+          <Model pack="measurepreview" name="end" />
+        </group>
+        <Moving at={[0.15, 0.4, 0.05]} move={(it, t) => (it.position.x = -1 + long(t))}>
+          <Model pack="measurepreview" name="end" />
+        </Moving>
+      </group>
+    </Floating>
+  )
+}
+
+/** Il vassoio dondola e il cubetto scivola di qua e di là. */
+const IceCube = () => (
+  <Floating sway={0.02}>
+    <group position={[0, -0.18, 0]}>
+      <group position={[0, -0.18, 0]} scale={1.1}>
+        <Model pack="icepreview" name="glove" />
+      </group>
+      <Moving move={(it, t) => (it.rotation.z = Math.sin(t * 1.9) * 0.17)}>
+        <group rotation={[0.16, 0, 0]}>
+          <Model pack="icepreview" name="tray" />
+          <Moving at={[0, 0.12, 0.1]} move={(it, t) => (it.position.x = -Math.sin(t * 1.9 - 0.9) * 0.55)}>
+            <Model pack="icepreview" name="cube" />
+          </Moving>
+        </group>
+      </Moving>
+    </group>
+  </Floating>
+)
+
+/** La mosca ronza e batte le ali. */
+const Fly = () => (
+  <Floating sway={0.04}>
+    <Moving
+      at={[0, 0, 0]}
+      scale={1.4}
+      move={(it, t) => {
+        it.position.set(Math.sin(t * 2.3) * 0.16, Math.sin(t * 3.7) * 0.1, 0)
+        it.rotation.set(0.45, -0.45 + Math.sin(t * 1.7) * 0.25, 0)
+      }}
+    >
+      <Model pack="flypreview" name="fly" />
+      {[1, -1].map((s) => (
+        <group key={s} position={[s * 0.14, 0.24, 0]} scale={[s, 1, 1]}>
+          <Moving move={(it, t) => (it.rotation.z = 0.35 + Math.sin(t * 34) * 0.32)}>
+            <Model pack="flypreview" name="wing" />
+          </Moving>
+        </group>
+      ))}
+    </Moving>
+  </Floating>
+)
+
+/** Le caramelle intorno al punto di domanda: appaiono e spariscono. */
+const RING = Array.from({ length: 8 }, (_, i) => ({ a: (i * Math.PI) / 4 + 0.3, far: 1.02 + (i % 2) * 0.18 }))
+const Guess = () => (
+  <Floating>
+    <group position={[0, -0.32, 0]} scale={0.92}>
+      <Model pack="howmanypreview" name="question" />
+    </group>
+    <Moving move={(it, t) => it.scale.setScalar(Math.min(1, Math.max(0.001, Math.sin(part(t, 3.4) * Math.PI) * 2.4)))}>
+      {RING.map(({ a, far }, i) => (
+        <group key={i} position={[Math.cos(a) * far, Math.sin(a) * far, (i % 3) * 0.12 - 0.1]} rotation={[0, 0, a]} scale={0.8}>
+          <Model pack="howmanypreview" name="sweet" />
+        </group>
+      ))}
+    </Moving>
+  </Floating>
+)
+
+/** Rosso, azzurro, rosso, azzurro: e il palloncino è lì lì per scoppiare. */
+const Inflate = () => (
+  <Floating sway={0.02}>
+    <Moving at={[0, -0.7, -0.1]} move={(it, t) => it.scale.setScalar(0.8 + 0.28 * part(t, 2.8) + Math.sin(t * 14) * 0.008)}>
+      <Model pack="inflatepreview" name="balloon" />
+    </Moving>
+    {(['left', 'right'] as const).map((name, i) => (
+      <group key={name} position={[i ? 0.66 : -0.66, -1.16, 0.35]} rotation={[0.25, 0, 0]}>
+        <Model pack="inflatepreview" name="base" />
+        <Moving
+          at={[0, 0.14, 0]}
+          move={(it, t) => (it.position.y = 0.14 - 0.12 * Math.max(0, Math.sin(t * ((Math.PI * 2) / 0.7) + i * Math.PI)))}
+        >
+          <Model pack="inflatepreview" name={name} />
+        </Moving>
+      </group>
+    ))}
+  </Floating>
+)
+
 const SCENES: Record<GameId, () => ReactNode> = {
   traghetto: Ferry,
   luci: Lights,
@@ -672,6 +1061,27 @@ const SCENES: Record<GameId, () => ReactNode> = {
   strada: OpenRoad,
   conquista: LoopTheLoop,
   volo: BigFlight,
+  gravita: UpsideDown,
+  equilibrio: Tightrope,
+  tocchi: Taps,
+  riflessi: Reflexes,
+  conti: Maths,
+  centro: Center,
+  blocchi: Blocks,
+  coltelli: Knives,
+  frecce: Arrows,
+  serpente: Snake,
+  corda: Skipping,
+  cronometro: Stopwatch,
+  palloncini: Numbers,
+  colori: Painter,
+  rana: Frog,
+  intruso: Impostor,
+  misura: Measure,
+  ghiaccio: IceCube,
+  mosca: Fly,
+  quanti: Guess,
+  gonfia: Inflate,
 }
 
 /** Un gioco senza scena sua (uno nuovo, che l'app non conosce ancora) usa quella del Traghetto. */

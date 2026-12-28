@@ -2,6 +2,8 @@ import { canoeGame } from './canoe.ts'
 import { magnetsGame } from './magnets.ts'
 import { conquestGame } from './conquest.ts'
 import { roadGame } from './road.ts'
+import { balanceGame } from './balance.ts'
+import { gravityGame } from './gravity.ts'
 import { swingGame } from './swing.ts'
 import { marblesGame } from './marbles.ts'
 import { bandGame } from './band.ts'
@@ -22,6 +24,7 @@ import { towerGame } from './tower.ts'
 import { cupsGame } from './cups.ts'
 import { suitcaseGame } from './suitcase.ts'
 import { rollerGame } from './roller.ts'
+import { quickGames } from './quick.ts'
 import { tennisGame } from './tennis.ts'
 import { trainGame } from './train.ts'
 import { RETIRED_GAMES, type GameInfo } from '../../shared/games.ts'
@@ -55,6 +58,9 @@ export const READY_GAMES: readonly AnyGame[] = [
   roadGame,
   conquestGame,
   swingGame,
+  gravityGame,
+  balanceGame,
+  ...quickGames,
 ]
 
 export type GameRegistry = {

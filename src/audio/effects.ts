@@ -674,6 +674,151 @@ const RECIPES = {
     knock(out, at, 85, 0.44)
     breath(out, { filter: 'lowpass', freq: 900, slide: 240, q: 0.6, at, level: 0.24, attack: 0.004, decay: 0.32 })
   },
+
+  // ---------------------------------------------------------------- La casa sottosopra
+  /** Ci si capovolge: la voce sale andando al soffitto, scende tornando giù. */
+  'gravity.up': (out, at) => tone(out, { freq: 300, slide: 720, glide: 0.11, at, level: 0.24, attack: 0.003, decay: 0.12 }),
+  'gravity.down': (out, at) => tone(out, { freq: 640, slide: 270, glide: 0.11, at, level: 0.24, attack: 0.003, decay: 0.12 }),
+  'gravity.land': (out, at) => knock(out, at, 170, 0.16),
+  'gravity.coin': (out, at, n) => run(out, at, 'carillon', [rung(n, 79), rung(n + 2, 79)], 0.05, 0.16),
+  'gravity.fast': (out, at) => {
+    breath(out, { filter: 'bandpass', freq: 500, slide: 2800, q: 1, at, level: 0.26, attack: 0.02, decay: 0.32 })
+    run(out, at, 'marimba', [67, 72, 76, 79], 0.045, 0.24)
+  },
+  'gravity.slow': (out, at) => {
+    breath(out, { filter: 'bandpass', freq: 1600, slide: 300, q: 1, at, level: 0.2, attack: 0.02, decay: 0.36 })
+    run(out, at, 'marimba', [74, 69, 65], 0.08, 0.22)
+  },
+  'gravity.bubble': (out, at) => {
+    for (const [i, freq] of [420, 560, 500, 690].entries())
+      tone(out, { freq, slide: freq * 1.7, glide: 0.06, at: at + i * 0.07, level: 0.13, attack: 0.004, decay: 0.08 })
+  },
+  'gravity.crash': (out, at) => smash(out, at, 0.34),
+
+  // ---------------------------------------------------------------- Equilibrio precario
+  /** Un passo sulla corda: appena un tocco. */
+  'balance.step': (out, at, n) => knock(out, at, n ? 330 : 300, 0.045),
+  /** La spinta con l'asta, da una parte o dall'altra. */
+  'balance.push': (out, at, n) =>
+    breath(out, { filter: 'bandpass', freq: n === 1 ? 700 : 900, slide: 1500, q: 1.2, at, level: 0.14, attack: 0.008, decay: 0.1 }),
+  'balance.run': (out, at) => run(out, at, 'marimba', [67, 72, 76], 0.05, 0.24),
+  'balance.slow': (out, at) => run(out, at, 'marimba', [76, 72, 67], 0.06, 0.2),
+  'balance.wind': (out, at) => {
+    breath(out, { filter: 'bandpass', freq: 380, slide: 1300, q: 2, at, level: 0.34, attack: 0.35, decay: 0.7 })
+    breath(out, { filter: 'bandpass', freq: 900, slide: 500, q: 3, at: at + 0.4, level: 0.18, attack: 0.3, decay: 0.8 })
+  },
+  'balance.uccellino': (out, at) => {
+    for (const [i, freq] of [2100, 2500, 2300].entries())
+      tone(out, { freq, slide: freq * 1.25, glide: 0.05, at: at + i * 0.09, level: 0.11, attack: 0.004, decay: 0.07 })
+  },
+  'balance.gattino': (out, at) => {
+    knock(out, at, 190, 0.16)
+    tone(out, { freq: 620, slide: 880, glide: 0.12, at: at + 0.08, level: 0.13, attack: 0.03, decay: 0.16 })
+    tone(out, { freq: 880, slide: 520, glide: 0.2, at: at + 0.22, level: 0.12, attack: 0.02, decay: 0.24 })
+  },
+  'balance.palloncini': (out, at) => tone(out, { freq: 420, slide: 980, glide: 0.25, at, level: 0.15, attack: 0.02, decay: 0.26 }),
+  /** Se ne vanno, e l'asta torna leggera. */
+  'balance.off': (out, at) => run(out, at, 'carillon', [79, 84], 0.06, 0.12),
+  /** La corda che scricchiola: si sta per cadere. */
+  'balance.creak': (out, at) => {
+    tone(out, { freq: 150, slide: 210, glide: 0.16, at, level: 0.16, attack: 0.02, decay: 0.16 })
+    tone(out, { freq: 226, slide: 160, glide: 0.14, at: at + 0.14, level: 0.12, attack: 0.02, decay: 0.14 })
+  },
+  'balance.fall': (out, at) => tone(out, { freq: 1200, slide: 260, glide: 0.58, at, level: 0.2, attack: 0.01, decay: 0.6 }),
+  'balance.net': (out, at) => {
+    knock(out, at, 120, 0.3)
+    tone(out, { freq: 180, slide: 420, glide: 0.18, at, level: 0.24, attack: 0.005, decay: 0.3 })
+    tone(out, { freq: 200, slide: 360, glide: 0.16, at: at + 0.42, level: 0.13, attack: 0.005, decay: 0.24 })
+  },
+
+  // ---------------------------------------------------------------- I giochi veloci
+  /** Una pompata: sale ogni dieci tocchi. */
+  'quick.pump': (out, at, n) =>
+    tone(out, { freq: 260 + 26 * n, slide: 420 + 40 * n, glide: 0.05, at, level: 0.2, attack: 0.002, decay: 0.06 }),
+  'quick.good': (out, at, n) => run(out, at, 'carillon', [rung(n, 76), rung(n + 2, 76)], 0.055, 0.2),
+  'quick.bad': (out, at) => run(out, at, 'clarinetto', [57, 51], 0.1, 0.24, 0.12),
+  /** Il lampione che si accende. */
+  'quick.light': (out, at) => run(out, at, 'gettone', [84], 0.08, 0.2, 0.14),
+  'quick.slice': (out, at) => {
+    breath(out, { filter: 'highpass', freq: 2600, at, level: 0.14, attack: 0.002, decay: 0.09 })
+    knock(out, at + 0.02, 240, 0.26)
+  },
+  /** Un centro perfetto: a ogni centro di fila una nota più su. */
+  'quick.neat': (out, at, n) => {
+    knock(out, at, 300, 0.2)
+    run(out, at, 'carillon', [rung(n, 72), rung(n + 1, 76)], 0.05, 0.22)
+  },
+  'quick.throw': (out, at) =>
+    breath(out, { filter: 'bandpass', freq: 1500, slide: 3200, q: 1.4, at, level: 0.2, attack: 0.004, decay: 0.07 }),
+  'quick.thunk': (out, at) => knock(out, at, 230, 0.36),
+  'quick.clang': (out, at) => {
+    for (const freq of [1840, 2470, 3150]) tone(out, { wave: 'triangle', freq, at, level: 0.13, attack: 0.001, decay: 0.38 })
+    knock(out, at, 420, 0.2)
+  },
+  'quick.star': (out, at) => run(out, at, 'carillon', [79, 84, 88], 0.06, 0.2),
+  /** Ogni direzione ha la sua nota. */
+  'quick.swipe': (out, at, n) => run(out, at, 'marimba', [[84, 79, 72, 76][n] ?? 76], 0.05, 0.32),
+  'quick.turn': (out, at) => knock(out, at, 380, 0.09),
+  'quick.eat': (out, at, n) => {
+    tone(out, { freq: 380, slide: 760, glide: 0.06, at, level: 0.2, attack: 0.002, decay: 0.08 })
+    run(out, at + 0.05, 'marimba', [rung(n % 10, 72)], 0.05, 0.28)
+  },
+  'quick.bump': (out, at) => knock(out, at, 130, 0.4),
+  'quick.jump': (out, at) => tone(out, { freq: 300, slide: 560, glide: 0.12, at, level: 0.17, attack: 0.004, decay: 0.12 }),
+  /** La corda che frusta l'aria e tocca terra. */
+  'quick.whip': (out, at) => {
+    breath(out, { filter: 'bandpass', freq: 700, slide: 1900, q: 1.3, at, level: 0.2, attack: 0.05, decay: 0.09 })
+    knock(out, at + 0.115, 210, 0.13)
+  },
+  'quick.trip': (out, at) => {
+    knock(out, at, 150, 0.34)
+    tone(out, { freq: 420, slide: 170, glide: 0.24, at: at + 0.05, level: 0.18, attack: 0.005, decay: 0.24 })
+  },
+  /** Il bottone del cronometro. */
+  'quick.start': (out, at) => {
+    knock(out, at, 520, 0.2)
+    run(out, at + 0.03, 'gettone', [79], 0.05, 0.14)
+  },
+  /** Una cosa appare: attenti. */
+  'quick.show': (out, at) => run(out, at, 'marimba', [72, 79], 0.05, 0.24),
+  'quick.pop': (out, at, n) => {
+    knock(out, at, 460 + 18 * n, 0.3)
+    breath(out, { filter: 'highpass', freq: 1800, at, level: 0.2, attack: 0.001, decay: 0.07 })
+    run(out, at + 0.04, 'carillon', [rung(n % 10, 72)], 0.05, 0.14)
+  },
+  /** La ranocchia si schiaccia per prendere lo slancio. */
+  'quick.charge': (out, at) => tone(out, { freq: 180, slide: 330, glide: 0.5, at, level: 0.09, attack: 0.03, decay: 0.5 }),
+  'quick.land': (out, at) => {
+    knock(out, at, 260, 0.26)
+    tone(out, { freq: 240, slide: 170, glide: 0.08, at, level: 0.12, attack: 0.003, decay: 0.09 })
+  },
+  'quick.splash': (out, at) => {
+    breath(out, { filter: 'lowpass', freq: 2400, slide: 500, q: 0.7, at, level: 0.36, attack: 0.004, decay: 0.42 })
+    for (const [i, freq] of [340, 460, 400].entries())
+      tone(out, { freq, slide: freq * 1.8, glide: 0.07, at: at + 0.16 + i * 0.08, level: 0.13, attack: 0.004, decay: 0.09 })
+  },
+  /** Il ghiaccio arriva vicino al bordo. */
+  'quick.slide': (out, at) =>
+    breath(out, { filter: 'bandpass', freq: 2600, slide: 3600, q: 3, at, level: 0.13, attack: 0.03, decay: 0.16 }),
+  'quick.crack': (out, at) => {
+    for (const [i, freq] of [3100, 2500, 3500, 2800, 2200].entries())
+      tone(out, { wave: 'triangle', freq, at: at + 0.42 + i * 0.045, level: 0.15 - i * 0.02, attack: 0.001, decay: 0.12 })
+    knock(out, at + 0.42, 300, 0.26)
+  },
+  'quick.swat': (out, at, n) => {
+    knock(out, at, 340, 0.36)
+    breath(out, { filter: 'highpass', freq: 2200, at, level: 0.16, attack: 0.001, decay: 0.06 })
+    run(out, at + 0.05, 'marimba', [rung(n, 72)], 0.05, 0.26)
+  },
+  'quick.whiff': (out, at) =>
+    breath(out, { filter: 'bandpass', freq: 900, slide: 380, q: 1.2, at, level: 0.24, attack: 0.008, decay: 0.12 }),
+  'quick.burst': (out, at) => {
+    knock(out, at, 190, 0.42)
+    breath(out, { filter: 'highpass', freq: 1200, at, level: 0.32, attack: 0.001, decay: 0.16 })
+    run(out, at + 0.1, 'carillon', [76, 81, 84], 0.05, 0.18)
+  },
+  /** L'aria che scappa. */
+  'quick.leak': (out, at) => breath(out, { filter: 'bandpass', freq: 1900, slide: 800, q: 1.6, at, level: 0.24, attack: 0.01, decay: 0.2 }),
 } satisfies Record<string, Recipe>
 
 export type EffectName = keyof typeof RECIPES
