@@ -26,7 +26,7 @@ export function GamesLabPage() {
       <h1 className={styles.title}>Sala prove</h1>
       <p className={styles.note}>
         <FlaskConical size={20} strokeWidth={2.5} aria-hidden="true" />
-        Solo per lo sviluppo: qui provi ogni gioco con tutti i livelli. Non dà punti e non va in classifica.
+        Solo per lo sviluppo: qui provi ogni gioco con tutti i livelli. Non dà gettoni e non va in classifica.
       </p>
       <ul className={styles.list}>
         {/* Il più nuovo in cima. */}
@@ -67,7 +67,9 @@ export function GamesLabGamePage() {
         game={info}
         backTo={HOME}
         backLabel="Torna ai giochi"
-        stakes="Prova libera: non dà punti."
+        eyebrow="Sala prove"
+        headline="Prova libera"
+        stakes="Tutti i livelli, senza gettoni."
         startLabel="Gioca"
         onStart={() => setPlaying(true)}
         Guide={game.Guide}

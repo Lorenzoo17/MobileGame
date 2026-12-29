@@ -1,78 +1,143 @@
+import { CalendarDays, CircleHelp } from 'lucide-react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import type { LeaderboardDto, SeasonChoice } from '../../../shared/api.ts'
+import { BEAT_BONUS, MULTIPLIERS } from '../../../shared/season.ts'
 import { useLeaderboard } from '../../api/hooks.ts'
+import { Avatar } from '../../components/Avatar.tsx'
+import { Coins } from '../../components/Coin.tsx'
 import { LoadError, Loading } from '../../components/Page.tsx'
-import { formatMonth } from '../../lib/format.ts'
+import { Segmented } from '../../components/Segmented.tsx'
+import { Sheet } from '../../components/Sheet.tsx'
+import { capital, formatMonth, formatNumber } from '../../lib/format.ts'
 import { useCurrentUser } from '../auth/currentUser.ts'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
+import { PlayerLink } from '../profile/PlayerLink.tsx'
+import { lineStyles } from './colors.ts'
 import styles from './LeaderboardPage.module.css'
-import { Pillars } from './Pillars.tsx'
 import { SeasonCalendar } from './SeasonCalendar.tsx'
 import { SeasonSummary } from './SeasonSummary.tsx'
+import { Trend } from './Trend.tsx'
 
-const SEASONS: { value: SeasonChoice; label: string }[] = [
+const SEASONS = [
   { value: 'current', label: 'Questo mese' },
   { value: 'previous', label: 'Mese scorso' },
-]
+] as const
 
-function Standings({ board }: { board: LeaderboardDto }) {
+type StandingsProps = { board: LeaderboardDto; selected: string; onSelect: (id: string) => void }
+
+/** La classifica del mese. Toccando una riga si sceglie di chi vedere l'andamento; dal personaggio si va al profilo. */
+function Standings({ board, selected, onSelect }: StandingsProps) {
   const me = useCurrentUser()
+  const [explaining, setExplaining] = useState(false)
   return (
-    <ol>
-      {board.standings.map((standing) => {
-        const { player, position, points, daysPlayed } = standing
-        const isMe = player.id === me.id
-        const days = daysPlayed === 1 ? '1 sfida' : `${daysPlayed} sfide`
-        return (
-          <li key={player.id} className={styles.row}>
+    <section className={styles.card} aria-labelledby="classifica">
+      <header className={styles.cardHeader}>
+        <h2 id="classifica">{board.final ? 'Classifica finale' : 'Classifica'}</h2>
+        <button type="button" className={styles.explain} onClick={() => setExplaining(true)}>
+          Gettoni
+          <CircleHelp size={20} strokeWidth={2.3} aria-hidden="true" />
+        </button>
+      </header>
+      <ol>
+        {board.standings.map(({ player, position, points, daysPlayed }) => (
+          <li key={player.id} className={player.id === selected ? `${styles.row} ${styles.selected}` : styles.row}>
             {/* Senza nemmeno una sfida non c'è un piazzamento da mostrare. */}
-            <span className={styles.position}>{daysPlayed > 0 ? position : '–'}</span>
-            <div>
-              <p className={isMe ? `${styles.name} ${styles.mine}` : styles.name}>{player.name}</p>
-              <p className={styles.detail}>{days}</p>
-            </div>
-            <span className={styles.points}>{points}</span>
+            <span className={styles.position}>{daysPlayed > 0 ? `${position}°` : '–'}</span>
+            <PlayerLink player={player} className={styles.avatar}>
+              <Avatar avatar={player.avatar} size={42} />
+            </PlayerLink>
+            <button type="button" className={styles.pick} aria-pressed={player.id === selected} onClick={() => onSelect(player.id)}>
+              <span className={styles.name}>{player.id === me.id ? `${player.name} · Tu` : player.name}</span>
+              <span className={styles.detail}>{daysPlayed === 1 ? '1 sfida' : `${daysPlayed} sfide`}</span>
+            </button>
+            <Coins value={points} size={24} className={styles.points} />
           </li>
-        )
-      })}
-    </ol>
+        ))}
+      </ol>
+      {explaining && (
+        <Sheet title="Come si contano" onClose={() => setExplaining(false)}>
+          <p>I punti di una sfida diventano gettoni: è con quelli che si sale in classifica.</p>
+          <ul className={styles.how}>
+            <li>
+              <strong>Precisione</strong> 90% di precisione sono 90 gettoni. Vale il migliore dei due tentativi.
+            </li>
+            <li>
+              <strong>Amici battuti</strong> Ognuno aggiunge il {BEAT_BONUS * 100}% della precisione.
+            </li>
+            <li>
+              <strong>Settimana</strong> Più il mese va avanti, più valgono: {MULTIPLIERS.map((m) => `×${formatNumber(m)}`).join(', ')}.
+            </li>
+          </ul>
+          <p>Ogni gruppo ha i suoi gettoni, e il primo del mese si riparte da zero.</p>
+        </Sheet>
+      )}
+    </section>
   )
 }
 
 export function LeaderboardPage() {
+  const me = useCurrentUser()
   const group = useOpenGroup()
-  // Nell'indirizzo, così il confronto di una vecchia sfida può aprire la stagione giusta.
+  // Nell'indirizzo, così il confronto di una vecchia sfida può aprire la stagione giusta, e Oggi il calendario.
   const [params, setParams] = useSearchParams()
   const season: SeasonChoice = params.get('stagione') === 'precedente' ? 'previous' : 'current'
-  const setSeason = (choice: SeasonChoice) =>
-    setParams(choice === 'previous' ? { stagione: 'precedente' } : {}, { replace: true })
+  const calendar = params.has('calendario')
+  const go = (choice: SeasonChoice, open: boolean) => {
+    const next = new URLSearchParams()
+    if (choice === 'previous') next.set('stagione', 'precedente')
+    if (open) next.set('calendario', '')
+    setParams(next, { replace: true })
+  }
   const { data: board, error, refetch } = useLeaderboard(group.id, season)
+  const [chosen, setChosen] = useState<string | null>(null)
+
+  const players = board?.standings.map((s) => s.player) ?? []
+  // Si parte da sé; chi non c'era (nella stagione scorsa) parte dal primo.
+  const selected = [chosen, me.id].find((id) => players.some((p) => p.id === id)) ?? players[0]?.id ?? ''
+  // I colori seguono l'ordine di arrivo nel gruppo, non la classifica; in fondo chi non c'è più.
+  const ids = [...new Set([...group.members.map((m) => m.id), ...players.map((p) => p.id)])]
 
   return (
     <>
       <header className={styles.header}>
         <div>
-          <h2 className={styles.title}>Classifica</h2>
-          {board && <p className={styles.dates}>Stagione di {formatMonth(board.id)}</p>}
+          <h1>Stagione</h1>
+          <p className={styles.dates}>{board ? capital(formatMonth(board.id)) : ' '}</p>
         </div>
-        <div className={styles.switch} role="group" aria-label="Stagione">
-          {SEASONS.map(({ value, label }) => (
-            <button key={value} type="button" aria-pressed={season === value} onClick={() => setSeason(value)}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <button type="button" className={styles.calendar} aria-label="Calendario e mese scorso" onClick={() => go(season, true)}>
+          <CalendarDays size={24} strokeWidth={2.3} />
+        </button>
       </header>
 
-      {board && <Pillars standings={board.standings} />}
-      {board?.final && <p>Classifica finale.</p>}
-      {board && <SeasonSummary board={board} />}
-      {board && board.challengesPlayed > 0 && <Standings board={board} />}
-      {board?.challengesPlayed === 0 && (
-        <p>{season === 'current' ? 'Per ora siete tutti alla pari.' : 'Il mese scorso non avete giocato.'}</p>
+      {board && board.challengesPlayed > 0 && (
+        <>
+          <Standings board={board} selected={selected} onSelect={setChosen} />
+          <Trend
+            // Un mese diverso ricomincia dall'ultimo giorno.
+            key={board.id}
+            board={board}
+            players={players}
+            lines={lineStyles(ids, me.id, group.color)}
+            selected={selected}
+            onSelect={setChosen}
+          />
+        </>
       )}
-      {board && <SeasonCalendar board={board} groupId={group.id} />}
+      {board?.challengesPlayed === 0 && (
+        <p className={styles.card}>
+          {season === 'current' ? 'Per ora siete tutti alla pari: la prima sfida apre la stagione.' : 'Il mese scorso non avete giocato.'}
+        </p>
+      )}
+      {board && <SeasonSummary board={board} />}
       {!board && (error ? <LoadError error={error} onRetry={() => void refetch()} /> : <Loading />)}
+
+      {calendar && (
+        <Sheet title="Calendario" onClose={() => go(season, false)}>
+          <Segmented label="Stagione" value={season} options={SEASONS} onChange={(choice) => go(choice, true)} />
+          {board ? <SeasonCalendar board={board} groupId={group.id} /> : <Loading />}
+        </Sheet>
+      )}
     </>
   )
 }

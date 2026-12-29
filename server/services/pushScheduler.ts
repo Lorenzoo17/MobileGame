@@ -2,6 +2,7 @@ import type { Context } from '../context.ts'
 import type { PushCandidate, PushKind } from '../dao/pushDao.ts'
 import type { PushMessage, PushOptions, PushSender } from '../lib/push.ts'
 import { addDays, dayIn, minuteIn, startOfDay } from '../lib/season.ts'
+import { createGameOfDay } from './gameOfDay.ts'
 
 const HOUR_MS = 3_600_000
 /** Il promemoria parte quando mancano tre ore alla chiusura. */
@@ -26,7 +27,14 @@ function reminderText(left: number) {
  * - "reminder" tre ore prima della chiusura, se non ha ancora giocato.
  * Nessuna delle due a chi ha già giocato o se la sfida è chiusa, e ognuna una volta sola.
  */
-export function createPushScheduler({ daos: { push }, games, clock }: Context, send: PushSender) {
+export function createPushScheduler({ daos, games, clock }: Context, send: PushSender) {
+  const { push, challenges } = daos
+  const gameOfDay = createGameOfDay({ daos, games })
+  /** Il gioco di oggi: quello della sfida, se è già nata. */
+  const nameOf = (groupId: string, day: string) => {
+    const id = challenges.find(groupId, day)?.gameId
+    return (id ? games.infoOf(id) : gameOfDay(groupId, day).info).name
+  }
   let running = false
 
   function due(c: PushCandidate, now: number): { day: string; kind: PushKind; closesAt: number } | null {
@@ -44,8 +52,7 @@ export function createPushScheduler({ daos: { push }, games, clock }: Context, s
   }
 
   function messageFor(c: PushCandidate, day: string, kind: PushKind, closesAt: number, now: number): PushMessage {
-    const body =
-      kind === 'open' ? `${games.forDay(day).info.name}: la sfida di oggi è aperta.` : reminderText(closesAt - now)
+    const body = kind === 'open' ? `${nameOf(c.groupId, day)}: la sfida di oggi è aperta.` : reminderText(closesAt - now)
     return { title: c.groupName, body, url: `/gruppi/${c.groupId}`, tag: c.groupId }
   }
 

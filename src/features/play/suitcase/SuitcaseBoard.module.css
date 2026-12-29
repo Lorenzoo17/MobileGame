@@ -89,7 +89,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:global(html[data-calm]) {
   .lidReveal {
     animation: none;
     transform: scaleY(0);

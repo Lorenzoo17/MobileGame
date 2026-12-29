@@ -10,6 +10,7 @@ import { clampAccuracy } from '../../shared/games.ts'
 import { createContext } from '../context.ts'
 import { openDatabase, transaction } from '../db/database.ts'
 import { createClosing } from '../services/closing.ts'
+import { createGameOfDay } from '../services/gameOfDay.ts'
 import { addDays, dayIn, seasonOf } from '../lib/season.ts'
 import type { User } from '../models/user.ts'
 
@@ -23,6 +24,7 @@ const db = openDatabase(process.env.DATABASE_PATH ?? join(import.meta.dirname, '
 const ctx = createContext(db)
 const { users, groups, results, challenges } = ctx.daos
 const closeIfComplete = createClosing(ctx)
+const gameOfDay = createGameOfDay(ctx)
 
 const me = users.findByEmail((process.argv[2] ?? '').trim().toLowerCase())
 if (!me) {
@@ -34,17 +36,25 @@ if (!me) {
 function play(groupId: string, day: string, userId: string) {
   if (results.listBetween(groupId, day, day).some((r) => r.userId === userId)) return
   const id = challenges.find(groupId, day)?.gameId
-  const game = id ? ctx.games.get(id) : ctx.games.forDay(day)
+  const game = id ? ctx.games.get(id) : gameOfDay(groupId, day)
   const data = game.generate()
   const challenge = challenges.insertOrFind({
-    id: randomUUID(), groupId, day, gameId: game.id, rulesVersion: game.rulesVersion,
-    data, bestScore: game.best?.(data) ?? null, createdAt: Date.now(), closedAt: null,
+    id: randomUUID(),
+    groupId,
+    day,
+    gameId: game.id,
+    rulesVersion: game.rulesVersion,
+    data,
+    bestScore: game.best?.(data) ?? null,
+    second: null,
+    createdAt: Date.now(),
+    closedAt: null,
   })
   const moves = game.sampleMoves(challenge.data)
   const move = moves[randomInt(moves.length)]
   const outcome = game.evaluate(challenge.data, move)!
   const accuracy = clampAccuracy(game.accuracy(challenge.data, outcome, move))
-  results.insert({ groupId, userId, day, gameId: game.id, ...outcome, accuracy, forfeit: false, move, createdAt: Date.now() })
+  results.insert({ groupId, userId, day, gameId: game.id, ...outcome, accuracy, forfeit: false, attempt: 1, move, createdAt: Date.now() })
 }
 
 function findOrCreateFriend(name: string, index: number): User {

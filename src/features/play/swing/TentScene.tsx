@@ -19,6 +19,7 @@ import {
 } from 'three'
 import type { AvatarShape } from '../../../../shared/avatar.ts'
 import { hookAt, POP_TICKS, START, targetOf, type Flight, type HookKind, type SwingData } from '../../../../shared/swing.ts'
+import { calm } from '../../../lib/calm.ts'
 import { Friend } from '../scene/Friend.tsx'
 import { Pool, preload } from '../scene/models.tsx'
 import { spotPaint, spotShape } from '../scene/Shadow.tsx'
@@ -47,7 +48,6 @@ export type Film = {
 /** Dove cade sullo schermo un punto del tendone, in parti della larghezza e dell'altezza. */
 export type Finder = (x: number, y: number) => [left: number, top: number]
 
-const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // ---------------------------------------------------------------- La telecamera
 

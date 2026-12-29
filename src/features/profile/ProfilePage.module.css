@@ -1,24 +1,69 @@
+/* Chi è, sul giallo del biglietto. */
 .hero {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  margin-bottom: 24px;
-  text-align: center;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 68px 16px 16px;
+  border: 1.5px solid color-mix(in oklab, var(--ticket), #8a4a12 22%);
+  border-radius: 22px;
+  background: var(--ticket);
+  box-shadow: 0 2px 0 color-mix(in oklab, var(--ticket), #8a4a12 22%);
 }
 
+.hero svg {
+  flex: none;
+}
+
+.face {
+  display: flex;
+  flex: none;
+}
+
+.face:active {
+  scale: 0.95;
+}
+
+.who {
+  min-width: 0;
+}
+
+.who h1 {
+  font-size: 1.75rem;
+  overflow-wrap: anywhere;
+}
+
+.who p {
+  margin-top: 6px;
+  color: var(--ticket-ink);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.edit {
+  composes: round from '../../components/Card.module.css';
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+/* Tre numeri in fila, divisi da un filo. */
 .stats {
+  composes: card from '../../components/Card.module.css';
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 32px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 14px 4px;
 }
 
 .stat {
-  display: grid;
-  gap: 2px;
-  padding: 14px 16px;
-  border-radius: var(--radius);
-  background: var(--panel);
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+}
+
+.stat + .stat {
+  border-left: 1.5px solid var(--rule);
 }
 
 .stat dt {
@@ -29,52 +74,56 @@
 
 .stat dd {
   margin: 0;
-  font-size: 2rem;
+  font-size: 1.6rem;
   font-weight: 900;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 
 .section {
-  display: grid;
-  gap: 12px;
-  margin-bottom: 32px;
+  composes: section from '../../components/Card.module.css';
+  gap: 4px;
+  padding-bottom: 6px;
 }
 
-.cards {
+.spark {
+  flex: none;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.row,
+.record {
   display: grid;
+  align-items: center;
   gap: 10px;
-}
-
-.card {
-  padding: 14px 16px;
-  border-radius: var(--radius);
-  background: var(--panel);
-}
-
-.cardTitle {
-  font-weight: 800;
-}
-
-.big {
-  color: var(--accent);
-  font-size: 1.5rem;
-  font-weight: 900;
-}
-
-.rows {
-  display: grid;
+  min-height: 60px;
+  padding: 6px 0;
 }
 
 .row {
-  display: grid;
   grid-template-columns: 3.2rem minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  min-height: 56px;
 }
 
-.medal {
+.record {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.row + .row,
+.record + .record {
+  border-top: 1.5px solid var(--rule);
+}
+
+.best {
+  color: var(--accent);
+  font-size: 1.3rem;
+  font-weight: 900;
+}
+
+.podium {
   font-size: 1.8rem;
   text-align: center;
 }
@@ -88,6 +137,7 @@
 .name,
 .detail {
   display: block;
+  line-height: 1.25;
 }
 
 .name {
@@ -95,12 +145,15 @@
   overflow-wrap: anywhere;
 }
 
-.detail {
+.detail,
+.empty {
   color: var(--soft);
+}
+
+.detail {
   font-size: 0.9rem;
 }
 
-.points {
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
+.empty {
+  text-align: center;
 }

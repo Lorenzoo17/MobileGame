@@ -25,7 +25,7 @@ function Sample({ group, id }: { group: GroupDto; id: DecorationId | null }) {
 
 /**
  * I traguardi di squadra e le decorazioni che sbloccano.
- * Nella scheda Amici si guardano e basta; in "Gestisci il bancone" chi lo gestisce sceglie quella da mostrare.
+ * Nella scheda Amici si guardano e basta; in "Il bancone" chi lo gestisce sceglie quella da mostrare.
  */
 export function StallGoals({ group, editable }: { group: GroupDto; editable?: boolean }) {
   const { data: goals } = useGroupGoals(group.id)
@@ -44,8 +44,8 @@ export function StallGoals({ group, editable }: { group: GroupDto; editable?: bo
       </header>
       <p className={styles.intro}>
         {editable
-          ? 'Si vede sul tendone, per tutti. Ogni traguardo raggiunto insieme ne sblocca una.'
-          : 'Raggiungeteli insieme: ognuno sblocca una decorazione per il tendone.'}
+          ? 'Si vede in cima al gruppo, per tutti. Ogni traguardo raggiunto insieme ne sblocca una.'
+          : 'Raggiungeteli insieme: ognuno sblocca una decorazione per il gruppo.'}
       </p>
       <ul className={styles.list}>
         {editable && (

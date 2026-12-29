@@ -1,0 +1,80 @@
+/*
+ * I livelli decidono chi vince quando due regole toccano la stessa cosa: prima gli elementi di base, poi le schede
+ * comuni, poi gli stili di ogni pagina (fuori dai livelli), in qualunque ordine arrivino i file.
+ */
+@layer reset, cards;
+
+@layer cards {
+  /* La scheda color carta su cui sta ogni cosa, con il bordo sottile e un filo d'ombra. */
+  .card {
+    border: 1.5px solid var(--edge);
+    border-radius: 22px;
+    background: var(--card);
+    box-shadow: 0 2px 0 var(--edge);
+  }
+
+  /* La scheda di una sezione: titolo e contenuto, con il loro respiro. */
+  .section {
+    composes: card;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px;
+  }
+
+  /* I pulsanti tondi in alto. */
+  .round {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 1.5px solid var(--edge);
+    border-radius: 50%;
+    background: var(--card);
+    box-shadow: 0 2px 0 var(--edge);
+    color: var(--ink);
+    cursor: pointer;
+    transition: scale 0.12s;
+  }
+
+  .round:active {
+    scale: 0.92;
+  }
+
+  /* Una testata che resta in alto: sotto, il contenuto sfuma. */
+  .stuck {
+    position: sticky;
+    z-index: 3;
+    top: 0;
+    margin: calc(-12px - var(--safe-top)) calc(-1 * var(--gutter)) -4px;
+    padding: calc(12px + var(--safe-top)) var(--gutter) 10px;
+    background: linear-gradient(var(--field) 82%, transparent);
+  }
+
+  /* L'etichetta a pillola: posto in classifica, stato, avvisi. */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 4px 14px;
+    border-radius: 999px;
+    background: var(--panel);
+    color: var(--accent);
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  /* Le scritte piccole in maiuscolo, come sui biglietti. */
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+}

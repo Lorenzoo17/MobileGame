@@ -33,7 +33,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:global(html[data-calm]) {
   .jammed,
   .bending {
     animation: none;

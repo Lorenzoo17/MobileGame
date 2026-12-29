@@ -4,12 +4,12 @@ import { RequireUser } from './features/auth/RequireUser.tsx'
 import { CharacterPage } from './features/groups/CharacterPage.tsx'
 import { CreateGroupPage } from './features/groups/CreateGroupPage.tsx'
 import { GroupLayout } from './features/groups/GroupLayout.tsx'
-import { GroupProfilePage } from './features/groups/GroupProfilePage.tsx'
 import { GroupTabs } from './features/groups/GroupTabs.tsx'
 import { HomePage } from './features/groups/HomePage.tsx'
 import { InvitePage } from './features/groups/InvitePage.tsx'
 import { JoinPage } from './features/groups/JoinPage.tsx'
 import { ManageGroupPage } from './features/groups/ManageGroupPage.tsx'
+import { ManageMembersPage } from './features/groups/ManageMembersPage.tsx'
 import { MembersPage } from './features/groups/MembersPage.tsx'
 import { LeaderboardPage } from './features/leaderboard/LeaderboardPage.tsx'
 import { PlayPage } from './features/play/PlayPage.tsx'
@@ -36,6 +36,7 @@ export function App() {
         <Route path="/sala-prove" element={<GamesLabPage />} />
         <Route path="/sala-prove/:gameId" element={<GamesLabGamePage />} />
         <Route path="/profilo" element={<ProfilePage />} />
+        <Route path="/personaggio" element={<CharacterPage />} />
         <Route path="/benvenuto" element={<WelcomeAgain />} />
         <Route path="/gruppi/nuovo" element={<CreateGroupPage />} />
         <Route path="/invito" element={<JoinPage />} />
@@ -47,8 +48,10 @@ export function App() {
             <Route path="amici" element={<MembersPage />} />
           </Route>
           <Route path="amici/:userId" element={<FriendProfilePage />} />
-          <Route path="profilo" element={<GroupProfilePage />} />
+          <Route path="profilo" element={<ProfilePage />} />
+          <Route path="impostazioni" element={<SettingsPage />} />
           <Route path="bancone" element={<ManageGroupPage />} />
+          <Route path="membri" element={<ManageMembersPage />} />
           <Route path="personaggio" element={<CharacterPage />} />
           <Route path="prova" element={<PracticePage />} />
           <Route path="sfide/:day" element={<ResultsPage />} />

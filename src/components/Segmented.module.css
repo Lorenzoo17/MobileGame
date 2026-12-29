@@ -1,0 +1,26 @@
+.group {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 18px;
+  background: var(--panel);
+}
+
+.group button {
+  min-height: 48px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--soft);
+  font-size: clamp(0.84rem, 4.1vw, 0.98rem);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.group button[aria-pressed='true'] {
+  background: var(--action);
+  color: var(--on-action);
+}

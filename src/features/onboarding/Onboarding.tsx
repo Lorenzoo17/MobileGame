@@ -25,15 +25,15 @@ const STEPS: Step[] = [
             { id: 'c', name: '', avatar: { shape: 'quadro', color: 'cielo' } },
             { id: 'd', name: '', avatar: { shape: 'tondo', color: 'sole' } },
           ]}
-        >
-          <span className={styles.turn}>Tocca a te</span>
-        </Stall>
+          group={{ color: 'petrolio' }}
+          status={<span className={styles.turn}>Tocca a te</span>}
+        />
       </div>
     ),
   },
   {
     title: 'Una sfida al giorno',
-    text: 'Ogni giorno c’è un minigioco nuovo, uguale per tutto il bancone. Hai un solo tentativo, quando vuoi, fino a mezzanotte. Prima puoi provare senza punti.',
+    text: 'Ogni giorno c’è un minigioco nuovo, uguale per tutto il gruppo. Hai due tentativi fino a mezzanotte e vale il migliore. Prima puoi fare una prova.',
     picture: (
       <div className={styles.badges}>
         <span className={styles.badge}>
@@ -47,7 +47,7 @@ const STEPS: Step[] = [
   },
   {
     title: 'Gioca bene, batti gli amici',
-    text: `Più sei preciso, più punti prendi: ogni amico che batti aggiunge il ${BEAT_BONUS * 100}%. Più il mese va avanti, più valgono.`,
+    text: `Più sei preciso, più gettoni prendi: ogni amico che batti aggiunge il ${BEAT_BONUS * 100}%. Più il mese va avanti, più valgono.`,
     picture: (
       <ol className={styles.weeks}>
         {MULTIPLIERS.map((m, i) => (
@@ -61,7 +61,7 @@ const STEPS: Step[] = [
   },
   {
     title: 'Una stagione al mese',
-    text: 'La classifica riparte ogni mese e il podio resta nel tuo profilo. Negli ultimi 7 giorni arriva il boss, da battere tutti insieme.',
+    text: 'La classifica riparte ogni mese e il podio resta nel tuo profilo. Presto, negli ultimi 7 giorni, arriverà il boss da battere tutti insieme.',
     picture: (
       <div className={styles.podium}>
         {[
@@ -85,7 +85,7 @@ const STEPS: Step[] = [
 ]
 
 /**
- * Le schermate di benvenuto: cosa sono bancone, sfida del giorno, punti e stagione.
+ * Le schermate di benvenuto: cosa sono bancone, sfida del giorno, gettoni e stagione.
  * Si vedono al primo accesso e si possono rivedere dalle impostazioni.
  */
 export function Onboarding({ onDone }: { onDone: () => void }) {

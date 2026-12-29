@@ -12,39 +12,50 @@
   font-weight: 800;
   text-align: center;
   cursor: pointer;
-  transition: translate 0.08s, box-shadow 0.08s;
+  transition:
+    translate 0.08s,
+    box-shadow 0.08s;
+}
+
+.button svg {
+  flex: none;
 }
 
 .primary {
   background: var(--action);
   color: var(--on-action);
-  box-shadow: 0 5px 0 var(--action-deep);
-  margin-bottom: 5px;
+  box-shadow: 0 4px 0 var(--action-deep);
+  margin-bottom: 4px;
 }
 
 .primary:active:not(:disabled) {
-  translate: 0 4px;
+  translate: 0 3px;
   box-shadow: 0 1px 0 var(--action-deep);
 }
 
 .secondary {
-  background: var(--panel);
+  border: 1.5px solid var(--edge);
+  background: var(--card);
+  box-shadow: 0 2px 0 var(--edge);
+  color: var(--accent);
 }
 
 .secondary:active:not(:disabled) {
-  background: var(--panel-press);
+  background: var(--panel);
 }
 
+/* Solo una scritta del colore del gruppo, ma con lo spazio di un pulsante. */
 .quiet {
   width: auto;
-  min-height: 44px;
-  padding: 8px 12px;
+  min-height: 48px;
+  padding: 8px 14px;
   background: none;
-  font-size: 1rem;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-thickness: 2px;
+  color: var(--accent);
+  font-size: 1.02rem;
+}
+
+.quiet:active:not(:disabled) {
+  background: var(--panel);
 }
 
 .button:disabled {
@@ -55,4 +66,8 @@
   background: var(--panel);
   color: var(--soft);
   box-shadow: none;
+}
+
+.secondary:disabled {
+  color: var(--soft);
 }

@@ -1,6 +1,5 @@
 .section {
-  display: grid;
-  gap: 12px;
+  composes: section from '../../components/Card.module.css';
 }
 
 .header {
@@ -28,11 +27,12 @@
   align-items: center;
   gap: 12px;
   min-height: 64px;
-  padding: 8px 12px;
+  padding: 8px 0;
   border-radius: 16px;
 }
 
 label.item {
+  padding: 8px 12px;
   cursor: pointer;
 }
 
@@ -82,7 +82,6 @@ label.locked {
 
 .sample[data-decoration='oro'] .letter {
   color: var(--sun);
-  text-shadow: 0 2px 0 #9a6a00;
 }
 
 .text {

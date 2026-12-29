@@ -32,9 +32,7 @@ type InviteRow = { group_id: string; code: string; expires_at: number }
 const rowToInvite = (row: InviteRow): Invite => ({ groupId: row.group_id, code: row.code, expiresAt: row.expires_at })
 
 export function createGroupDao(db: Database) {
-  const insert = db.prepare(
-    'INSERT INTO groups (id, name, color, time_zone, owner_id, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-  )
+  const insert = db.prepare('INSERT INTO groups (id, name, color, time_zone, owner_id, created_at) VALUES (?, ?, ?, ?, ?, ?)')
   const remove = db.prepare('DELETE FROM groups WHERE id = ?')
   const update = db.prepare('UPDATE groups SET name = ?, color = ? WHERE id = ?')
   const setOwner = db.prepare('UPDATE groups SET owner_id = ? WHERE id = ?')
@@ -43,7 +41,7 @@ export function createGroupDao(db: Database) {
   const stats = db.prepare(
     `SELECT
        (SELECT count(*) FROM (SELECT 1 FROM results WHERE group_id = :g GROUP BY day HAVING count(*) >= 2)) AS together,
-       (SELECT count(*) FROM challenges c WHERE c.group_id = :g AND c.closed_at IS NOT NULL
+       (SELECT count(*) FROM challenges c WHERE c.group_id = :g AND c.full_at IS NOT NULL
           AND (SELECT count(*) FROM results r WHERE r.group_id = c.group_id AND r.day = c.day) >= 2) AS full,
        (SELECT count(*) FROM results WHERE group_id = :g AND accuracy = 100) AS perfect,
        (SELECT count(*) FROM season_summaries WHERE group_id = :g) AS seasons,
@@ -81,9 +79,7 @@ export function createGroupDao(db: Database) {
      ON CONFLICT (group_id, user_id) DO UPDATE
      SET name = excluded.name, name_key = excluded.name_key, joined_at = excluded.joined_at, left_at = NULL`,
   )
-  const renameMember = db.prepare(
-    'UPDATE group_members SET name = ?, name_key = ? WHERE group_id = ? AND user_id = ? AND left_at IS NULL',
-  )
+  const renameMember = db.prepare('UPDATE group_members SET name = ?, name_key = ? WHERE group_id = ? AND user_id = ? AND left_at IS NULL')
   const lastName = db.prepare('SELECT name FROM group_members WHERE user_id = ? ORDER BY joined_at DESC LIMIT 1')
   const removeMember = db.prepare(
     'UPDATE group_members SET left_at = ?, blocked = ? WHERE group_id = ? AND user_id = ? AND left_at IS NULL',

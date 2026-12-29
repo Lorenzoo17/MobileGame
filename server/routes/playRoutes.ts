@@ -40,12 +40,19 @@ export function playRoutes(app: FastifyInstance, play: PlayService) {
 
   app.post('/groups/:groupId/challenges/:day/attempt/next', async (request) => {
     const { groupId, day } = dayParams.parse(request.params)
-    return play.rounds.next(groupId, currentUser(request).id, day)
+    return play.rounds.next(groupId, currentUser(request).id, day, request.body)
   })
 
   app.post('/groups/:groupId/challenges/:day/attempt/move', async (request) => {
     const { groupId, day } = dayParams.parse(request.params)
     return play.rounds.move(groupId, currentUser(request).id, day, request.body)
+  })
+
+  // La prova del gioco di oggi: una sola. Si gioca tutta sul telefono; qui si segna che è stata usata.
+  app.post('/groups/:groupId/practice', async (request, reply) => {
+    const { groupId } = groupParams.parse(request.params)
+    play.startPractice(groupId, currentUser(request).id)
+    reply.code(204)
   })
 
   app.get('/groups/:groupId/leaderboard', async (request) => {

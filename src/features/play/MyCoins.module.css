@@ -1,0 +1,31 @@
+.coins {
+  composes: card from '../../components/Card.module.css';
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 12px 0 9px;
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.coins:active {
+  background: var(--panel);
+}
+
+@media (max-width: 345px) {
+  .coins {
+    padding: 0 9px 0 7px;
+    font-size: 0.95rem;
+  }
+}
+
+.last {
+  color: var(--soft);
+}
+
+.last strong {
+  color: var(--ink);
+  font-weight: 800;
+}

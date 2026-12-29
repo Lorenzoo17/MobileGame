@@ -710,7 +710,7 @@ main:has(.play) {
   vertical-align: -3px;
 }
 
-@media (prefers-reduced-motion: reduce) {
+:global(html[data-calm]) {
   .over,
   .pop,
   .arrow {

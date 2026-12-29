@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { canoeGame } from './canoe.ts'
 import { magnetsGame } from './magnets.ts'
 import { conquestGame } from './conquest.ts'
@@ -72,19 +73,20 @@ export type GameRegistry = {
   get(id: string): AnyGame
   /** Nome e regole, anche di un gioco tolto dal catalogo: le partite già giocate restano nello storico. */
   infoOf(id: string): GameInfo
-  /** Il gioco della sfida di quel giorno. */
-  forDay(day: string): AnyGame
+  /** Per quanti giorni un gioco uscito in un gruppo resta fermo, prima di poter tornare. */
+  restFor: number
+  /** Il gioco della sfida di quel giorno in quel gruppo. recent = gli ultimi usciti lì, che per ora non tornano. */
+  pick(groupId: string, day: string, recent: readonly string[]): AnyGame
 }
 
 /**
- * I giochi che il server usa e quale esce in ogni giorno (schedule, che dà l'id del gioco).
- * Durante lo sviluppo esce sempre l'ultimo arrivato, così si prova subito: la rotazione vera
- * (in ordine o a caso) si decide quando i giochi sono pronti. Nei test si scelgono giochi e giorni.
+ * I giochi che il server usa. Il gioco del giorno è a caso, gruppo per gruppo: si tira fra quelli che lì non escono
+ * da un po' (tre quarti del catalogo riposano), quindi in un mese non se ne ripete nessuno. Il caso viene dal gruppo
+ * e dal giorno, così la scelta non cambia da una lettura all'altra. Nei test la decide schedule, che dà l'id del gioco.
  */
 export function createGameRegistry(games: readonly AnyGame[] = READY_GAMES, schedule?: (day: string) => string): GameRegistry {
   const [first] = games
   if (!first) throw new Error('Serve almeno un gioco pronto.')
-  const pick = schedule ?? (() => games.at(-1)!.id)
   const byId = new Map(games.map((game) => [game.id, game]))
   return {
     all: games,
@@ -95,7 +97,14 @@ export function createGameRegistry(games: readonly AnyGame[] = READY_GAMES, sche
       return game
     },
     infoOf: (id) => byId.get(id)?.info ?? { id, name: RETIRED_GAMES[id] ?? 'Un gioco di prima', tagline: '', duration: '', rules: [] },
-    // Finché il gioco del giorno non è pronto, al suo posto c'è il primo della lista: così si gioca ogni giorno.
-    forDay: (day) => byId.get(pick(day)) ?? first,
+    restFor: Math.floor(games.length * 0.75),
+    pick(groupId, day, recent) {
+      // Un gioco scelto a mano ma non pronto lascia il posto al primo della lista: così si gioca ogni giorno.
+      if (schedule) return byId.get(schedule(day)) ?? first
+      const rested = games.filter((game) => !recent.includes(game.id))
+      const pool = rested.length > 0 ? rested : games
+      const dice = createHash('sha256').update(`${groupId} ${day}`).digest().readUInt32BE()
+      return pool[dice % pool.length]!
+    },
   }
 }

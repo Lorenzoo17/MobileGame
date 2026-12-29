@@ -54,12 +54,10 @@ export const groupsApi = {
   renewInvite: (id: string) => http.post<InviteDto>(`/groups/${id}/invite`),
   update: (id: string, input: UpdateGroupInput) => http.patch<GroupDto>(`/groups/${id}`, input),
   transfer: (id: string, userId: string) => http.post<GroupDto>(`/groups/${id}/owner`, { userId }),
-  removeMember: (id: string, userId: string, block = false) =>
-    http.delete(`/groups/${id}/members/${userId}${block ? '?blocca=1' : ''}`),
+  removeMember: (id: string, userId: string, block = false) => http.delete(`/groups/${id}/members/${userId}${block ? '?blocca=1' : ''}`),
   unblock: (id: string, userId: string) => http.delete(`/groups/${id}/blocked/${userId}`),
   goals: (id: string) => http.get<StallGoalsDto>(`/groups/${id}/goals`),
-  setDecoration: (id: string, decoration: DecorationId | null) =>
-    http.put<GroupDto>(`/groups/${id}/decoration`, { decoration }),
+  setDecoration: (id: string, decoration: DecorationId | null) => http.put<GroupDto>(`/groups/${id}/decoration`, { decoration }),
   profileOf: (id: string, userId: string) => http.get<FriendProfileDto>(`/groups/${id}/members/${userId}/profile`),
 }
 
@@ -67,14 +65,13 @@ export const playApi = {
   today: (id: string) => http.get<TodayDto>(`/groups/${id}/today`),
   challenge: (id: string, day: string) => http.get<ChallengeDto>(`/groups/${id}/challenges/${day}`),
   results: (id: string, day: string) => http.get<ChallengeResultsDto>(`/groups/${id}/challenges/${day}/results`),
-  submit: (id: string, day: string, move: unknown) =>
-    http.post<ChallengeResultsDto>(`/groups/${id}/challenges/${day}/results`, move),
+  submit: (id: string, day: string, move: unknown) => http.post<ChallengeResultsDto>(`/groups/${id}/challenges/${day}/results`, move),
   attempt: (id: string, day: string) => http.get<AttemptDto>(`/groups/${id}/challenges/${day}/attempt`),
-  attemptNext: (id: string, day: string) => http.post<AttemptDto>(`/groups/${id}/challenges/${day}/attempt/next`, {}),
-  attemptMove: (id: string, day: string, move: unknown) =>
-    http.post<AttemptDto>(`/groups/${id}/challenges/${day}/attempt/move`, { move }),
-  leaderboard: (id: string, season: SeasonChoice) =>
-    http.get<LeaderboardDto>(`/groups/${id}/leaderboard?season=${season}`),
+  attemptNext: (id: string, day: string, number: number) =>
+    http.post<AttemptDto>(`/groups/${id}/challenges/${day}/attempt/next`, { number }),
+  attemptMove: (id: string, day: string, move: unknown) => http.post<AttemptDto>(`/groups/${id}/challenges/${day}/attempt/move`, { move }),
+  startPractice: (id: string) => http.post<void>(`/groups/${id}/practice`),
+  leaderboard: (id: string, season: SeasonChoice) => http.get<LeaderboardDto>(`/groups/${id}/leaderboard?season=${season}`),
 }
 
 export const socialApi = {
@@ -87,14 +84,12 @@ export const socialApi = {
 export const notificationsApi = {
   settings: () => http.get<NotificationSettingsDto>('/notifications'),
   setQuiet: (quiet: QuietHours | null) => http.patch<NotificationSettingsDto>('/notifications', { quiet }),
-  setGroup: (id: string, change: GroupNotificationsInput) =>
-    http.patch<NotificationSettingsDto>(`/notifications/groups/${id}`, change),
+  setGroup: (id: string, change: GroupNotificationsInput) => http.patch<NotificationSettingsDto>(`/notifications/groups/${id}`, change),
   addDevice: (device: PushDeviceInput) => http.put('/notifications/devices', device),
   removeDevice: (endpoint: string) => http.delete('/notifications/devices', { endpoint }),
 }
 
 export const invitesApi = {
   preview: (code: string) => http.get<InvitePreviewDto>(`/invites/${encodeURIComponent(code)}`),
-  accept: (code: string, input: MemberInput) =>
-    http.post<GroupDto>(`/invites/${encodeURIComponent(code)}/accept`, input),
+  accept: (code: string, input: MemberInput) => http.post<GroupDto>(`/invites/${encodeURIComponent(code)}/accept`, input),
 }

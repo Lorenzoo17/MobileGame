@@ -20,6 +20,7 @@ import {
   type Point,
   type Swat,
 } from '../../../../shared/quick/fly.ts'
+import { calm as STILL } from '../../../lib/calm.ts'
 import { play } from '../../../audio/engine.ts'
 import {
   Count,
@@ -75,7 +76,6 @@ const Flutter = ({ color, wings }: { color: string; wings?: React.Ref<SVGGElemen
  */
 const flap = (node: SVGGElement | null, every: number) =>
   setAt(node, `scale(${STILL ? 1 : 0.775 + 0.225 * Math.cos((performance.now() * 2 * Math.PI) / every)} 1)`)
-const STILL = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const WORTH: Record<Swat, number> = { mosca: FLY_POINTS, farfalla: FLUTTER_POINTS, vuoto: MISS_POINTS }
 const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`)

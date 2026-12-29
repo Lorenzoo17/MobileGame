@@ -142,7 +142,7 @@
   border-radius: 10px;
 }
 
-@media (prefers-reduced-motion: reduce) {
+:global(html[data-calm]) {
   .face.lit {
     transform: none;
   }

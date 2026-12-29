@@ -45,7 +45,7 @@
 }
 
 .title {
-  color: var(--sun);
+  color: var(--accent);
   font-size: clamp(2rem, 10vw, 2.6rem);
   line-height: 1;
   letter-spacing: -0.02em;
@@ -72,13 +72,13 @@
   width: 10px;
   height: 10px;
   border-radius: 999px;
-  background: var(--panel);
+  background: var(--panel-press);
   transition: width 0.2s ease;
 }
 
 .current {
   width: 28px;
-  background: var(--sun);
+  background: var(--accent);
 }
 
 .actions {
@@ -89,12 +89,13 @@
 
 /* 1: il bancone */
 .stall {
-  width: min(100%, 280px);
+  width: min(100%, 300px);
 }
 
 .turn {
+  composes: pill from '../../components/Card.module.css';
+  background: var(--sun);
   color: var(--ink);
-  font-weight: 900;
 }
 
 /* 2: il gioco del giorno */
@@ -110,7 +111,8 @@
   width: 110px;
   height: 110px;
   border-radius: 32px;
-  background: var(--panel);
+  background: var(--panel-press);
+  color: var(--accent);
   rotate: -8deg;
 }
 
@@ -140,7 +142,7 @@
   align-items: center;
   padding: 10px 2px;
   border-radius: 16px 16px 6px 6px;
-  background: var(--panel);
+  background: var(--panel-press);
 }
 
 .week:last-child {
@@ -181,7 +183,7 @@
   place-items: center;
   width: 82px;
   border-radius: 14px 14px 4px 4px;
-  background: var(--panel);
+  background: var(--panel-press);
   font-size: 1.6rem;
   font-weight: 900;
 }

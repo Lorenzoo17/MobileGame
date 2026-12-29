@@ -71,14 +71,15 @@ export function createProfileDao(db: Database) {
     FROM mine GROUP BY game_id ORDER BY plays DESC, game_id`)
   const recent = db.prepare(`${myPlays(true)}
     SELECT * FROM mine ORDER BY day DESC, created_at DESC LIMIT :limit`)
-  // La serie più lunga: nei giorni consecutivi la data meno il numero d'ordine resta uguale.
+  // La serie più lunga, e quella ancora viva (l'ultimo giorno non è prima di :since): nei giorni consecutivi la data meno il numero d'ordine resta uguale.
   const streak = db.prepare(
     `WITH d AS (
        SELECT DISTINCT day FROM results
        WHERE user_id = :u AND (:scoped = 0 OR group_id IN (SELECT key FROM json_each(:todays)))
      ),
-     runs AS (SELECT julianday(day) - row_number() OVER (ORDER BY day) AS run FROM d)
-     SELECT coalesce(max(n), 0) AS best FROM (SELECT count(*) AS n FROM runs GROUP BY run)`,
+     runs AS (SELECT day, julianday(day) - row_number() OVER (ORDER BY day) AS run FROM d)
+     SELECT coalesce(max(n), 0) AS best, coalesce(max(CASE WHEN last >= :since THEN n END), 0) AS now
+     FROM (SELECT count(*) AS n, max(day) AS last FROM runs GROUP BY run)`,
   )
   const podiums = db.prepare(
     `SELECT s.group_id, g.name AS group_name, s.season, s.position, s.points
@@ -127,9 +128,13 @@ export function createProfileDao(db: Database) {
         forfeit: r.forfeit === 1,
       }))
     },
-    /** Quanti giorni di fila al massimo, contando un giorno se ha giocato in almeno un gruppo. */
-    findBestStreak(userId: string, todays: Record<string, string>, scoped: boolean): number {
-      return (streak.get({ u: userId, todays: JSON.stringify(todays), scoped: Number(scoped) }) as { best: number }).best
+    /**
+     * I giorni di fila, contando un giorno se ha giocato in almeno un gruppo: il massimo di sempre e quelli in corso.
+     * La serie è in corso se arriva almeno a since (ieri: oggi c'è ancora tempo per giocare).
+     */
+    findStreaks(userId: string, todays: Record<string, string>, scoped: boolean, since: string): { best: number; now: number } {
+      const { best, now } = streak.get({ u: userId, todays: JSON.stringify(todays), scoped: Number(scoped), since }) as { best: number; now: number }
+      return { best, now }
     },
     listPodiums(userId: string, todays: Record<string, string>, scoped: boolean): Podium[] {
       type Row = { group_id: string; group_name: string; season: string; position: number; points: number }

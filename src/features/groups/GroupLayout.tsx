@@ -15,7 +15,7 @@ export function GroupLayout() {
   const { groupId = '' } = useParams()
   const { data: group, error, refetch } = useGroup(groupId)
   const known = useKnownGroup(groupId)
-  useGroupTheme((group ?? known)?.color, groupId)
+  useGroupTheme((group ?? known)?.color)
   useGroupSync(groupId)
 
   if (group) return <Outlet context={group} />

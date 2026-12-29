@@ -42,7 +42,7 @@ path.edge:not([fill]) {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:global(html[data-calm]) {
   .stars {
     animation: none;
   }

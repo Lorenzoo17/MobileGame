@@ -1,12 +1,11 @@
 import { Navigate, useLocation, useParams } from 'react-router'
 import { useFriendProfile } from '../../api/hooks.ts'
-import { Avatar } from '../../components/Avatar.tsx'
 import { BackBar, LoadError, Loading, Page } from '../../components/Page.tsx'
 import { useCurrentUser } from '../auth/currentUser.ts'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
 import { backFrom } from './PlayerLink.tsx'
-import { ProfileSections } from './ProfilePage.tsx'
-import styles from './ProfilePage.module.css'
+import { ProfileBody, ProfileCard } from './ProfileParts.tsx'
+import { SeasonRow } from './SeasonRow.tsx'
 
 /** Il profilo di un amico, aperto dalla lista del gruppo: solo partite e podi dei gruppi in comune. */
 export function FriendProfilePage() {
@@ -14,26 +13,27 @@ export function FriendProfilePage() {
   const group = useOpenGroup()
   const { userId = '' } = useParams()
   const { data: profile, error, refetch } = useFriendProfile(group.id, userId)
+  const base = `/gruppi/${group.id}`
   // Si torna da dove si è toccato il personaggio (Oggi, classifica…); di base alla lista degli amici.
-  const back = backFrom(useLocation().state, `/gruppi/${group.id}`) ?? `/gruppi/${group.id}/amici`
+  const back = backFrom(useLocation().state, base) ?? `${base}/amici`
 
-  if (userId === me.id) return <Navigate to="/profilo" replace state={{ back }} />
+  if (userId === me.id) return <Navigate to={`${base}/profilo`} replace state={{ back }} />
 
   return (
     <Page>
-      <BackBar to={back} label="Torna indietro" />
+      <BackBar to={back} label="Torna indietro" title="Profilo" />
       {profile ? (
         <>
-          <header className={styles.hero}>
-            <Avatar avatar={profile.player.avatar} size={120} />
-            <h1>{profile.player.name}</h1>
-            <p className={styles.detail}>
-              {profile.sharedGroups === 1
-                ? `Le partite giocate in ${group.name}.`
-                : `Le partite dei ${profile.sharedGroups} gruppi che avete in comune.`}
-            </p>
-          </header>
-          <ProfileSections profile={profile} empty={`${profile.player.name} non ha ancora giocato qui.`} />
+          <ProfileCard
+            avatar={profile.player.avatar}
+            name={profile.player.name}
+            detail={profile.sharedGroups === 1 ? `Le partite in ${group.name}` : `Le partite dei ${profile.sharedGroups} gruppi in comune`}
+          />
+          <ProfileBody
+            profile={profile}
+            season={<SeasonRow group={group} playerId={profile.player.id} title="Questa stagione" />}
+            empty={`${profile.player.name} non ha ancora giocato qui.`}
+          />
         </>
       ) : error ? (
         <LoadError error={error} onRetry={() => void refetch()} />

@@ -1,0 +1,209 @@
+.section {
+  display: grid;
+  gap: 4px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.help {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-right: -8px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.card {
+  composes: section from '../../components/Card.module.css';
+  gap: 8px;
+  padding: 12px;
+}
+
+.now {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.now p {
+  flex: 1;
+  min-width: 0;
+}
+
+.who {
+  display: block;
+  color: var(--soft);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.value {
+  display: block;
+  font-size: 1.9rem;
+  font-weight: 900;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.delta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #d8f7e2;
+  color: #12652f;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.down {
+  background: #ffe3dd;
+  color: #9c2a14;
+}
+
+.captions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--soft);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+/* In orizzontale il dito sceglie il giorno, in verticale scorre la pagina. */
+.chart {
+  height: 232px;
+  margin: 0 -2px;
+  border-radius: 12px;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.chart svg {
+  display: block;
+}
+
+.grid {
+  stroke: color-mix(in oklab, var(--soft), transparent 72%);
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+}
+
+.axis {
+  fill: var(--soft);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cursor {
+  stroke: var(--soft);
+  stroke-width: 1.5;
+}
+
+.line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.main {
+  stroke-width: 3.75;
+}
+
+.dot {
+  stroke: var(--card);
+  stroke-width: 2.5;
+}
+
+.chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+.chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 50px;
+  padding: 4px 8px 8px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--panel);
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--card);
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.off {
+  opacity: 0.5;
+}
+
+.chipName {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Il tratto della sua linea, uguale a quello nel grafico. */
+.sample {
+  position: absolute;
+  right: 14px;
+  bottom: 5px;
+  left: 14px;
+  width: calc(100% - 28px);
+  height: 5px;
+}
+
+.sample line {
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.tip {
+  color: var(--soft);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.terms {
+  display: grid;
+  gap: 4px;
+}
+
+.terms dt {
+  font-weight: 900;
+}
+
+.terms dd {
+  margin: 0 0 8px;
+  color: var(--soft);
+}

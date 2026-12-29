@@ -18,6 +18,7 @@ import {
 } from 'three'
 import type { AvatarShape } from '../../../../shared/avatar.ts'
 import { LOAD_KINDS, swayAt, TOWER, type BalanceData, type LoadKind, type Rope, type World } from '../../../../shared/balance.ts'
+import { calm } from '../../../lib/calm.ts'
 import { Friend } from '../scene/Friend.tsx'
 import { Model, Pool, preload } from '../scene/models.tsx'
 import { spotPaint, spotShape } from '../scene/Shadow.tsx'
@@ -43,7 +44,6 @@ export type Film = {
   fell: number | null
 }
 
-const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const chance = (n: number) => {
   const v = Math.sin(n * 127.1 + 11.7) * 43758.5453
   return v - Math.floor(v)

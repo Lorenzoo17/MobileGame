@@ -1,4 +1,3 @@
-
 export type Challenge = {
   id: string
   groupId: string
@@ -12,6 +11,8 @@ export type Challenge = {
   /** Il punteggio massimo possibile: 100% di precisione. */
   bestScore: number | null
   createdAt: number
-  /** Quando hanno giocato tutti. Da lì nessuno può più giocarla, nemmeno chi entra dopo. */
+  /** La partita del secondo tentativo, uguale per tutti anche lei. null finché nessuno la comincia. */
+  second: { data: unknown; bestScore: number | null } | null
+  /** Quando nessuno ha più tentativi: da lì i punti sono definitivi. */
   closedAt: number | null
 }

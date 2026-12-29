@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import type { ChallengeDto } from '../../../shared/api.ts'
-import { useAttempt, useAttemptStep, useChallenge, useSubmitMove } from '../../api/hooks.ts'
+import type { ChallengeDto, MyResultDto } from '../../../shared/api.ts'
+import { MAX_ATTEMPTS } from '../../../shared/api.ts'
+import { useAttempt, useAttemptStep, useChallenge, useSubmitMove, useToday } from '../../api/hooks.ts'
 import { ApiError } from '../../api/http.ts'
 import { GameMusic } from '../../audio/GameMusic.tsx'
 import { Button } from '../../components/Button.tsx'
@@ -10,10 +11,11 @@ import { BackBar, LoadError, Loading, Page } from '../../components/Page.tsx'
 import { AVATAR_FILL } from '../../styles/theme.ts'
 import { useCurrentUser } from '../auth/currentUser.ts'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
+import { ticketNumber } from './DayTicket.tsx'
 import { knowsGame, retryGame, useClientGame, type AnyClientGame } from './games/registry.ts'
 import { GameIntro, UnknownGame } from './GameIntro.tsx'
 
-/** La partita ufficiale, uguale per ogni gioco: prima le regole, un solo invio, poi il confronto. */
+/** La partita ufficiale, uguale per ogni gioco: prima i tentativi e le regole, poi il gioco, poi il confronto. */
 export function PlayPage() {
   const me = useCurrentUser()
   const group = useOpenGroup()
@@ -59,7 +61,11 @@ export function PlayPage() {
       <GameIntro
         game={challenge.game}
         backTo={home}
-        stakes="Sfida di oggi: un solo invio."
+        eyebrow="Sfida di oggi"
+        corner={ticketNumber(day)}
+        headline="Hai un solo tentativo"
+        attempts={{ left: 1, max: 1 }}
+        stakes="Quando consegni, vale."
         startLabel="Inizia la sfida"
         onStart={() => setReady(true)}
         Guide={game.Guide}
@@ -91,9 +97,17 @@ export function PlayPage() {
   )
 }
 
+/** Cosa c'è in palio, detto prima di cominciare. */
+function stakesOf(number: number, mine: MyResultDto | null | undefined) {
+  if (number === 1) return 'Vale il migliore. Chi esce a metà lo perde.'
+  if (!mine || mine.forfeit) return 'Il primo è andato perso: questa è l’ultima occasione.'
+  return `Finora: ${mine.accuracy}%, ${mine.points} ${mine.points === 1 ? 'gettone' : 'gettoni'}. Se fai meglio, vale questo.`
+}
+
 /**
  * I giochi a tempo: un turno alla volta, con il tempo contato dal server.
- * Chi ricarica riprende da dove era (il tempo intanto è andato avanti); chi esce e non torna perde la sfida.
+ * Prima di ogni tentativo si vede quanti ne restano. Chi ricarica riprende da dove era (il tempo intanto è
+ * andato avanti); chi esce e non torna perde il tentativo.
  */
 function TimedPlay({
   challenge,
@@ -111,16 +125,22 @@ function TimedPlay({
   const navigate = useNavigate()
   const { data: attempt, error, refetch } = useAttempt(group.id, challenge.date, true)
   const step = useAttemptStep(group.id, challenge.date)
+  const { data: today } = useToday(group.id)
   const showResults = () => navigate(resultsPath, { replace: true })
+  /** Il tentativo giocato da qui: finito quello, la pagina resta sul risultato invece di proporne un altro. */
+  const [playing, setPlaying] = useState<number | null>(null)
 
-  // Una partita già finita (per esempio riaprendo la pagina) porta dritti ai risultati.
-  const finishedAtStart = useRef<boolean | null>(null)
-  if (attempt && finishedAtStart.current === null) finishedAtStart.current = attempt.finished
+  const going = !!attempt && !attempt.finished && (attempt.done.length > 0 || attempt.current !== null)
+  const here = !!attempt && (going || attempt.number === playing)
+  /** Il prossimo da cominciare: quello dopo l'ultimo finito, o il primo. */
+  const next = attempt ? (attempt.finished ? attempt.number + 1 : attempt.number) : 1
+  // Finiti i tentativi (per esempio riaprendo la pagina) si va dritti ai risultati.
+  const over = !!attempt?.finished && attempt.left === 0 && !here
   useEffect(() => {
-    if (finishedAtStart.current) navigate(resultsPath, { replace: true })
-  }, [attempt, navigate, resultsPath])
+    if (over) navigate(resultsPath, { replace: true })
+  }, [over, navigate, resultsPath])
 
-  if (!attempt) {
+  if (!attempt || over) {
     return (
       <Page>
         <BackBar to={home} label="Torna al gruppo" title={challenge.game.name} />
@@ -129,15 +149,21 @@ function TimedPlay({
     )
   }
 
-  const started = attempt.done.length > 0 || attempt.current !== null
-  if (!started && !attempt.finished) {
+  if (!here) {
+    const left = attempt.left
     return (
       <GameIntro
         game={challenge.game}
         backTo={home}
-        stakes="Un solo tentativo: se esci, la perdi."
-        startLabel="Inizia la sfida"
-        onStart={() => step.mutate({ kind: 'next' })}
+        eyebrow="Sfida di oggi"
+        corner={ticketNumber(challenge.date)}
+        headline={left === 1 ? 'Ti resta 1 tentativo' : `Ti restano ${left} tentativi`}
+        attempts={{ left, max: MAX_ATTEMPTS }}
+        stakes={stakesOf(next, today?.mine)}
+        startLabel={next === 1 ? 'Inizia la partita' : 'Inizia il secondo tentativo'}
+        onStart={() => step.mutate({ kind: 'next', number: next }, { onSuccess: () => setPlaying(next) })}
+        pending={step.isPending}
+        error={step.error?.message}
         Guide={game.Guide}
       />
     )
@@ -147,21 +173,21 @@ function TimedPlay({
   return (
     <Page fill>
       <BackBar to={home} label="Torna al gruppo" title={challenge.game.name} sound />
-      {!finishedAtStart.current && <GameMusic game={challenge.game.id} />}
+      <GameMusic game={challenge.game.id} />
       <Timed
         attempt={attempt}
         color={AVATAR_FILL[me.avatar.color]}
         pending={step.isPending}
         error={step.error?.message}
-        onNext={() => step.mutate({ kind: 'next' })}
+        onNext={() => step.mutate({ kind: 'next', number: attempt.number })}
         onMove={(move) => step.mutate({ kind: 'move', move })}
         end={<Button onClick={showResults}>Vedi i risultati</Button>}
       />
       <LeaveGuard
         when={!attempt.finished}
         except={resultsPath}
-        title="Uscire dalla sfida?"
-        text="Il tempo continua a correre anche se esci: se non torni prima che finisca, la sfida è persa e vale zero punti."
+        title="Uscire dalla partita?"
+        text="Il tempo continua a correre anche se esci: se non torni prima che finisca, questo tentativo è perso."
       />
     </Page>
   )

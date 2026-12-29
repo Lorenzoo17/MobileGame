@@ -23,7 +23,7 @@ export function PlayerLink({ player, children, label, className, decorative }: P
   const isMe = player.id === me.id
   return (
     <Link
-      to={isMe ? '/profilo' : `/gruppi/${group.id}/amici/${player.id}`}
+      to={isMe ? `/gruppi/${group.id}/profilo` : `/gruppi/${group.id}/amici/${player.id}`}
       // Per tornare qui con la freccia, invece che alla lista degli amici.
       state={{ back: pathname + search }}
       className={className ?? styles.link}

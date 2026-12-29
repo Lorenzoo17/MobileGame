@@ -382,7 +382,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:global(html[data-calm]) {
   .enter,
   .angry .face,
   .hint {

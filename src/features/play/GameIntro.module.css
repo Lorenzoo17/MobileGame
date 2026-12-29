@@ -1,18 +1,72 @@
-.title {
-  font-size: 2.1rem;
+.headline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.headline h1 {
+  font-size: clamp(1.6rem, 8cqw, 2rem);
+}
+
+.stakes {
+  margin-top: 8px;
+  color: var(--ticket-ink);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.stubs {
+  display: flex;
+  flex: none;
+}
+
+/* Due bigliettini uno sull'altro, un po' storti. */
+.stub {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--accent);
+  rotate: -8deg;
+}
+
+.stub + .stub {
+  margin-left: -16px;
+  rotate: 7deg;
+}
+
+/* Quello usato resta come un'impronta. */
+.gone {
+  border-style: dashed;
+  border-color: color-mix(in oklab, var(--ticket-ink), transparent 45%);
+  background: none;
+  color: color-mix(in oklab, var(--ticket-ink), transparent 55%);
+}
+
+.how {
+  justify-self: start;
 }
 
 .rules {
   display: grid;
   gap: 12px;
-  font-size: 1.15rem;
+  width: 100%;
+  padding-bottom: 6px;
+  font-size: 1.12rem;
   line-height: 1.3;
+  text-align: left;
   counter-reset: regola;
 }
 
 .rules li {
   display: grid;
-  grid-template-columns: 1.6rem 1fr;
+  grid-template-columns: 2.3rem 1fr;
+  align-items: center;
   counter-increment: regola;
 }
 
@@ -23,8 +77,19 @@
 
 .rules li::before {
   content: counter(regola);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--panel);
   color: var(--accent);
+  font-size: 0.95rem;
   font-weight: 900;
+}
+
+.guide {
+  composes: section from '../../components/Card.module.css';
 }
 
 /* Sempre a portata di pollice: chi conosce già le regole parte subito. */
@@ -35,29 +100,27 @@
   display: grid;
   gap: 10px;
   margin: auto calc(-1 * var(--gutter)) calc(-24px - var(--safe-bottom));
-  padding: 14px var(--gutter) calc(18px + var(--safe-bottom));
-  background: var(--field);
+  padding: 16px var(--gutter) calc(18px + var(--safe-bottom));
+  background: linear-gradient(to top, var(--field) 82%, transparent);
   text-align: center;
 }
 
 /* Sugli schermi bassi tutto più stretto, così regole e schemini si vedono insieme al pulsante. */
 @media (max-height: 700px) {
   main:has(.rules) {
-    gap: 14px;
+    gap: 10px;
   }
 
-  .title {
-    font-size: 1.6rem;
+  .headline {
+    margin-top: 8px;
   }
 
   .rules {
-    gap: 5px;
+    gap: 6px;
     font-size: 1rem;
   }
 
   .start {
-    gap: 6px;
-    padding-top: 8px;
-    font-size: 0.9rem;
+    padding: 8px var(--gutter) calc(12px + var(--safe-bottom));
   }
 }

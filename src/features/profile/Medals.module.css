@@ -1,93 +1,145 @@
 .section {
-  display: grid;
-  gap: 12px;
-  margin-bottom: 32px;
+  composes: section from '../../components/Card.module.css';
+  gap: 16px;
+  padding-bottom: 6px;
 }
 
 .header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
 }
 
 .count {
-  color: var(--soft);
-  font-weight: 800;
+  composes: pill from '../../components/Card.module.css';
 }
 
-.grid {
+.shown {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
 }
 
-.medal {
+.shown li {
   display: grid;
   justify-items: center;
   align-content: start;
-  gap: 4px;
-  padding: 12px 6px;
-  border-radius: var(--radius);
-  background: var(--panel);
+  gap: 10px;
   text-align: center;
 }
 
-.icon {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  margin-bottom: 2px;
-  border-radius: 50%;
-  border: 3px dashed color-mix(in oklab, var(--soft), transparent 50%);
-  color: var(--soft);
+.shown .name {
+  font-size: 0.88rem;
 }
 
-.done .icon {
-  border: 0;
-  background: var(--sun);
-  color: var(--ink);
+/* Un gettone d'oro; da prendere, solo il suo contorno. */
+.token {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffd657 0 60%, #ffc02e 62%);
   box-shadow: 0 4px 0 #d99a06;
+  color: #5a3608;
+}
+
+.missing {
+  border: 3px dashed color-mix(in oklab, var(--soft), transparent 50%);
+  background: none;
+  box-shadow: none;
+  color: var(--soft);
 }
 
 .name {
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.15;
 }
 
-.how {
-  color: var(--soft);
-  font-size: 0.78rem;
-  line-height: 1.2;
-}
-
-.medal:not(.done) .name {
-  color: var(--soft);
-}
-
-.progress {
+.next {
   display: grid;
-  justify-items: center;
-  gap: 2px;
-  width: 100%;
-  margin-top: 4px;
-  color: var(--soft);
-  font-size: 0.8rem;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.next p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
   font-weight: 800;
+}
+
+.next p span + span {
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .bar {
-  width: 80%;
-  height: 6px;
+  display: block;
+  height: 9px;
   overflow: hidden;
   border-radius: 999px;
-  background: color-mix(in oklab, var(--soft), transparent 70%);
+  background: color-mix(in oklab, var(--accent), var(--card) 78%);
 }
 
 .bar span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--sun);
+  background: var(--accent);
+}
+
+.all {
+  justify-self: center;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--accent);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.all:active {
+  background: var(--panel);
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 10px 0;
+}
+
+.list li + li {
+  border-top: 1.5px solid var(--rule);
+}
+
+.about {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+
+.about .bar {
+  height: 6px;
+  margin-top: 4px;
+}
+
+.how {
+  color: var(--soft);
+  font-size: 0.9rem;
+  line-height: 1.25;
+}
+
+.state {
+  color: var(--accent);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }

@@ -265,9 +265,8 @@ main:has(.play) {
   font-size: 0.9rem;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .over,
-  .notice {
+:global(html[data-calm]) {
+  .over {
     animation-name: none;
   }
 }
@@ -280,5 +279,17 @@ main:has(.play) {
 
   .reveal .small {
     height: 170px;
+  }
+}
+
+/* Con il movimento ridotto l'avviso sta fermo, ma resta il tempo di leggerlo. */
+:global(html[data-calm]) .notice {
+  animation: still 1700ms both !important;
+}
+
+@keyframes still {
+  from,
+  to {
+    opacity: 1;
   }
 }

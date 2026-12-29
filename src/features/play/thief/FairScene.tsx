@@ -15,6 +15,7 @@ import {
 } from 'three'
 import type { AvatarShape } from '../../../../shared/avatar.ts'
 import { ALARM, guardAt, HALF, placeOf, ROWS, SPOTS, type Guard, type ThiefLevel, type World } from '../../../../shared/thief.ts'
+import { calm } from '../../../lib/calm.ts'
 import { Frame } from '../scene/Frame.tsx'
 import { Friend } from '../scene/Friend.tsx'
 import { labelOf } from '../scene/label.ts'
@@ -38,7 +39,6 @@ export type Film = { before: World; after: World; part: number }
 /** Da un punto dello schermo a uno della mappa. */
 export type Aim = (clientX: number, clientY: number) => [x: number, y: number] | null
 
-const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const TILT = (57 * Math.PI) / 180
 const SIGN_PX = 80
 const HINT_PX = 10

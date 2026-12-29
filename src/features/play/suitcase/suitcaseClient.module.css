@@ -109,7 +109,7 @@
   gap: 6px;
 }
 
-@media (prefers-reduced-motion: reduce) {
+:global(html[data-calm]) {
   .lift,
   .settle,
   .back,

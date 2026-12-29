@@ -1,5 +1,6 @@
 import type { CSSProperties, PointerEvent } from 'react'
 import { beatAt, gradeOf, LANES, WINDOW, type BandData, type Mark, type Press, type Show } from '../../../../shared/band.ts'
+import { calm as reducedMotion } from '../../../lib/calm.ts'
 import type { Guest } from '../fair/guests.ts'
 import { LANE_COLORS, LANE_NAMES, Musician } from './Musician.tsx'
 import css from './Stage.module.css'
@@ -16,7 +17,6 @@ const FALL = 4
 const VERDICT_MS = 520
 const MOVE_MS = 260
 
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export const verdictOf = (mark: Mark) => {
   if (mark.kind === 'presa') {

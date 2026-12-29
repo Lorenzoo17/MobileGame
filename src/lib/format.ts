@@ -19,10 +19,21 @@ export function formatMissing(missing: { id: string; name: string }[], myId: str
   return others.length === 0 ? 'manchi solo tu' : `mancate ${formatNames(['tu', ...others])}`
 }
 
-const number = new Intl.NumberFormat('it', { maximumFractionDigits: 2 })
+const short = new Intl.DateTimeFormat('it', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+/** AAAA-MM-GG → "23 dic" */
+export const formatShortDay = (day: string) => short.format(Date.parse(day))
+
+const long = new Intl.DateTimeFormat('it', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+/** AAAA-MM-GG → "28 dicembre" */
+export const formatLongDay = (day: string) => long.format(Date.parse(day))
+
+const number = new Intl.NumberFormat('it', { maximumFractionDigits: 2, useGrouping: 'always' })
 /** 2.5 → "2,5", 1.25 → "1,25" */
 export const formatNumber = (value: number) => number.format(value)
 
 const monthName = new Intl.DateTimeFormat('it', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 /** AAAA-MM → "dicembre 2026" */
 export const formatMonth = (id: string) => monthName.format(Date.parse(`${id}-01`))
+
+/** Con la prima lettera grande: "Dicembre 2026". */
+export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)

@@ -1,9 +1,5 @@
 .box {
-  display: grid;
-  gap: 12px;
-  padding: 16px 18px;
-  border-radius: var(--radius);
-  background: var(--panel);
+  composes: section from '../../components/Card.module.css';
 }
 
 .facts {

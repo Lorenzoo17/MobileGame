@@ -123,14 +123,15 @@ export function useUpdateProfile() {
 
 // ---------- Gruppi ----------
 
-export const useGroups = () =>
-  useQuery({ queryKey: keys.groups, queryFn: groupsApi.list, refetchInterval: LIVE_MS })
+export const useGroups = () => useQuery({ queryKey: keys.groups, queryFn: groupsApi.list, refetchInterval: LIVE_MS })
 
 export const useGroup = (id: string) => useQuery({ queryKey: keys.group(id), queryFn: () => groupsApi.get(id) })
 
 /** Nome e colore già visti nell'elenco, per mostrare subito la testata mentre il resto si carica. */
 export const useKnownGroup = (id: string) =>
-  useQueryClient().getQueryData<GroupSummaryDto[]>(keys.groups)?.find((group) => group.id === id)
+  useQueryClient()
+    .getQueryData<GroupSummaryDto[]>(keys.groups)
+    ?.find((group) => group.id === id)
 
 export function useCreateGroup() {
   const client = useQueryClient()
@@ -208,8 +209,7 @@ export function useRenewInvite(id: string) {
 
 // ---------- Gioco ----------
 
-export const useToday = (id: string) =>
-  useQuery({ queryKey: keys.today(id), queryFn: () => playApi.today(id), refetchInterval: LIVE_MS })
+export const useToday = (id: string) => useQuery({ queryKey: keys.today(id), queryFn: () => playApi.today(id), refetchInterval: LIVE_MS })
 
 /** Cosa cambia quando qualcuno entra, esce o gioca. */
 const changesOf = (today: TodayDto) => [today.date, today.closed, ...today.memberIds, '|', ...today.playedIds].join()
@@ -274,12 +274,12 @@ export function useSubmitMove(id: string, day: string) {
 export const useAttempt = (id: string, day: string, enabled: boolean) =>
   useQuery({ queryKey: keys.attempt(id, day), queryFn: () => playApi.attempt(id, day), enabled, staleTime: 0, gcTime: 0 })
 
-/** Un turno che comincia, o la mossa del turno in corso. Il server risponde con la partita aggiornata. */
+/** Un turno che comincia (number: di quale tentativo), o la mossa del turno in corso. Il server risponde con la partita aggiornata. */
 export function useAttemptStep(id: string, day: string) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (step: { kind: 'next' } | { kind: 'move'; move: unknown }) =>
-      step.kind === 'next' ? playApi.attemptNext(id, day) : playApi.attemptMove(id, day, step.move),
+    mutationFn: (step: { kind: 'next'; number: number } | { kind: 'move'; move: unknown }) =>
+      step.kind === 'next' ? playApi.attemptNext(id, day, step.number) : playApi.attemptMove(id, day, step.move),
     // Se la rete cade si riprova da soli: il server tiene il tempo, e una mossa ripetuta non cambia niente.
     retry: retryWhenOffline,
     retryDelay,
@@ -290,9 +290,22 @@ export function useAttemptStep(id: string, day: string) {
   })
 }
 
-/** Si aggiorna con useGroupSync quando qualcuno gioca. */
+/** La prova di oggi comincia: da qui è usata, anche se si esce subito. */
+export function useStartPractice(id: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => playApi.startPractice(id),
+    onSettled: () => client.invalidateQueries({ queryKey: keys.today(id) }),
+  })
+}
+
+/** Si aggiorna con useGroupSync, e da sola quando un amico migliora con il secondo tentativo. */
 export const useLeaderboard = (id: string, season: SeasonChoice) =>
-  useQuery({ queryKey: keys.leaderboard(id, season), queryFn: () => playApi.leaderboard(id, season) })
+  useQuery({
+    queryKey: keys.leaderboard(id, season),
+    queryFn: () => playApi.leaderboard(id, season),
+    refetchInterval: season === 'current' && LIVE_MS,
+  })
 
 // ---------- Amici ----------
 
@@ -306,15 +319,17 @@ export function useReact(id: string, day: string) {
     onMutate: async ({ userId, emoji, myId }) => {
       await client.cancelQueries({ queryKey: key })
       const before = client.getQueryData<ChallengeResultsDto>(key)
-      client.setQueryData<ChallengeResultsDto>(key, (data) =>
-        data && {
-          ...data,
-          entries: data.entries.map((entry) => {
-            if (entry.player.id !== userId) return entry
-            const others = entry.reactions.filter((r) => r.fromId !== myId)
-            return { ...entry, reactions: emoji ? [...others, { emoji, fromId: myId }] : others }
-          }),
-        },
+      client.setQueryData<ChallengeResultsDto>(
+        key,
+        (data) =>
+          data && {
+            ...data,
+            entries: data.entries.map((entry) => {
+              if (entry.player.id !== userId) return entry
+              const others = entry.reactions.filter((r) => r.fromId !== myId)
+              return { ...entry, reactions: emoji ? [...others, { emoji, fromId: myId }] : others }
+            }),
+          },
       )
       return { before }
     },
@@ -325,8 +340,7 @@ export function useReact(id: string, day: string) {
 
 // ---------- Notifiche ----------
 
-export const useNotificationSettings = () =>
-  useQuery({ queryKey: keys.notifications, queryFn: notificationsApi.settings })
+export const useNotificationSettings = () => useQuery({ queryKey: keys.notifications, queryFn: notificationsApi.settings })
 
 function useNotificationChange<Input>(change: (input: Input) => Promise<NotificationSettingsDto>) {
   const client = useQueryClient()
@@ -343,8 +357,7 @@ export const useSetGroupNotifications = () =>
 
 // ---------- Inviti ----------
 
-export const useInvite = (code: string) =>
-  useQuery({ queryKey: keys.invite(code), queryFn: () => invitesApi.preview(code), staleTime: 0 })
+export const useInvite = (code: string) => useQuery({ queryKey: keys.invite(code), queryFn: () => invitesApi.preview(code), staleTime: 0 })
 
 export function useAcceptInvite() {
   const client = useQueryClient()

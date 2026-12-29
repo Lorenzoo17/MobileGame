@@ -10,7 +10,7 @@ test('ogni gioco sa dire il suo punteggio senza essere scaricato', () => {
   for (const id of GAME_IDS) assert.match(scoreText(id, 1), /^[\d.,]+(%| \S)/)
   assert.equal(scoreText('canoa', 1), '1 metro')
   assert.equal(scoreText('canoa', 1234), '1234 metri')
-  assert.equal(scoreText('canoa', 12, true), 'sfida persa')
+  assert.equal(scoreText('canoa', 12, true), 'partita persa')
   assert.equal(scoreText('gioco-di-domani', 12), '12')
 })
 

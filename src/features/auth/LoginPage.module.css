@@ -11,12 +11,12 @@
 
 .top {
   display: grid;
-  gap: 28px;
-  padding: calc(40px + var(--safe-top)) var(--gutter) 24px;
+  gap: 24px;
+  padding: calc(36px + var(--safe-top)) var(--gutter) 24px;
 }
 
 .title {
-  color: var(--sun);
+  color: var(--accent);
   font-size: clamp(4rem, 23vw, 6.6rem);
   line-height: 0.82;
   letter-spacing: -0.03em;
@@ -28,7 +28,7 @@
 }
 
 .form {
-  display: grid;
+  composes: section from '../../components/Card.module.css';
   gap: 16px;
 }
 
@@ -47,13 +47,30 @@
   animation: peek 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
 }
 
-.crowd svg:nth-child(1) { translate: 0 60px; rotate: -10deg; animation-delay: 0.1s; }
-.crowd svg:nth-child(2) { translate: 0 10px; rotate: 5deg; }
-.crowd svg:nth-child(3) { translate: 0 74px; rotate: -4deg; animation-delay: 0.16s; }
-.crowd svg:nth-child(4) { translate: 0 26px; rotate: 8deg; animation-delay: 0.06s; }
+.crowd svg:nth-child(1) {
+  translate: 0 60px;
+  rotate: -10deg;
+  animation-delay: 0.1s;
+}
+.crowd svg:nth-child(2) {
+  translate: 0 10px;
+  rotate: 5deg;
+}
+.crowd svg:nth-child(3) {
+  translate: 0 74px;
+  rotate: -4deg;
+  animation-delay: 0.16s;
+}
+.crowd svg:nth-child(4) {
+  translate: 0 26px;
+  rotate: 8deg;
+  animation-delay: 0.06s;
+}
 
 @keyframes peek {
-  from { translate: 0 270px; }
+  from {
+    translate: 0 270px;
+  }
 }
 
 .email {

@@ -1,6 +1,7 @@
 import { Canvas, useFrame } from '@react-three/fiber'
 import { useRef, useState, type ReactNode } from 'react'
 import type { Group } from 'three'
+import { calm as reducedMotion } from '../../lib/calm.ts'
 import { AVATAR_SHAPES } from '../../../shared/avatar.ts'
 import type { GameId } from '../../../shared/games.ts'
 import { Friend } from './scene/Friend.tsx'
@@ -8,7 +9,6 @@ import { Model } from './scene/models.tsx'
 import { quickStart } from './scene/Toon.tsx'
 import { Sea } from './scene/Water.tsx'
 
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const yawAt = (t: number) => -0.6 + Math.sin(t * 0.8) * 0.7
 

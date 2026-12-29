@@ -197,7 +197,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:global(html[data-calm]) {
   .bob,
   .bump {
     animation: none;

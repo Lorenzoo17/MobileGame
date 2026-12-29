@@ -1,8 +1,8 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { ShaderMaterial, Vector2 } from 'three'
+import { calm as reducedMotion } from '../../../lib/calm.ts'
 
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Fa scorrere il tempo dello shader; con meno animazioni l'acqua resta ferma. */
 function useWater(make: () => ShaderMaterial, key: string, yawAt?: (time: number) => number) {

@@ -1,4 +1,3 @@
-
 /** Il risultato comune: uguale per ogni gioco, è quello che usano classifica, boss e traguardi. */
 export type Result = {
   groupId: string
@@ -14,6 +13,8 @@ export type Result = {
   accuracy: number
   /** Partita a turni abbandonata a metà: la sfida è persa e vale zero punti. */
   forfeit: boolean
+  /** Il tentativo da cui viene, da 1: dice con quali dati è stata giocata la mossa. */
+  attempt: number
   /** La mossa giocata, per rivederla nel confronto. La forma la decide il gioco. */
   move: unknown
   createdAt: number

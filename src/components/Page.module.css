@@ -1,12 +1,12 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
   width: 100%;
   max-width: 480px;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: calc(16px + var(--safe-top)) var(--gutter) calc(24px + var(--safe-bottom));
+  padding: calc(12px + var(--safe-top)) var(--gutter) calc(24px + var(--safe-bottom));
 }
 
 .fill {
@@ -26,95 +26,44 @@ body:has(.fill) {
   -webkit-touch-callout: none;
 }
 
+/* Sotto una partita niente puntini: la scena basta da sola. */
+:global(html):has(.fill) {
+  background-image: none;
+}
+
+/* Casa a sinistra, titolo al centro, e a destra il suono o lo stesso spazio vuoto. */
 .bar {
-  display: flex;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
   align-items: center;
   gap: 8px;
   min-height: 48px;
 }
 
-.back {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  margin-left: -12px;
-  border-radius: 16px;
-  color: var(--accent);
-}
-
-.back:active,
-.sound:active {
-  background: var(--panel);
+.back,
+.sound {
+  composes: round from './Card.module.css';
 }
 
 .sound {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 48px;
-  height: 48px;
-  margin: 0 -12px 0 auto;
-  border: 0;
-  border-radius: 16px;
-  background: none;
-  color: var(--accent);
-  cursor: pointer;
+  grid-column: 3;
 }
 
 .barTitle {
   overflow: hidden;
-  font-size: 1.15rem;
-  font-weight: 800;
+  color: var(--accent);
+  font-size: 1.2rem;
+  font-weight: 900;
+  text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/*
- * Nelle pagine interne del gruppo la barra è il tendone già arrotolato, sempre in alto.
- * Non nelle partite (.fill): lì lo schermo serve tutto al gioco.
- */
-:root[data-group] .page:not(.fill) > .bar {
-  position: sticky;
-  z-index: 2;
-  top: 0;
-  min-height: calc(54px + var(--safe-top));
-  margin: calc(-16px - var(--safe-top)) calc(50% - 50vw) 8px;
-  padding: calc(2px + var(--safe-top)) max(var(--gutter), 50vw - 220px) 4px;
-  background: var(--tint);
-  color: #fff;
-  view-transition-name: var(--awning, none);
-}
-
-:root[data-group] .page:not(.fill) > .bar::after {
-  content: '';
-  position: absolute;
-  inset: calc(100% - 1px) 0 auto;
-  height: 11px;
-  background: var(--scallops) 0 0 / 24px 11px repeat-x;
-}
-
-:root[data-group] .page:not(.fill) > .bar .back {
-  color: inherit;
-  outline-color: #fff;
-}
-
-:root[data-group] .page:not(.fill) > .bar .back:active {
-  background: rgb(18 10 51 / 0.2);
-}
-
-/* Centrato come il nome del gruppo: a destra lo stesso spazio della freccia. */
-:root[data-group] .page:not(.fill) > .bar .barTitle {
-  flex: 1;
-  margin-right: 44px;
-  text-align: center;
 }
 
 .form {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 28px;
+  gap: 20px;
 }
 
 .bottom {

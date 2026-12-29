@@ -1,11 +1,12 @@
-import { X } from 'lucide-react'
+import { Store, UsersRound } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { MAX_GROUP_MEMBERS, type PlayerDto } from '../../../shared/api.ts'
-import { useLeaveGroup, useRemoveMember } from '../../api/hooks.ts'
+import { useLeaveGroup } from '../../api/hooks.ts'
 import { Avatar } from '../../components/Avatar.tsx'
-import { Button, ButtonLink } from '../../components/Button.tsx'
+import { Button } from '../../components/Button.tsx'
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx'
+import { LinkRow, Rows } from '../../components/Rows.tsx'
 import { useCurrentUser } from '../auth/currentUser.ts'
 import { useOpenGroup } from './GroupLayout.tsx'
 import { InvitePanel } from './InvitePanel.tsx'
@@ -17,10 +18,7 @@ export function MembersPage() {
   const group = useOpenGroup()
   const navigate = useNavigate()
   const leave = useLeaveGroup(group.id)
-  const remove = useRemoveMember(group.id)
   const [leaving, setLeaving] = useState(false)
-  const [removing, setRemoving] = useState<PlayerDto | null>(null)
-  const [block, setBlock] = useState(false)
 
   const isOwner = group.ownerId === me.id
   const ownerName = group.members.find((m) => m.id === group.ownerId)?.name
@@ -37,11 +35,12 @@ export function MembersPage() {
         <h2 id="amici">
           Nel gruppo: {group.members.length} su {MAX_GROUP_MEMBERS}
         </h2>
-        <ul className={styles.list}>
+        <ul>
           {group.members.map((member) => (
             <li key={member.id} className={styles.member}>
               <Link
-                to={member.id === me.id ? '/profilo' : `/gruppi/${group.id}/amici/${member.id}`}
+                to={member.id === me.id ? `/gruppi/${group.id}/profilo` : `/gruppi/${group.id}/amici/${member.id}`}
+                state={{ back: `/gruppi/${group.id}/amici` }}
                 className={styles.open}
                 aria-label={member.id === me.id ? 'Il tuo profilo' : `Profilo di ${member.name}`}
                 viewTransition
@@ -52,63 +51,33 @@ export function MembersPage() {
                   {roleOf(member) && <p className={styles.role}>{roleOf(member)}</p>}
                 </div>
               </Link>
-              {isOwner && member.id !== me.id && (
-                <button
-                  type="button"
-                  className={styles.remove}
-                  aria-label={`Togli ${member.name} dal gruppo`}
-                  onClick={() => {
-                    setBlock(false)
-                    setRemoving(member)
-                  }}
-                >
-                  <X size={22} strokeWidth={2.75} />
-                </button>
-              )}
             </li>
           ))}
         </ul>
         {!isOwner && !isFull && <p>Per far entrare altri amici, chiedi a {ownerName}.</p>}
       </section>
 
+      {isOwner && (
+        <Rows>
+          <LinkRow to={`/gruppi/${group.id}/membri`} icon={UsersRound} label="Gestione membri" detail="Togli, blocca o passa il bancone" />
+          <LinkRow to={`/gruppi/${group.id}/bancone`} icon={Store} label="Il bancone" detail="Nome, colore e decorazione" />
+        </Rows>
+      )}
+
       <StallGoals group={group} />
 
       <div className={styles.leave}>
-        {isOwner && (
-          <ButtonLink to={`/gruppi/${group.id}/bancone`} variant="secondary">
-            Gestisci il bancone
-          </ButtonLink>
-        )}
         <Button variant="quiet" onClick={() => setLeaving(true)}>
           {isOwner ? 'Elimina il gruppo' : 'Esci dal gruppo'}
         </Button>
       </div>
 
-      {removing && (
-        <ConfirmDialog
-          title={`Togliere ${removing.name}?`}
-          text={block ? 'Non potrà rientrare, nemmeno con un invito.' : 'Potrà rientrare con un invito.'}
-          confirmLabel={block ? `Togli e blocca ${removing.name}` : `Togli ${removing.name}`}
-          pending={remove.isPending}
-          error={remove.error?.message}
-          onConfirm={() => remove.mutate({ userId: removing.id, block }, { onSuccess: () => setRemoving(null) })}
-          onClose={() => {
-            remove.reset()
-            setRemoving(null)
-          }}
-        >
-          <label className={styles.block}>
-            <input type="checkbox" checked={block} onChange={(e) => setBlock(e.target.checked)} />
-            Blocca
-          </label>
-        </ConfirmDialog>
-      )}
       {leaving && (
         <ConfirmDialog
           title={isOwner ? `Eliminare ${group.name}?` : `Uscire da ${group.name}?`}
           text={
             isOwner
-              ? 'Sparisce per tutti, insieme ai punteggi. Non si può annullare. Per uscire senza eliminarlo, prima passa il bancone a qualcun altro.'
+              ? 'Sparisce per tutti, insieme ai gettoni. Non si può annullare. Per uscire senza eliminarlo, prima passa il bancone a qualcun altro.'
               : 'Per rientrare ti servirà un invito.'
           }
           confirmLabel={isOwner ? 'Elimina il gruppo' : 'Esci dal gruppo'}

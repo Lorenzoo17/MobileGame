@@ -54,6 +54,13 @@ test('medaglie: la serie più lunga di giorni di fila', async () => {
     assert.equal((await play(vale!, 5)).status, 201)
   }
   const profile = (await vale!.call('GET', '/me/profile')).body as ProfileDto
-  assert.equal(profile.streak, 3)
+  assert.deepEqual([profile.streak, profile.streakNow], [3, 1], 'la più lunga e quella in corso')
   assert.equal(profile.played, 4)
+
+  // Il giorno dopo c'è ancora tempo per giocare; saltato anche quello, la serie è finita.
+  const now = async () => ((await vale!.call('GET', '/me/profile')).body as ProfileDto).streakNow
+  s.clock.addDays(1)
+  assert.equal(await now(), 1)
+  s.clock.addDays(1)
+  assert.equal(await now(), 0)
 })

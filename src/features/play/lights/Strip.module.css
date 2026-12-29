@@ -86,7 +86,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:global(html[data-calm]) {
   .wink svg {
     animation: none;
   }

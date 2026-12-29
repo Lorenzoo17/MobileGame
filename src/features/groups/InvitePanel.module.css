@@ -1,9 +1,5 @@
 .panel {
-  display: grid;
-  gap: 16px;
-  padding: 20px;
-  border-radius: 28px;
-  background: var(--panel);
+  composes: section from '../../components/Card.module.css';
 }
 
 .code {

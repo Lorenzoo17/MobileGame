@@ -255,7 +255,7 @@ main:has(.play) {
   height: 100%;
 }
 
-@media (prefers-reduced-motion: reduce) {
+:global(html[data-calm]) {
   .said {
     animation: none;
   }

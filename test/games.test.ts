@@ -120,14 +120,14 @@ for (const game of READY_GAMES) {
     assert.equal(await play(sara, picks[2]!.move), 201)
 
     const seen = (await vale.call('GET', results)).body as ChallengeResultsDto
-    assert.equal(seen.closed, true)
+    assert.equal(seen.closed, !game.rounds, 'nei giochi a turni resta il secondo tentativo')
     assert.equal(seen.bestScore, game.best?.(data) ?? null)
     assert.deepEqual(seen.data, data, 'a sfida chiusa i dati si vedono')
     const expected = rankDay(
       [vale, luca, sara].map((p, i) => {
         const { move, outcome } = picks[i]!
         const accuracy = clampAccuracy(game.accuracy(data, outcome, move))
-        return { groupId: '', userId: p.me.id, day: date, gameId: game.id, ...outcome, accuracy, forfeit: false, move, createdAt: 0 }
+        return { groupId: '', userId: p.me.id, day: date, gameId: game.id, ...outcome, accuracy, forfeit: false, attempt: 1, move, createdAt: 0 }
       }),
     )
     const byId = new Map(seen.entries.map((e) => [e.player.id, e]))

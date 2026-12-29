@@ -1,12 +1,24 @@
-import { dayPoints } from '../../shared/season.ts'
+import type { MyMonthDto } from '../../shared/api.ts'
+import { dayPoints, seasonDates, seasonIdOf } from '../../shared/season.ts'
+import type { Daos } from '../dao/index.ts'
 import type { Challenge } from '../models/challenge.ts'
+import type { Group } from '../models/group.ts'
 import type { Result } from '../models/result.ts'
 
 /** Chi abbandona perde con tutti quelli che hanno finito la partita; fra chi abbandona nessuno batte l'altro. */
-const beats = (a: Result, b: Result) =>
-  !a.forfeit && (b.forfeit || a.score > b.score || (a.score === b.score && a.tiebreak > b.tiebreak))
+const beats = (a: Result, b: Result) => !a.forfeit && (b.forfeit || a.score > b.score || (a.score === b.score && a.tiebreak > b.tiebreak))
 
-/** Una sfida è chiusa quando il giorno è finito o quando hanno giocato tutti (e resta chiusa anche se entra qualcuno). */
+/** Fra due tentativi della stessa persona vale quello che dà più gettoni: prima la precisione, poi punteggio e spareggio. */
+export const isBetter = (a: Result, b: Result) =>
+  a.forfeit !== b.forfeit
+    ? b.forfeit
+    : a.accuracy !== b.accuracy
+      ? a.accuracy > b.accuracy
+      : a.score !== b.score
+        ? a.score > b.score
+        : a.tiebreak > b.tiebreak
+
+/** Una sfida è chiusa quando il giorno è finito o quando nessuno ha più tentativi. */
 export const isClosed = (challenge: Pick<Challenge, 'day' | 'closedAt'>, today: string) =>
   challenge.day < today || challenge.closedAt !== null
 
@@ -48,4 +60,28 @@ export function rankSeason(results: Result[], playerIds: string[] = []) {
     .sort((a, b) => a.position - b.position || b.daysPlayed - a.daysPlayed)
 
   return { challengesPlayed: new Set(results.map((r) => r.day)).size, standings }
+}
+
+/** I gettoni del mese di una persona e il suo posto fra chi è nel gruppo adesso (null senza partite). */
+export function monthOf(
+  group: Pick<Group, 'id'>,
+  userId: string,
+  today: string,
+  results: Pick<Daos['results'], 'listScores'>,
+  groups: Pick<Daos['groups'], 'listMembers'>,
+): MyMonthDto {
+  const { startDate, endDate } = seasonDates(seasonIdOf(today))
+  const ids = groups.listMembers(group.id).map((m) => m.id)
+  const played = results.listScores(group.id, startDate, endDate)
+  const { standings } = rankSeason(played, ids)
+  const visible = standings.filter((s) => ids.includes(s.userId))
+  const mine = visible.find((s) => s.userId === userId)
+  if (!mine || mine.daysPlayed === 0) return { points: 0, position: null, played: 0, lastDay: null }
+  const days = played.filter((r) => r.userId === userId).map((r) => r.day)
+  return {
+    points: mine.points,
+    position: 1 + visible.filter((s) => s.points > mine.points).length,
+    played: days.length,
+    lastDay: days.reduce((a, b) => (a > b ? a : b)),
+  }
 }

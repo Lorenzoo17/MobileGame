@@ -1,23 +1,64 @@
-import type { ComponentType } from 'react'
+import { Ticket } from 'lucide-react'
+import type { ComponentType, ReactNode } from 'react'
 import { RETIRED_GAMES, type GameInfo } from '../../../shared/games.ts'
 import { Button, ButtonLink } from '../../components/Button.tsx'
+import cards from '../../components/Card.module.css'
+import { FormError } from '../../components/FormError.tsx'
 import { BackBar, Page } from '../../components/Page.tsx'
+import { DayTicket } from './DayTicket.tsx'
 import styles from './GameIntro.module.css'
+
+/** I tentativi della giornata, uno per biglietto: quelli usati sono strappati via. */
+function Stubs({ left, max }: { left: number; max: number }) {
+  return (
+    <span className={styles.stubs} aria-hidden="true">
+      {Array.from({ length: max }, (_, i) => (
+        <span key={i} className={i < left ? styles.stub : `${styles.stub} ${styles.gone}`}>
+          <Ticket size={30} strokeWidth={2.2} />
+        </span>
+      ))}
+    </span>
+  )
+}
 
 type Props = {
   game: GameInfo
   backTo: string
   backLabel?: string
-  /** Cosa c'è in palio: un solo invio, oppure prova libera. */
-  stakes: string
+  /** Che partita è, in cima al biglietto: "Sfida di oggi", "Prova". */
+  eyebrow: string
+  /** Il numero del biglietto. */
+  corner?: string
+  /** La cosa da sapere prima di cominciare: "Ti restano 2 tentativi". */
+  headline: string
+  /** I tentativi, disegnati accanto. */
+  attempts?: { left: number; max: number }
+  /** Cosa c'è in palio, sotto il titolo. */
+  stakes: ReactNode
   startLabel: string
   onStart: () => void
+  pending?: boolean
+  error?: string
   /** Lo schemino sotto le regole, se il gioco ne ha uno. */
   Guide?: ComponentType
 }
 
-/** Le regole, prima di ogni partita. Il gioco parte solo quando si tocca il pulsante: vale anche per quelli a tempo. */
-export function GameIntro({ game, backTo, backLabel = 'Torna al gruppo', stakes, startLabel, onStart, Guide }: Props) {
+/** Prima di ogni partita: quanti tentativi restano e le regole. Il gioco parte solo quando si tocca il pulsante. */
+export function GameIntro({
+  game,
+  backTo,
+  backLabel = 'Torna al gruppo',
+  eyebrow,
+  corner,
+  headline,
+  attempts,
+  stakes,
+  startLabel,
+  onStart,
+  pending = false,
+  error,
+  Guide,
+}: Props) {
   const start = () => {
     // L'indirizzo non cambia, quindi qui lo scorrimento va riportato in cima a mano.
     window.scrollTo(0, 0)
@@ -27,18 +68,39 @@ export function GameIntro({ game, backTo, backLabel = 'Torna al gruppo', stakes,
   return (
     <Page>
       <BackBar to={backTo} label={backLabel} title={game.name} />
-      <h1 className={styles.title}>Come si gioca</h1>
-      <ol className={styles.rules}>
-        {game.rules.map((rule) => (
-          <li key={rule}>
-            <span>{rule.split('**').map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part))}</span>
-          </li>
-        ))}
-      </ol>
-      {Guide && <Guide />}
+      <DayTicket
+        eyebrow={eyebrow}
+        corner={corner}
+        title={headline}
+        top={
+          <div className={styles.headline}>
+            <div>
+              <h1>{headline}</h1>
+              <div className={styles.stakes}>{stakes}</div>
+            </div>
+            {attempts && <Stubs {...attempts} />}
+          </div>
+        }
+      >
+        <h2 className={styles.how}>Come si gioca</h2>
+        <ol className={styles.rules}>
+          {game.rules.map((rule) => (
+            <li key={rule}>
+              <span>{rule.split('**').map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part))}</span>
+            </li>
+          ))}
+        </ol>
+      </DayTicket>
+      {Guide && (
+        <div className={styles.guide}>
+          <Guide />
+        </div>
+      )}
       <div className={styles.start}>
-        <p>{stakes}</p>
-        <Button onClick={start}>{startLabel}</Button>
+        <FormError message={error} />
+        <Button onClick={start} disabled={pending}>
+          {startLabel}
+        </Button>
       </div>
     </Page>
   )
@@ -50,13 +112,15 @@ export function UnknownGame({ backTo, id = '' }: { backTo: string; id?: string }
   return (
     <Page>
       <BackBar to={backTo} label="Torna al gruppo" />
-      <h1 className={styles.title}>{retired ?? 'Gioco nuovo'}</h1>
-      <p>
-        {retired
-          ? 'Questo gioco non c’è più. I punti di quella giornata restano in classifica.'
-          : 'Per giocare la sfida di oggi serve la versione più recente dell’app. Ricarica la pagina.'}
-      </p>
-      <ButtonLink to={backTo}>Torna al gruppo</ButtonLink>
+      <section className={cards.section}>
+        <h1>{retired ?? 'Gioco nuovo'}</h1>
+        <p>
+          {retired
+            ? 'Questo gioco non c’è più. I gettoni di quella giornata restano in classifica.'
+            : 'Per giocare la sfida di oggi serve la versione più recente dell’app. Ricarica la pagina.'}
+        </p>
+        <ButtonLink to={backTo}>Torna al gruppo</ButtonLink>
+      </section>
     </Page>
   )
 }

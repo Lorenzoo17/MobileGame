@@ -19,6 +19,7 @@ import {
 } from 'three'
 import type { AvatarShape } from '../../../../shared/avatar.ts'
 import { aheadOf, firstFrom, KINDS, sideOf, speedAt, TAXI, VIEW, type Lane, type RoadData, type Trip } from '../../../../shared/road.ts'
+import { calm } from '../../../lib/calm.ts'
 import { Friend } from '../scene/Friend.tsx'
 import { Model, Pool, preload, type Pack } from '../scene/models.tsx'
 import { Shadow, spotPaint, spotShape } from '../scene/Shadow.tsx'
@@ -40,7 +41,6 @@ export type Film = { before: Trip; after: Trip; part: number; crashed: number | 
 /** In che corsia cade un punto dello schermo; now è quella dove il dito sta già. */
 export type Aim = (clientX: number, clientY: number, now: Lane | null) => Lane
 
-const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const LANE = 2.6
 /** Da che parte sta una corsia, in metri dal centro. */
 const across = (x: number) => (x - 1) * LANE

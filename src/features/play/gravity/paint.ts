@@ -9,6 +9,7 @@ import {
   type Hit,
   type Spikes,
 } from '../../../../shared/gravity.ts'
+import { calm } from '../../../lib/calm.ts'
 
 /*
  * La casa sottosopra, disegnata su una tela sola. Le misure sono in metri; sulla tela l'altezza va verso il basso, quindi
@@ -487,7 +488,6 @@ function drawCoin(c: Pen, x: number, y: number, t: number) {
 // ---------------------------------------------------------------- Il quadro intero
 
 export type Trail = readonly (readonly [x: number, y: number])[]
-const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Disegna tutto tranne chi corre, che sta in uno strato suo; torna dove metterlo, in pixel dello schermo. */
 export function paint(canvas: HTMLCanvasElement, data: GravityData, picture: Picture, view: View, color: string, trail: Trail = []) {

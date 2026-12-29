@@ -5,6 +5,7 @@ import { ApiError } from '../api/http.ts'
 import { SoundButton } from '../audio/SoundButton.tsx'
 import { useSteadyTouch } from '../lib/useSteadyTouch.ts'
 import { Button, ButtonLink } from './Button.tsx'
+import cards from './Card.module.css'
 import styles from './Page.module.css'
 
 type PageProps = { children: ReactNode; /** Riempie esattamente lo schermo: per le partite. */ fill?: boolean }
@@ -26,18 +27,33 @@ export const PageForm = (props: Omit<ComponentProps<'form'>, 'className'>) => (
 /** Azioni principali, in fondo allo schermo: a portata di pollice. */
 export const BottomActions = ({ children }: { children: ReactNode }) => <div className={styles.bottom}>{children}</div>
 
-type BackBarProps = { to: string; label: string; title?: string; /** L'altoparlante a destra: nelle partite. */ sound?: boolean }
-export function BackBar({ to, label, title, sound }: BackBarProps) {
+type BackBarProps = {
+  to: string
+  label: string
+  title?: string
+  /** L'altoparlante a destra: nelle partite. */
+  sound?: boolean
+  /** Un pulsante tondo a destra: CornerLink. */
+  corner?: ReactNode
+}
+export function BackBar({ to, label, title, sound, corner }: BackBarProps) {
   return (
-    <header className={styles.bar}>
+    // Fuori dalle partite (dove c'è l'altoparlante) la barra resta in alto mentre si scorre.
+    <header className={sound ? styles.bar : `${styles.bar} ${cards.stuck}`}>
       <Link to={to} className={styles.back} aria-label={label} data-sound="back" viewTransition>
-        <ArrowLeft size={26} strokeWidth={2.75} />
+        <ArrowLeft size={24} strokeWidth={2.75} />
       </Link>
       {title && <p className={styles.barTitle}>{title}</p>}
       {sound && <SoundButton className={styles.sound} />}
+      {corner}
     </header>
   )
 }
+
+/** Il pulsante tondo a destra della barra, che apre un'altra pagina. */
+export const CornerLink = (props: Pick<ComponentProps<typeof Link>, 'to' | 'state' | 'aria-label' | 'children'>) => (
+  <Link className={styles.sound} viewTransition {...props} />
+)
 
 export function Loading() {
   return (

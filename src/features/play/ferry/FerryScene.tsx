@@ -2,6 +2,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { OrthographicCamera, type Group } from 'three'
 import { getStop, type FerryMap, type FerryStop } from '../../../../shared/ferry.ts'
+import { calm as reducedMotion } from '../../../lib/calm.ts'
 import { Model, preload } from '../scene/models.tsx'
 import { quickStart } from '../scene/Toon.tsx'
 import { Foam } from '../scene/Water.tsx'
@@ -11,7 +12,6 @@ preload('boat')
 preload('ferry')
 
 const SPEED = 5
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function CameraZoom({ zoom }: { zoom: number }) {
   const camera = useThree((state) => state.camera)

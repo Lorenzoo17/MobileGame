@@ -82,14 +82,17 @@ function Practice({ home, homeLabel = 'Vai alla sfida di oggi', full = false }: 
           ? `Livello ${done.length}: ${lightsText(lights)}`
           : allLit
             ? 'Tutte accese!'
-            : `${lightsText(lights, data.sequences[0]!.length)}: riprova`}
+            : `${lightsText(lights, data.sequences[0]!.length)} accese`}
       </h2>
       <ButtonLink to={home} replace>
         {homeLabel}
       </ButtonLink>
-      <Button variant="secondary" onClick={restart}>
-        Riprova con altri lampi
-      </Button>
+      {/* La prova del giorno è una sola: si ripete solo nella sala prove. */}
+      {full && (
+        <Button variant="secondary" onClick={restart}>
+          Riprova con altri lampi
+        </Button>
+      )}
     </div>
   )
 
@@ -216,7 +219,7 @@ function Comparison({ results }: { results: VisibleResults<LightsData, LightsMov
                 <span>
                   <span className={styles.name}>{isMine ? 'Tu' : entry.player.name}</span>
                   <span className={styles.detail}>
-                    <span>+{entry.points} punti</span>
+                    <span>+{entry.points} gettoni</span>
                     {entry.forfeit ? <span>ha abbandonato</span> : <span>fino al livello {reached(data, entry.move!)}</span>}
                   </span>
                 </span>

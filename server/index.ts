@@ -6,7 +6,6 @@ import { openDatabase } from './db/database.ts'
 import { createContext } from './context.ts'
 import { consoleMailer, createSmtpMailer } from './lib/mailer.ts'
 import { createWebPushSender, loadVapidKeys } from './lib/push.ts'
-import { createDailyChallenge } from './services/dailyChallenge.ts'
 import { createPushScheduler, TICK_MS } from './services/pushScheduler.ts'
 import { createRounds } from './services/rounds.ts'
 import { ARCHIVE_MS, createSeasonArchive } from './services/seasonArchive.ts'
@@ -26,8 +25,7 @@ if (!smtpUrl) {
   console.error('Manca SMTP_URL: senza, nessuno può ricevere il codice per entrare. Vedi .env.example.')
   process.exit(1)
 }
-const mailer =
-  smtpUrl === 'console' ? consoleMailer : createSmtpMailer(smtpUrl, process.env.MAIL_FROM ?? 'Tocca a te <noreply@localhost>')
+const mailer = smtpUrl === 'console' ? consoleMailer : createSmtpMailer(smtpUrl, process.env.MAIL_FROM ?? 'Tocca a te <noreply@localhost>')
 
 const databasePath = process.env.DATABASE_PATH ?? join(root, 'data', 'app.db')
 const db = openDatabase(databasePath)
@@ -47,7 +45,7 @@ const app = await buildApp({
 // Le notifiche della sfida del giorno: un controllo al minuto. Prima si chiudono le partite a tempo
 // abbandonate, così chi ha perso la sfida non riceve il promemoria di giocarla.
 const ctx = createContext(db)
-const rounds = createRounds(ctx, createDailyChallenge(ctx).challengeOn)
+const rounds = createRounds(ctx)
 const settleRounds = () => {
   try {
     rounds.settleAll()

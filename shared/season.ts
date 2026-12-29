@@ -43,6 +43,14 @@ export function weekOf(day: string): SeasonWeek {
   return Math.min(3, Math.floor((Number(day.slice(8)) - 1) / 7) + 1) as SeasonWeek
 }
 
+/** Il giorno in cui i punti cominciano a valere di più, o null nell'ultima settimana. */
+export function nextWeekStart(day: string): string | null {
+  const id = seasonIdOf(day)
+  const week = weekOf(day)
+  if (week === 4) return null
+  return week === 3 ? seasonDates(id).bossStartDate : `${id}-${pad(week * 7 + 1)}`
+}
+
 export const multiplierOf = (day: string) => MULTIPLIERS[weekOf(day) - 1]
 
 export type PointsBreakdown = { precision: number; friends: number; week: number; total: number }

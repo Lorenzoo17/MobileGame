@@ -1,0 +1,110 @@
+.ticket {
+  composes: card from '../../components/Card.module.css';
+  container-type: inline-size;
+  position: relative;
+  overflow: hidden;
+}
+
+.top {
+  position: relative;
+  padding: 14px 18px 18px;
+  overflow: hidden;
+  background: var(--ticket);
+}
+
+.tall {
+  display: flex;
+  flex-direction: column;
+  height: clamp(186px, 58cqw, 232px);
+  padding-bottom: 14px;
+}
+
+.eyebrow {
+  composes: eyebrow from '../../components/Card.module.css';
+  position: relative;
+}
+
+.corner {
+  margin-left: auto;
+}
+
+.scenery {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 64%;
+  height: 100%;
+  /* Verso il titolo le colline finiscono nel giallo. */
+  mask: linear-gradient(to right, transparent, #000 45%);
+}
+
+.scene {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  width: 60%;
+  height: calc(100% - 34px);
+}
+
+/* Il contorno scuro dei personaggi e delle icone, anche attorno ai modelli 3D: così sembrano della stessa mano. */
+.scene canvas {
+  filter: drop-shadow(1.5px 0 0 var(--ink)) drop-shadow(-1.5px 0 0 var(--ink)) drop-shadow(0 1.5px 0 var(--ink))
+    drop-shadow(0 -1.5px 0 var(--ink));
+}
+
+.name {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  width: 47%;
+  margin: auto 0;
+}
+
+.name h2 {
+  font-size: min(2.05rem, calc(43cqw / (var(--letters) * 0.56)));
+  line-height: 1;
+}
+
+.name p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ticket-ink);
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.name p svg {
+  flex: none;
+}
+
+/* Gli strappi ai lati sono due cerchi del colore del fondo, tagliati dal bordo del biglietto. */
+.stub {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 12px;
+  padding: 16px 16px 12px;
+  text-align: center;
+}
+
+.stub::before,
+.stub::after {
+  content: '';
+  position: absolute;
+  top: -12px;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--edge);
+  border-radius: 50%;
+  background: var(--field);
+}
+
+.stub::before {
+  left: -13px;
+}
+
+.stub::after {
+  right: -13px;
+}

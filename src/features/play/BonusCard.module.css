@@ -1,0 +1,38 @@
+/* Un'informazione di contorno: piccola, al centro, con il fondo che si intravede. */
+.card {
+  composes: card from '../../components/Card.module.css';
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: center;
+  gap: 6px;
+  width: min(100%, 190px);
+  padding: 16px 10px;
+  border: 2px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--card) 50%, transparent);
+  box-shadow: none;
+  text-align: center;
+}
+
+.value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  color: var(--accent);
+  font-size: 2.2rem;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.card h2 {
+  font-size: 1rem;
+  line-height: 1.15;
+}
+
+.card p {
+  color: var(--soft);
+  font-size: 0.88rem;
+  line-height: 1.25;
+}

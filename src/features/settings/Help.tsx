@@ -1,25 +1,32 @@
 import { useSupport } from '../../api/hooks.ts'
+import { useLocation } from 'react-router'
 import { ButtonLink } from '../../components/Button.tsx'
+import { Sheet } from '../../components/Sheet.tsx'
 import styles from './Help.module.css'
 
 const QUESTIONS = [
   {
-    q: 'Come si fanno punti?',
-    a: 'Ogni giorno 10 punti per aver giocato e 10 per ogni amico che batti. Più avanti nel mese valgono di più: il bonus della settimana lo trovi in fondo a Oggi.',
+    q: 'Come si prendono i gettoni?',
+    a: 'La precisione della partita diventa gettoni: 90% sono 90. Ogni amico che batti aggiunge il 10%, e più il mese va avanti più valgono. Con i gettoni si sale in classifica.',
   },
-  { q: 'Quando si chiude la sfida?', a: 'A mezzanotte, oppure prima se hanno giocato tutti.' },
+  {
+    q: 'Quante volte si può giocare?',
+    a: 'Due volte al giorno in ogni gruppo: vale il risultato migliore. In più c’è una prova sola, senza gettoni.',
+  },
+  { q: 'Quando si chiude la sfida?', a: 'A mezzanotte, oppure prima se avete finito tutti i tentativi.' },
   {
     q: 'Non mi arrivano le notifiche',
-    a: 'Attivale qui sopra su ogni telefono che usi, e controlla che il browser non le blocchi. Su iPhone l’app va prima aggiunta alla schermata Home.',
+    a: 'Accendi «Avvisi di sfida» su ogni telefono che usi, e controlla che il browser non le blocchi. Su iPhone l’app va prima aggiunta alla schermata Home.',
   },
   { q: 'Cos’è la settimana del boss?', a: 'Gli ultimi 7 giorni del mese. Presto ci sarà un nemico da battere tutti insieme.' },
 ]
 
-export function Help() {
+/** Come si gioca, in poche domande. */
+export function Help({ onClose }: { onClose: () => void }) {
+  const { pathname } = useLocation()
   const { data: support } = useSupport()
   return (
-    <section className={styles.section} aria-labelledby="aiuto">
-      <h2 id="aiuto">Aiuto</h2>
+    <Sheet title="Come si gioca" onClose={onClose}>
       <div className={styles.list}>
         {QUESTIONS.map(({ q, a }) => (
           <details key={q} className={styles.item}>
@@ -33,9 +40,9 @@ export function Help() {
           Scrivici
         </ButtonLink>
       )}
-      <ButtonLink to="/benvenuto" variant="secondary" viewTransition>
+      <ButtonLink to="/benvenuto" state={{ back: pathname }} variant="secondary" viewTransition>
         Rivedi come funziona
       </ButtonLink>
-    </section>
+    </Sheet>
   )
 }

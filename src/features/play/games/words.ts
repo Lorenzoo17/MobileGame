@@ -88,9 +88,9 @@ export const GAME_WORDS: Record<GameId, GameWords> = {
 /** null se questa versione dell'app non conosce ancora il gioco (o non lo conosce più). */
 export const wordsOf = (id: string): GameWords | null => (Object.hasOwn(GAME_WORDS, id) ? GAME_WORDS[id as GameId] : null)
 
-/** Il punteggio a parole; chi ha abbandonato una partita a tempo ha perso la sfida. */
+/** Il punteggio a parole; chi ha abbandonato una partita a tempo ha perso la partita. */
 export const scoreText = (gameId: string, score: number, forfeit = false) =>
-  forfeit ? 'sfida persa' : (wordsOf(gameId)?.score(score) ?? String(score))
+  forfeit ? 'partita persa' : (wordsOf(gameId)?.score(score) ?? String(score))
 
 /** Quello che si legge in classifica per tutti i giochi: la precisione, base dei punti. */
-export const precisionText = (accuracy: number, forfeit = false) => (forfeit ? 'sfida persa' : `precisione ${accuracy}%`)
+export const precisionText = (accuracy: number, forfeit = false) => (forfeit ? 'partita persa' : `precisione ${accuracy}%`)

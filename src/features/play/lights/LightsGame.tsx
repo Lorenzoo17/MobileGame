@@ -55,7 +55,7 @@ export function LightsGame({ total, done, current, onNext, onMove, pending = fal
 
       {forfeit ? (
         <p className={styles.lost} role="alert">
-          Il tempo è finito senza risposta: la sfida è persa.
+          Il tempo è finito senza risposta: questo tentativo è perso.
         </p>
       ) : current ? (
         <Playing key={index} current={current} pending={pending} error={error} onMove={onMove} />

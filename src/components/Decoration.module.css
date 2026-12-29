@@ -7,6 +7,11 @@
   pointer-events: none;
 }
 
+/* Stelle, palloncini e coriandoli svaniscono verso il basso: così il bordo non ne taglia nessuno a metà. */
+.spread {
+  mask: linear-gradient(#000 35%, transparent 92%);
+}
+
 /* Bandierine e lucine pendono dal bordo in alto. */
 .strip {
   bottom: auto;
@@ -15,4 +20,29 @@
 
 .strip.compact {
   height: 16px;
+}
+
+/* Fili e parti bianche: sul colore del gruppo sono bianchi, sul fondo chiaro ne prendono la tinta. */
+.string {
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: 0.75;
+}
+
+.pale {
+  fill: #fff;
+}
+
+[data-light] .string {
+  stroke: var(--tint);
+  stroke-opacity: 0.45;
+}
+
+[data-light] .pale {
+  fill: color-mix(in oklab, var(--tint), #fff 55%);
+}
+
+/* Nella testata, che non ha un bordo, l'insegna d'oro colora solo il nome. */
+[data-light] > .gold {
+  display: none;
 }

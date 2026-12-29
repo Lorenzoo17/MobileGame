@@ -8,62 +8,72 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 28px;
+  gap: 14px;
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
-  padding: 32px var(--gutter) calc(116px + var(--safe-bottom));
+  padding: 0 var(--gutter) calc(112px + var(--safe-bottom));
 }
 
-/* Pillola sospesa: il contenuto le scorre sotto e sfuma verso il fondo. */
+/*
+ * La barra scura sospesa: il contenuto le scorre sotto. Safari su iPhone taglia ciò che è fisso sopra la sua barra
+ * di ricerca, ma sotto lascia vedere la pagina: quindi niente sfumature fino al bordo, e l'ombra finisce prima.
+ */
 .tabs {
   position: fixed;
-  z-index: 1;
-  bottom: calc(16px + var(--safe-bottom));
+  z-index: 2;
+  bottom: calc(10px + var(--safe-bottom));
   left: 50%;
   display: flex;
-  width: 85%;
-  max-width: 420px;
-  padding: 6px;
-  border-radius: 34px;
+  width: calc(100% - 20px);
+  max-width: 460px;
+  padding: 8px;
+  border-radius: 28px;
   translate: -50% 0;
-  background: #fff;
-  box-shadow: 0 8px 28px rgb(29 20 69 / 0.18), 0 1px 4px rgb(29 20 69 / 0.1);
-}
-
-.shell::after {
-  content: '';
-  position: fixed;
-  inset: auto 0 0;
-  height: calc(112px + var(--safe-bottom));
-  background: linear-gradient(to top, var(--field) 25%, transparent);
-  pointer-events: none;
+  background: var(--deep);
+  /* Il filo chiaro la stacca dalle schede scure. */
+  box-shadow:
+    0 0 0 2px var(--field),
+    0 2px 8px rgb(13 11 38 / 0.3);
 }
 
 .tab {
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: 1px;
+  gap: 2px;
   flex: 1;
-  min-height: 56px;
-  border-radius: 28px;
-  color: var(--soft);
-  font-size: 0.85rem;
+  min-height: 58px;
+  border-radius: 20px;
+  color: color-mix(in oklab, var(--tint), #fff 82%);
+  font-size: 0.86rem;
   font-weight: 700;
   transition: scale 0.12s;
 }
 
 .tab:active {
-  scale: 0.92;
+  scale: 0.94;
 }
 
-/* La sezione aperta ha il colore del gruppo e l'icona riempita, ma leggera: i dettagli restano visibili. */
+.tab:focus-visible {
+  outline-color: #fff;
+  outline-offset: -3px;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 34px;
+  border-radius: 999px;
+}
+
+/* La sezione aperta: l'icona sta in una pillola gialla, come un gettone. */
 .tab[aria-current='page'] {
-  color: var(--accent);
+  color: var(--sun);
 }
 
-.tab[aria-current='page'] svg {
-  fill: currentColor;
-  fill-opacity: 0.28;
+.tab[aria-current='page'] .icon {
+  background: var(--sun);
+  color: var(--ink);
 }

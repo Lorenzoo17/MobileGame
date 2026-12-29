@@ -71,6 +71,9 @@
   margin: 0;
   padding: 10px 16px 26px;
   pointer-events: none;
+  /* Sul cielo della notte: chiaro. */
+  color: #fff;
+  --accent: #ffd43b;
 }
 
 @media (max-height: 680px) {
@@ -162,7 +165,7 @@ main:has(.play) {
   gap: 8px;
 }
 
-@media (prefers-reduced-motion: reduce) {
+:global(html[data-calm]) {
   .enter,
   .count {
     animation: none;

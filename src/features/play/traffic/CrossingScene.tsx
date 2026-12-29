@@ -2,6 +2,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { memo, useLayoutEffect, useRef, type RefObject } from 'react'
 import { Plane, Raycaster, Vector2, Vector3, type Group } from 'three'
 import { boxOf, JAM, LANES, LENGTH, SIZES, WIDTH, type Car, type Kind, type World } from '../../../../shared/traffic.ts'
+import { calm as reducedMotion } from '../../../lib/calm.ts'
 import { Frame } from '../scene/Frame.tsx'
 import { Model, Models, preload, type Spot } from '../scene/models.tsx'
 import { quickStart } from '../scene/Toon.tsx'
@@ -21,7 +22,6 @@ export type Film = { before: World; after: World; part: number; crashed: number 
 /** Da un punto dello schermo a uno dell'incrocio, in millesimi. */
 export type Aim = (clientX: number, clientY: number) => [x: number, y: number] | null
 
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const HALF_W = WIDTH / 2000
 const HALF_L = LENGTH / 2000
 /** Quanto è inclinata la vista (90° = dall'alto), e quanto spazio resta in alto per il cartello, in punti. */

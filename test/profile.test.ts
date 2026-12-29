@@ -26,17 +26,48 @@ function history(days: number) {
     daos.users.insert({ id: p.id, email: p.email, avatar: { shape: 'goccia', color: 'rosa' }, createdAt: 0, onboardedAt: null })
   }
   const groupId = randomUUID()
-  daos.groups.insert({ id: groupId, name: 'Prova', color: 'viola', timeZone: 'Europe/Rome', ownerId: people[0]!.id, createdAt: 0, decoration: null })
+  daos.groups.insert({
+    id: groupId,
+    name: 'Prova',
+    color: 'viola',
+    timeZone: 'Europe/Rome',
+    ownerId: people[0]!.id,
+    createdAt: 0,
+    decoration: null,
+  })
   people.forEach((p, i) => daos.groups.addMember(groupId, p.id, `p${i}`, 0))
   const first = '2016-01-01'
   let plays = 0
   for (let d = 0; d < days; d++) {
     const day = addDays(first, d)
-    daos.challenges.insertOrFind({ id: randomUUID(), groupId, day, gameId: 'prova', rulesVersion: 1, data: testGame.generate(), bestScore: null, createdAt: 0, closedAt: null })
+    daos.challenges.insertOrFind({
+      id: randomUUID(),
+      groupId,
+      day,
+      gameId: 'prova',
+      rulesVersion: 1,
+      data: testGame.generate(),
+      bestScore: null,
+      second: null,
+      createdAt: 0,
+      closedAt: null,
+    })
     for (const p of people) {
       if (p !== people[0] && Math.random() < 0.3) continue
       const value = Math.floor(Math.random() * (TEST_MAX + 1))
-      daos.results.insert({ groupId, userId: p.id, day, gameId: 'prova', score: value, tiebreak: Math.floor(Math.random() * 2), accuracy: 0, forfeit: false, move: { value }, createdAt: d })
+      daos.results.insert({
+        groupId,
+        userId: p.id,
+        day,
+        gameId: 'prova',
+        score: value,
+        tiebreak: Math.floor(Math.random() * 2),
+        accuracy: 0,
+        forfeit: false,
+        attempt: 1,
+        move: { value },
+        createdAt: d,
+      })
       plays++
     }
   }

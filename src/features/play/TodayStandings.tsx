@@ -1,124 +1,76 @@
-import { SmilePlus } from 'lucide-react'
+import { ChevronDown, Play } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { REACTIONS, type ChallengeEntryDto, type ReactionEmoji, type TodayDto } from '../../../shared/api.ts'
-import { useChallengeResults, useReact } from '../../api/hooks.ts'
+import type { TodayDto } from '../../../shared/api.ts'
+import { useChallengeResults } from '../../api/hooks.ts'
 import { Avatar } from '../../components/Avatar.tsx'
 import { useCurrentUser } from '../auth/currentUser.ts'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
-import { precisionText } from './games/words.ts'
-import { PointsSheet } from './PointsSheet.tsx'
+import { PlayerLink } from '../profile/PlayerLink.tsx'
+import list from './StandingsList.module.css'
+import { StandingsList } from './StandingsList.tsx'
 import styles from './TodayStandings.module.css'
 
-/** Le reazioni ricevute, raggruppate: "👏 2". */
-function Chips({ entry, myId }: { entry: ChallengeEntryDto; myId: string }) {
-  const counts = Map.groupBy(entry.reactions, (r) => r.emoji)
-  if (counts.size === 0) return null
-  return (
-    <ul className={styles.chips} aria-label="Reazioni">
-      {[...counts].map(([emoji, list]) => (
-        <li key={emoji} className={list.some((r) => r.fromId === myId) ? `${styles.chip} ${styles.chipMine}` : styles.chip}>
-          {emoji} {list.length}
-        </li>
-      ))}
-    </ul>
-  )
-}
+/** Quanti personaggi stanno nella riga chiusa. */
+const PILE = 4
 
-function Picker({ name, current, onPick }: { name: string; current?: ReactionEmoji; onPick: (emoji: ReactionEmoji | null) => void }) {
-  return (
-    <div className={styles.picker} role="group" aria-label={`Reazione al risultato di ${name}`}>
-      {REACTIONS.map((emoji) => (
-        <button
-          key={emoji}
-          type="button"
-          aria-pressed={emoji === current}
-          onClick={() => onPick(emoji === current ? null : emoji)}
-        >
-          {emoji}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-/** La classifica della sfida di oggi, con le reazioni ai risultati degli amici. */
+/** La classifica di oggi: chiusa si vede chi c'è e quanti hanno giocato, toccandola si apre l'elenco. */
 export function TodayStandings({ today }: { today: TodayDto }) {
   const me = useCurrentUser()
   const group = useOpenGroup()
-  const { data: results } = useChallengeResults(group.id, today.date, true, true)
-  const react = useReact(group.id, today.date)
-  const [picking, setPicking] = useState<string | null>(null)
-  const [open, setOpen] = useState<ChallengeEntryDto | null>(null)
-  if (today.playedIds.length === 0) return null
+  const [open, setOpen] = useState(false)
+  const { data: results } = useChallengeResults(group.id, today.date, true, open)
+  const { members } = group
+  const played = members.filter((m) => today.playedIds.includes(m.id))
+  const waiting = members.filter((m) => !today.playedIds.includes(m.id))
 
   return (
-    <section className={styles.section} aria-labelledby="classifica-oggi">
-      <header className={styles.header}>
+    <section className={styles.card} aria-labelledby="classifica-oggi">
+      <button type="button" className={styles.toggle} aria-expanded={open} aria-controls="elenco-oggi" onClick={() => setOpen(!open)}>
+        <span className={styles.pile} aria-hidden="true">
+          {[...played, ...waiting].slice(0, PILE).map((m) => (
+            <Avatar key={m.id} avatar={m.avatar} size={34} />
+          ))}
+        </span>
         <h2 id="classifica-oggi">Classifica di oggi</h2>
-        <Link to="classifica" className={styles.all}>
-          Del mese
-        </Link>
-      </header>
-      <ol>
-        {results?.entries.map((entry) => {
-          const { player, position, accuracy, points, forfeit } = entry
-          const isMe = player.id === me.id
-          const current = entry.reactions.find((r) => r.fromId === me.id)?.emoji
-          return (
-            <li key={player.id} className={isMe ? `${styles.item} ${styles.mine}` : styles.item}>
-              <div className={styles.row}>
-                <span className={styles.position}>{position}</span>
-                {/* Tutta la riga apre il dettaglio dei punti; il pulsante delle reazioni resta sopra. */}
-                <button
-                  type="button"
-                  className={styles.open}
-                  aria-label={`${isMe ? 'I tuoi punti' : `Punti di ${player.name}`}: ${points}`}
-                  onClick={() => setOpen(entry)}
-                >
-                  <Avatar avatar={player.avatar} size={36} />
-                  <span>
-                    <span className={styles.name}>{player.name}</span>
-                    <span className={styles.detail}>{precisionText(accuracy, forfeit)}</span>
-                  </span>
-                </button>
-                {isMe ? (
-                  <span />
-                ) : (
-                  <button
-                    type="button"
-                    className={current ? `${styles.react} ${styles.reacted}` : styles.react}
-                    aria-label={`Reagisci al risultato di ${player.name}`}
-                    aria-expanded={picking === player.id}
-                    onClick={() => setPicking(picking === player.id ? null : player.id)}
-                  >
-                    {current ?? <SmilePlus size={22} strokeWidth={2.25} />}
-                  </button>
-                )}
-                <span className={styles.points}>+{points}</span>
-              </div>
-              <Chips entry={entry} myId={me.id} />
-              {picking === player.id && (
-                <Picker
-                  name={player.name}
-                  current={current}
-                  onPick={(emoji) => {
-                    setPicking(null)
-                    react.mutate({ userId: player.id, emoji, myId: me.id })
-                  }}
-                />
-              )}
-            </li>
-          )
-        })}
-      </ol>
-      {open && results && (
-        <PointsSheet
-          // Con i dati aggiornati: se nel frattempo qualcuno gioca, i numeri si aggiornano anche qui.
-          entry={results.entries.find((e) => e.player.id === open.player.id) ?? open}
-          results={results}
-          onClose={() => setOpen(null)}
-        />
+        <span className={styles.count}>
+          <span aria-hidden="true">
+            {played.length}/{members.length}
+          </span>
+          <span className="sr-only">
+            Hanno giocato in {played.length} su {members.length}
+          </span>
+        </span>
+        <ChevronDown className={styles.arrow} size={22} strokeWidth={2.75} aria-hidden="true" />
+      </button>
+      {open && (
+        <div id="elenco-oggi">
+          {results && (
+            <StandingsList results={results}>
+              {waiting.map((member) => (
+                <li key={member.id} className={list.item}>
+                  <div className={list.row}>
+                    <span className={list.position}>–</span>
+                    <PlayerLink player={member} className={list.open}>
+                      <Avatar avatar={member.avatar} size={38} />
+                      <span>
+                        <span className={list.name}>{member.id === me.id ? `${member.name} · Tu` : member.name}</span>
+                        {member.id !== me.id && <span className={list.detail}>Deve ancora giocare</span>}
+                      </span>
+                    </PlayerLink>
+                    {member.id === me.id && (
+                      <Link to={`sfide/${today.date}/gioca`} className={styles.play}>
+                        <Play size={18} strokeWidth={2.75} aria-hidden="true" />
+                        Gioca
+                      </Link>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </StandingsList>
+          )}
+          {results && !results.closed && played.length > 0 && <p className={styles.note}>I gettoni di oggi possono ancora salire.</p>}
+        </div>
       )}
     </section>
   )

@@ -25,25 +25,28 @@ export const GROUP_TINT: Record<GroupColor, string> = {
 /** Bordo per i colori chiari degli avatar, che sul bianco si perderebbero. */
 export const edgeOf = (fill: string) => `color-mix(in oklab, ${fill}, #1d1445 24%)`
 
-/** Lo stesso tendone, in fiera e dentro al gruppo: il browser anima il passaggio da uno all'altro. */
-export const awningName = (groupId: string) => `tendone-${groupId}`
+/** Il fondo delle pagine, come --field in global.css: serve in numeri per la barra del telefono. */
+const fieldOf = (tint: string) =>
+  `#${[1, 3, 5]
+    .map((i) =>
+      Math.round(parseInt(tint.slice(i, i + 2), 16) * 0.11 + 255 * 0.89)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`
 
-/** Finché il componente è visibile, la schermata è bianca con i dettagli del colore del gruppo. */
-export function useGroupTheme(color: GroupColor | undefined, groupId?: string) {
+/** Finché il componente è visibile, tutta l'app prende la tinta del gruppo. */
+export function useGroupTheme(color: GroupColor | undefined) {
   useLayoutEffect(() => {
     if (!color) return
     const root = document.documentElement
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
     const original = meta?.content
-    root.dataset.group = color
     root.style.setProperty('--tint', GROUP_TINT[color])
-    if (groupId) root.style.setProperty('--awning', awningName(groupId))
-    if (meta) meta.content = GROUP_TINT[color]
+    if (meta) meta.content = fieldOf(GROUP_TINT[color])
     return () => {
-      delete root.dataset.group
       root.style.removeProperty('--tint')
-      root.style.removeProperty('--awning')
       if (meta && original) meta.content = original
     }
-  }, [color, groupId])
+  }, [color])
 }

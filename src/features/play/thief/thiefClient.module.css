@@ -266,7 +266,7 @@ main:has(.play) {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:global(html[data-calm]) {
   .note {
     animation: none;
   }

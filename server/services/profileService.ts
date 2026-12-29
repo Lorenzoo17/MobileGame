@@ -2,7 +2,7 @@ import type { FriendProfileDto, ProfileDto } from '../../shared/api.ts'
 import { dayPoints } from '../../shared/season.ts'
 import type { Context } from '../context.ts'
 import { notFound } from '../lib/errors.ts'
-import { dayIn } from '../lib/season.ts'
+import { addDays, dayIn } from '../lib/season.ts'
 import { createMembership } from './membership.ts'
 
 /** Quante partite recenti mostra lo storico. */
@@ -22,9 +22,13 @@ export function createProfileService({ daos, games, clock }: Context) {
     const todays = Object.fromEntries(zones.map((g) => [g.id, dayIn(g.timeZone, now)]))
     const records = profile.listGames(userId, todays, scoped)
     const podiums = profile.listPodiums(userId, todays, scoped)
+    // Con gruppi in fusi diversi vale il giorno più indietro: per qualcuno oggi è ancora ieri.
+    const firstToday = Object.values(todays).sort()[0] ?? dayIn('UTC', now)
+    const streaks = profile.findStreaks(userId, todays, scoped, addDays(firstToday, -1))
     const sum = (pick: (g: (typeof records)[number]) => number) => records.reduce((total, g) => total + pick(g), 0)
     return {
-      streak: profile.findBestStreak(userId, todays, scoped),
+      streak: streaks.best,
+      streakNow: streaks.now,
       played: sum((g) => g.plays),
       wins: sum((g) => g.wins),
       perfect: sum((g) => g.perfect),

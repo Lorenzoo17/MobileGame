@@ -17,6 +17,8 @@ import { dayIn } from '../lib/season.ts'
 import { createCode } from '../lib/tokens.ts'
 import { nameKey, type Group, type Member } from '../models/group.ts'
 import { createClosing, createReopening } from './closing.ts'
+import { createGameOfDay } from './gameOfDay.ts'
+import { monthOf } from './leaderboard.ts'
 import { createMembership } from './membership.ts'
 
 export const INVITE_MS = 7 * 86_400_000
@@ -24,11 +26,12 @@ export const INVITE_MS = 7 * 86_400_000
 type NewGroup = { name: string; color: GroupColor; timeZone: string; memberName: string }
 
 export function createGroupService(ctx: Context) {
-  const { db, daos, clock } = ctx
+  const { db, daos, games, clock } = ctx
   const { groups, results, challenges } = daos
   const { requireMember, requireOwner } = createMembership(daos)
   const closeIfComplete = createClosing(ctx)
   const reopenIfMissing = createReopening(ctx)
+  const gameOfDay = createGameOfDay(ctx)
 
   const requireRoomForGroup = (userId: string) => {
     if (groups.listByMember(userId).length >= MAX_GROUPS_PER_USER) {
@@ -60,7 +63,7 @@ export function createGroupService(ctx: Context) {
     return group
   }
 
-  const playedOn = (groupId: string, day: string) => results.listBetween(groupId, day, day).map((r) => r.userId)
+  const playedOn = (groupId: string, day: string) => results.listScores(groupId, day, day).map((r) => r.userId)
 
   const toDto = (group: Group, viewerId: string): GroupDto => {
     const isOwner = group.ownerId === viewerId
@@ -84,7 +87,9 @@ export function createGroupService(ctx: Context) {
         const today = dayIn(group.timeZone, clock())
         const played = new Set(playedOn(group.id, today))
         // Chiusa solo se l'hanno giocata tutti quelli che ci sono adesso: chi è appena entrato gioca anche lui.
-        const closed = challenges.find(group.id, today)?.closedAt != null && members.every((m) => played.has(m.id))
+        const challenge = challenges.find(group.id, today)
+        const closed = challenge?.closedAt != null && members.every((m) => played.has(m.id))
+        const { points, position } = monthOf(group, userId, today, results, groups)
         return {
           id: group.id,
           name: group.name,
@@ -93,6 +98,9 @@ export function createGroupService(ctx: Context) {
           members,
           playedToday: members.filter((m) => played.has(m.id)).length,
           myTurn: !played.has(userId) && !closed,
+          gameName: (challenge ? games.infoOf(challenge.gameId) : gameOfDay(group.id, today).info).name,
+          points,
+          position,
         }
       })
     },

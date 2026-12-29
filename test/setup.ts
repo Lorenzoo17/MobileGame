@@ -13,8 +13,8 @@ const DAY_MS = 86_400_000
 type Options = {
   /** I giochi pronti. Di base solo il gioco di prova, che non dipende da nessun gioco vero. */
   games?: readonly AnyGame[]
-  /** Quale gioco esce in un giorno (il suo id). Di base il primo della lista, tutti i giorni. */
-  schedule?: (day: string) => string
+  /** Quale gioco esce in un giorno (il suo id). Di base il primo della lista, tutti i giorni; null = a caso, come nell'app. */
+  schedule?: ((day: string) => string) | null
   /** Quando comincia il test, con il fuso: '2026-03-10T12:00:00+01:00'. Di base adesso. */
   at?: string
 }
@@ -40,7 +40,7 @@ export async function setup({ games = [testGame], schedule, at }: Options = {}) 
     /** Fa passare qualche secondo: per i giochi a tempo. */
     advance: (ms: number) => void (time += ms),
   }
-  const registry = createGameRegistry(games, schedule ?? (() => games[0]!.id))
+  const registry = createGameRegistry(games, schedule === undefined ? () => games[0]!.id : (schedule ?? undefined))
   /** Lo stesso contesto del server: per chiamare a mano un servizio (archivio, notifiche…). */
   const ctx = createContext(db, { games: registry, clock: clock.now })
 

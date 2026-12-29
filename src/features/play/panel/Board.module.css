@@ -270,7 +270,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:global(html[data-calm]) {
   .strip,
   .wrong,
   .won {

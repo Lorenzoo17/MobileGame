@@ -12,6 +12,9 @@ import type { SeasonDates, SeasonWeek } from './season.ts'
 export const MAX_GROUP_MEMBERS = 8
 export const MAX_GROUPS_PER_USER = 20
 
+/** Quante volte al giorno si può giocare la sfida di un gruppo: conta il risultato migliore. */
+export const MAX_ATTEMPTS = 2
+
 /** Alfabeto senza caratteri ambigui (0/O, 1/I/L). */
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 export const CODE_LENGTH = 8
@@ -126,7 +129,10 @@ export function isPushService(endpoint: string) {
 
 /** Una chiave in base64url che, decodificata, è lunga esattamente bytes. */
 const base64Key = (bytes: number) =>
-  z.string().length(Math.ceil((bytes * 4) / 3)).regex(/^[A-Za-z0-9_-]+$/, 'Chiave non valida.')
+  z
+    .string()
+    .length(Math.ceil((bytes * 4) / 3))
+    .regex(/^[A-Za-z0-9_-]+$/, 'Chiave non valida.')
 
 export const pushDeviceSchema = z.strictObject({
   endpoint: z.string().max(2048).refine(isPushService, 'Servizio di notifiche non riconosciuto.'),
@@ -180,8 +186,13 @@ export type GroupSummaryDto = {
   decoration: DecorationId | null
   members: PlayerDto[]
   playedToday: number
-  /** Chi guarda può ancora giocare la sfida di oggi. */
+  /** Chi guarda non ha ancora giocato la sfida di oggi. */
   myTurn: boolean
+  /** Il gioco di oggi. */
+  gameName: string
+  /** I propri gettoni del mese e il posto in classifica (null senza partite). */
+  points: number
+  position: number | null
 }
 
 export type InviteDto = { code: string; expiresAt: number }
@@ -216,6 +227,20 @@ export type SeasonInfoDto = SeasonDates & { week: SeasonWeek; multiplier: number
 /** Il proprio risultato: punteggio del gioco, precisione (100 = perfetto) e punti per la classifica. */
 export type MyResultDto = { score: number; accuracy: number; points: number; forfeit: boolean }
 
+/** I propri tentativi di oggi. */
+export type MyAttemptsDto = {
+  max: number
+  /** Quanti se ne possono ancora cominciare. */
+  left: number
+  /** Ce n'è uno cominciato e non finito. */
+  open: boolean
+  /** Quelli finiti, in ordine: in classifica va il migliore. */
+  done: { number: number; score: number; accuracy: number; forfeit: boolean }[]
+}
+
+/** Il proprio mese, oggi compreso: gettoni, posto in classifica (null senza partite), sfide giocate e l'ultima. */
+export type MyMonthDto = { points: number; position: number | null; played: number; lastDay: string | null }
+
 export type TodayDto = {
   date: string
   challengeId: string
@@ -223,13 +248,17 @@ export type TodayDto = {
   /** Chi è nel gruppo adesso: se cambia, l'app ricarica membri e classifica. */
   memberIds: string[]
   playedIds: string[]
-  /** Hanno giocato tutti: chi entra adesso nel gruppo gioca da domani. */
+  /** Nessuno ha più tentativi: i punti di oggi sono definitivi. */
   closed: boolean
   /** Quando finisce la giornata nel fuso del gruppo, in millisecondi. Per il conto alla rovescia. */
   closesAt: number
   season: SeasonInfoDto
   /** Il proprio risultato, se si è già giocato. Punti provvisori finché la giornata non è chiusa. */
   mine: MyResultDto | null
+  attempts: MyAttemptsDto
+  /** La prova di oggi è ancora da usare. */
+  practice: boolean
+  month: MyMonthDto
   /** L'ultima sfida passata da rivedere, se esiste. */
   previousDate: string | null
 }
@@ -246,6 +275,10 @@ export type ChallengeDto<Data = unknown> = {
 
 /** Una partita a turni con il tempo, vista da chi la gioca. Il tempo lo conta il server. */
 export type AttemptDto<View = unknown, RoundMove = unknown> = {
+  /** Quale tentativo della giornata è: l'ultimo cominciato, o il primo se non si è ancora giocato. */
+  number: number
+  /** Quanti se ne possono ancora cominciare, oltre a questo. */
+  left: number
   /** Quanti turni ci sono. */
   total: number
   /** I turni finiti: cosa c'era da giocare e la mossa (null = tempo finito senza mossa). */
@@ -274,6 +307,8 @@ export type ChallengeEntryDto<Move = unknown> = {
   points: number
   /** Partita a tempo abbandonata: sfida persa, zero punti. */
   forfeit: boolean
+  /** Il tentativo da cui viene: dice con quale delle due partite si confronta la mossa. */
+  attempt: number
   move: Move | null
   /** Reazioni degli amici a questo risultato, una per persona. */
   reactions: { emoji: ReactionEmoji; fromId: string }[]
@@ -285,9 +320,10 @@ export type ChallengeResultsDto<Data = unknown, Move = unknown> = ChallengeDto<D
   season: SeasonChoice | null
   /** Moltiplicatore dei punti in quel giorno. */
   multiplier: number
-  /** Il punteggio perfetto, che vale precisione 100. */
   /** Il punteggio massimo, per i giochi che ne hanno uno. */
   bestScore: number | null
+  /** La partita del secondo tentativo: null se nessuno l'ha giocata, o se chi guarda deve ancora giocarla. */
+  second: { data: Data; bestScore: number | null } | null
   entries: ChallengeEntryDto<Move>[]
   waiting: PlayerDto[]
 }
@@ -303,6 +339,9 @@ export type StandingDto = {
 
 /** Un giorno della stagione in cui si è giocato. */
 export type CalendarDayDto = { date: string; players: number; mine: boolean }
+
+/** Le partite di un giorno, per i grafici: i gettoni di chi ha giocato. */
+export type TrendDayDto = { date: string; plays: { playerId: string; points: number }[] }
 
 export type SeasonSummaryDto = { challenges: number; plays: number; perfect: number; players: number }
 
@@ -320,6 +359,8 @@ export type LeaderboardDto = SeasonDates & {
   /** Comprende la sfida di oggi, ma c'è ancora chi deve giocarla. */
   provisional: boolean
   standings: StandingDto[]
+  /** I giorni giocati, in ordine: solo chi è in classifica. */
+  trend: TrendDayDto[]
 }
 
 export type SupportDto = { email: string | null }
@@ -348,6 +389,8 @@ export type ProfilePodiumDto = { groupId: string; groupName: string; season: str
 export type ProfileDto = {
   /** La serie più lunga di giorni di fila con almeno una partita. */
   streak: number
+  /** I giorni di fila in corso, fino a oggi o a ieri: 0 se la serie si è interrotta. */
+  streakNow: number
   played: number
   /** Giornate vinte, a sfida chiusa e con almeno un amico in gara. */
   wins: number
@@ -385,6 +428,7 @@ export type ApiErrorCode =
   | 'BLOCKED'
   | 'TOO_MANY_GROUPS'
   | 'ALREADY_PLAYED'
+  | 'PRACTICE_USED'
   | 'CHALLENGE_CLOSED'
   | 'INVALID_MOVE'
   | 'TIMED_GAME'

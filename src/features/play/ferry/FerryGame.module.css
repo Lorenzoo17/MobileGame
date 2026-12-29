@@ -206,7 +206,7 @@ main:has(.play) {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:global(html[data-calm]) {
   .wave,
   .flash {
     animation-duration: 1ms;

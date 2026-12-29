@@ -203,7 +203,7 @@ main:has(.play) {
   font-size: 0.9rem;
 }
 
-@media (prefers-reduced-motion: reduce) {
+:global(html[data-calm]) {
   .crash {
     animation: none;
   }

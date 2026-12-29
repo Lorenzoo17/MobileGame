@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { z } from 'zod'
 import type { GameModule } from '../server/games/types.ts'
-import { createDailyChallenge } from '../server/services/dailyChallenge.ts'
 import { createRounds, ROUND_GRACE_MS } from '../server/services/rounds.ts'
 import type { AttemptDto, ChallengeResultsDto, ProfileDto, TodayDto } from '../shared/api.ts'
 import { accuracyOf } from '../shared/games.ts'
@@ -55,7 +54,7 @@ async function start() {
 test('a tempo: un turno alla volta, e ricaricando si riprende con il tempo che resta', async () => {
   const { s, owner: vale, next, move, state, base, date } = await start()
   assert.equal((await vale.call('GET', `${base}/challenges/${date}`)).body.data, null, 'niente dati prima di cominciare')
-  assert.deepEqual(await state(vale), { total: 3, done: [], current: null, finished: false, forfeit: false })
+  assert.deepEqual(await state(vale), { number: 1, left: 2, total: 3, done: [], current: null, finished: false, forfeit: false })
 
   const first = await next(vale)
   assert.deepEqual(first.current?.view, { round: 0, hint: 30 })
@@ -74,7 +73,15 @@ test('a tempo: un turno alla volta, e ricaricando si riprende con il tempo che r
 })
 
 test('a tempo: allo zero la mossa può arrivare con un attimo di ritardo, anche vuota, e la partita continua', async () => {
-  const { s, owner: vale, others: [luca], next, move, results, group } = await start()
+  const {
+    s,
+    owner: vale,
+    others: [luca],
+    next,
+    move,
+    results,
+    group,
+  } = await start()
   assert.equal((await s.submit(luca!, group.id, { values: [3, 5, 7] })).body.error.code, 'TIMED_GAME', 'niente mossa intera')
   await next(vale)
   s.clock.advance(LIMITS[0]! + ROUND_GRACE_MS - 100)
@@ -89,7 +96,16 @@ test('a tempo: allo zero la mossa può arrivare con un attimo di ritardo, anche 
 })
 
 test('a tempo: chi esce durante un turno perde la sfida, vale zero punti e gli altri lo battono', async () => {
-  const { s, owner: vale, others: [luca, sara], next, move, state, results, group } = await start()
+  const {
+    s,
+    owner: vale,
+    others: [luca, sara],
+    next,
+    move,
+    state,
+    results,
+    group,
+  } = await start()
   await s.playRounds(vale, group.id, [null, null, null])
   await next(luca!)
   await move(luca!, 3)
@@ -101,7 +117,7 @@ test('a tempo: chi esce durante un turno perde la sfida, vale zero punti e gli a
   // Sara comincia ed esce: nessuno apre il gruppo, ci pensa il controllo periodico del server.
   await next(sara!)
   s.clock.advance(LIMITS[0]! + ROUND_GRACE_MS + 1)
-  createRounds(s.ctx, createDailyChallenge(s.ctx).challengeOn).settleAll()
+  createRounds(s.ctx).settleAll()
   assert.equal((await state(sara!)).forfeit, true)
 
   const day = await results(vale)
@@ -116,7 +132,7 @@ test('a tempo: chi esce durante un turno perde la sfida, vale zero punti e gli a
     'chi abbandona sta in fondo e non batte nessuno; vale, con zero numeri indovinati, li batte tutti e due',
   )
   assert.deepEqual(byName.luca!.move, { values: [3, null, null] }, 'resta quello che aveva fatto')
-  assert.equal(day.closed, true, 'hanno giocato tutti')
+  assert.equal(day.closed, false, 'hanno giocato tutti, ma resta un tentativo')
   const lucaToday = (await luca!.call('GET', `/groups/${group.id}/today`)).body as TodayDto
   assert.deepEqual(lucaToday.mine, { score: 0, accuracy: 0, points: 0, forfeit: true })
   const history = ((await luca!.call('GET', '/me/profile')).body as ProfileDto).history[0]!
@@ -124,7 +140,16 @@ test('a tempo: chi esce durante un turno perde la sfida, vale zero punti e gli a
 })
 
 test('a tempo: chi si ferma fra un turno e l’altro può tornare, ma a fine giornata la sfida è persa', async () => {
-  const { s, owner: vale, others: [luca], next, move, results, date, base } = await start()
+  const {
+    s,
+    owner: vale,
+    others: [luca],
+    next,
+    move,
+    results,
+    date,
+    base,
+  } = await start()
   await next(luca!)
   await move(luca!, 3)
   s.clock.advance(3 * 60 * 60 * 1000)
@@ -133,7 +158,10 @@ test('a tempo: chi si ferma fra un turno e l’altro può tornare, ma a fine gio
   await move(luca!, 5)
   s.clock.addDays(1)
   const yesterday = await results(vale, date)
-  assert.deepEqual(yesterday.entries.map((e) => [e.player.name, e.forfeit, e.points]), [['luca', true, 0]])
+  assert.deepEqual(
+    yesterday.entries.map((e) => [e.player.name, e.forfeit, e.points]),
+    [['luca', true, 0]],
+  )
   const lateStart = await luca!.call('POST', `${base}/challenges/${date}/attempt/next`, {})
   assert.equal(lateStart.body.error.code, 'CHALLENGE_CLOSED', 'ieri è finito')
 })

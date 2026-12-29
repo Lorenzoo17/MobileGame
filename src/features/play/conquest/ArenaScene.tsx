@@ -38,6 +38,7 @@ import {
   type Spot,
   type World,
 } from '../../../../shared/conquest.ts'
+import { calm } from '../../../lib/calm.ts'
 import { Frame } from '../scene/Frame.tsx'
 import { Friend } from '../scene/Friend.tsx'
 import { Pool, preload } from '../scene/models.tsx'
@@ -67,7 +68,6 @@ export type Film = {
 /** Dove cade sullo schermo un punto della pista, in parti della larghezza e dell'altezza. */
 export type Finder = (x: number, y: number) => [left: number, top: number]
 
-const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const TILT = (66 * Math.PI) / 180
 /** Quanto è alto il territorio conquistato, e di quanto così si sposta in su sullo schermo. */
 const HIGH = 0.4

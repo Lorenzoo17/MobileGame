@@ -18,6 +18,7 @@ import {
   type FishingData,
   type Haul,
 } from '../../../../shared/fishing.ts'
+import { calm as reducedMotion } from '../../../lib/calm.ts'
 import { Frame } from '../scene/Frame.tsx'
 import { Model, Models, preload, type Spot } from '../scene/models.tsx'
 import { quickStart } from '../scene/Toon.tsx'
@@ -43,7 +44,6 @@ export type Live = {
 /** Da un punto della scena a uno della tela, in punti. */
 export type Project = (x: number, y: number, z: number) => [left: number, top: number]
 
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const TILT = (54 * Math.PI) / 180
 const BEAM = 4.5
 const POST = 4

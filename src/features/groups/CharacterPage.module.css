@@ -5,8 +5,7 @@
 }
 
 .section {
-  display: grid;
-  gap: 12px;
+  composes: section from '../../components/Card.module.css';
 }
 
 .options {

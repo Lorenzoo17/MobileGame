@@ -25,17 +25,12 @@
 .game {
   display: grid;
   gap: 4px;
-  padding: 16px 18px;
-  border-radius: var(--radius);
-  background: var(--panel);
-  color: inherit;
-  text-decoration: none;
-  box-shadow: inset 0 0 0 2px transparent;
+  composes: card from '../../components/Card.module.css';
+  padding: 14px 18px;
 }
 
-.game:hover,
-.game:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--accent);
+.game:active {
+  background: var(--panel);
 }
 
 .name {

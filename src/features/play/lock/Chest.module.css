@@ -59,7 +59,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:global(html[data-calm]) {
   .arrive,
   .jump {
     animation: none;

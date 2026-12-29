@@ -117,7 +117,7 @@ export function RoundFlow<View, Move>({
 
       {forfeit ? (
         <p className={styles.lost} role="alert">
-          Il tempo è finito senza risposta: la sfida è persa.
+          Il tempo è finito senza risposta: questo tentativo è perso.
         </p>
       ) : current ? (
         <Play key={index} current={current} round={index} pending={pending} error={error} color={color} onMove={onMove} />
@@ -260,9 +260,12 @@ export function makePractice<Data, View, Move>(game: RoundGame<View, Move>, loca
         <ButtonLink to={home} replace>
           {homeLabel}
         </ButtonLink>
-        <Button variant="secondary" onClick={restart}>
-          {local.retryLabel}
-        </Button>
+        {/* La prova del giorno è una sola: si ripete solo nella sala prove. */}
+        {full && (
+          <Button variant="secondary" onClick={restart}>
+            {local.retryLabel}
+          </Button>
+        )}
       </div>
     )
 
@@ -337,7 +340,9 @@ export function EntryList<Move>({ entries, rivals, score, detail }: ListProps<Mo
               <span>
                 <span className={results.name}>{nameOf(entry)}</span>
                 <span className={results.detail}>
-                  <span>+{entry.points} punti</span>
+                  <span>
+                    +{entry.points} {entry.points === 1 ? 'gettone' : 'gettoni'}
+                  </span>
                   <span>{entry.forfeit ? 'ha abbandonato' : detail(entry)}</span>
                 </span>
               </span>

@@ -1,0 +1,136 @@
+/* Un elenco di voci dentro una scheda, separate da un filo. */
+.rows {
+  composes: card from './Card.module.css';
+  padding: 4px 16px;
+}
+
+/* Senza scheda: per le voci di contorno, in fondo alla pagina. */
+.plain {
+  padding: 0;
+}
+
+.rows > li + li,
+.plain > li + li {
+  border-top: 1.5px solid var(--rule);
+}
+
+.plain > li + li {
+  border-color: var(--edge);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:has(:disabled) {
+  cursor: default;
+}
+
+/* Premuta, la riga si accende fino ai bordi della scheda. */
+.row:active:not(:has(:disabled)) {
+  background: var(--panel);
+  box-shadow:
+    -8px 0 0 var(--panel),
+    8px 0 0 var(--panel);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--panel);
+  color: var(--accent);
+}
+
+.swatch {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.label,
+.detail {
+  display: block;
+  line-height: 1.25;
+}
+
+.label {
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.detail {
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+
+.chevron {
+  flex: none;
+  color: var(--soft);
+}
+
+.danger .icon {
+  background: #fbdfe6;
+}
+
+.danger .icon,
+.danger .label {
+  color: #b3153f;
+}
+
+/* L'interruttore: è una casella vera, disegnata a pillola. */
+.switch {
+  flex: none;
+  position: relative;
+  width: 52px;
+  height: 31px;
+  margin: 0;
+  border-radius: 999px;
+  background: #6f6b86;
+  appearance: none;
+  cursor: inherit;
+  transition: background 0.15s;
+}
+
+.switch::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: #fff;
+  transition: translate 0.15s;
+}
+
+.switch:checked {
+  background: var(--accent);
+}
+
+.switch:checked::before {
+  translate: 21px 0;
+}
+
+.switch:disabled {
+  opacity: 0.45;
+}
