@@ -686,27 +686,6 @@ const Tightrope = () => (
 
 // ---------------------------------------------------------------- I giochi veloci
 
-/** Il pallone che si gonfia, una pompata alla volta. */
-const Taps = () => (
-  <Floating sway={0.03}>
-    <Moving
-      at={[-0.35, -0.75, 0]}
-      move={(it, t) => {
-        const beat = part(t, 3.2) * 8
-        it.scale.setScalar(0.68 + 0.05 * Math.min(8, Math.floor(beat) + Math.min(1, (beat % 1) * 4)))
-      }}
-    >
-      <Model pack="tapspreview" name="balloon" />
-    </Moving>
-    <group position={[0.75, -1.2, 0.1]}>
-      <Model pack="tapspreview" name="pump" />
-      <Moving at={[0, 0.72, 0]} move={(it, t) => (it.position.y = 0.5 + 0.22 * Math.abs(Math.cos(part(t, 3.2) * 8 * Math.PI)))}>
-        <Model pack="tapspreview" name="handle" />
-      </Moving>
-    </group>
-  </Floating>
-)
-
 /** Il lampione dorme, poi si accende di colpo. */
 function Reflexes() {
   const [on, setOn] = useState(reducedMotion)
@@ -1034,6 +1013,135 @@ const Inflate = () => (
   </Floating>
 )
 
+/** Il magnete cambia colore: la scintilla blu prima vola via, poi si lascia prendere. */
+function Polarity() {
+  const [blue, setBlue] = useState(reducedMotion)
+  return (
+    <Floating sway={0.02}>
+      <Moving
+        at={[0, -0.42, 0]}
+        move={(it, t) => {
+          const now = part(t, 3) > 0.5
+          if (now !== blue) setBlue(now)
+          it.scale.setScalar(1 + 0.12 * Math.max(0, 1 - part(t, 1.5) * 6))
+        }}
+      >
+        <Model pack="sparkspreview" name={blue ? 'blu' : 'rosso'} />
+      </Moving>
+      <Moving
+        at={[0, 0.95, 0]}
+        move={(it, t) => {
+          const p = part(t, 3)
+          const fall = part(t, 1.5)
+          // Prima metà: ha le spine e il magnete rosso la respinge; seconda metà: è buona e la prende.
+          if (p < 0.5)
+            it.position.set(fall < 0.5 ? 0 : (fall - 0.5) * 3.4, fall < 0.5 ? 1.55 - fall * 1.5 : 0.8 + Math.sin((fall - 0.5) * 5) * 0.5, 0)
+          else it.position.set(0, 1.55 - fall * fall * 1.7, 0)
+          it.rotation.z = p < 0.5 ? -fall * 5 : 0
+          it.scale.setScalar(Math.min(1, fall * 8, (1 - fall) * 7))
+        }}
+      >
+        <Model pack="sparkspreview" name={blue ? 'buona' : 'spine'} />
+      </Moving>
+    </Floating>
+  )
+}
+
+/** Una gallina esce sulla porta, ci ripensa e rientra. */
+const HenHouse = () => (
+  <Floating sway={0.02}>
+    <group position={[-0.1, -0.95, -0.2]}>
+      <Model pack="cooppreview" name="coop" />
+    </group>
+    <Moving
+      at={[0.35, -0.95, 0.95]}
+      scale={0.8}
+      move={(it, t) => {
+        const out = Math.min(1, Math.max(0, 0.5 + Math.sin(t * 1.3) * 0.9))
+        const step = Math.abs(Math.sin(t * 9)) * (out > 0.01 && out < 0.99 ? 0.05 : 0)
+        it.position.set(-0.1 + out * 0.42, -0.95 + step, 0.18 + out * 0.82)
+        it.rotation.y = Math.cos(t * 1.3) > 0 ? 0.35 : out > 0.98 ? 0.35 : Math.PI + 0.35
+        it.scale.setScalar(0.62 + out * 0.18)
+      }}
+    >
+      <Model pack="cooppreview" name="hen" />
+    </Moving>
+  </Floating>
+)
+
+/** Il pennello gira sul cerchio, senza mai staccarsi. */
+const PerfectCircle = () => (
+  <Floating sway={0.02}>
+    <Model pack="circlepreview" name="hoop" />
+    <Moving
+      at={[0.65, 0.65, 0.12]}
+      turn={[0.35, 0, -0.5]}
+      move={(it, t) => it.position.set(Math.cos(t * 1.8) * 0.92, Math.sin(t * 1.8) * 0.92, 0.12)}
+    >
+      <group scale={0.8}>
+        <Model pack="circlepreview" name="brush" />
+      </group>
+    </Moving>
+  </Floating>
+)
+
+/** Tre lampadine: appena una si addormenta, un'altra si sveglia. */
+const BULBS = ['gialla', 'rosa', 'azzurra'] as const
+function LightsOut() {
+  const [dark, setDark] = useState(1)
+  return (
+    <Floating sway={0.02}>
+      {BULBS.map((name, i) => (
+        <Moving
+          key={name}
+          at={[(i - 1) * 0.98, i === 1 ? -0.5 : -0.95, i === 1 ? -0.25 : 0.2]}
+          move={(it, t) => {
+            const now = Math.floor(t / 1.1) % 3
+            if (i === 0 && now !== dark) setDark(now)
+            const fresh = Math.max(0, 1 - part(t, 1.1) * 5)
+            it.scale.setScalar(0.98 + (now === i || (now + 2) % 3 === i ? 0.09 * fresh : 0))
+          }}
+        >
+          <Model pack="bulbspreview" name={dark === i ? 'spenta' : name} />
+        </Moving>
+      ))}
+    </Floating>
+  )
+}
+
+/** Un uovo dopo l'altro nel cestino, che gli corre sotto. */
+const FlyingEggs = () => (
+  <Floating sway={0.02}>
+    <Moving
+      at={[0, -1.05, 0]}
+      move={(it, t) => {
+        it.position.x = Math.sin(t * 1.5) * 0.4
+        it.position.y = -1.05 - 0.07 * Math.max(0, 1 - part(t, 1.4) * 6)
+      }}
+    >
+      <group scale={1.25}>
+        <Model pack="eggspreview" name="basket" />
+      </group>
+    </Moving>
+    {(['bianco', 'oro'] as const).map((name, i) => (
+      <Moving
+        key={name}
+        at={[i ? 0.35 : -0.3, i ? 1.15 : 0.5, 0.1]}
+        move={(it, t) => {
+          const p = part(t, 2.8, i * 0.5)
+          // Cade dove il cestino sarà quando arriva.
+          const lands = t + (1 - p) * 2.8
+          it.position.set(Math.sin(lands * 1.5) * 0.4, 1.75 - p * p * 2, 0.1)
+          it.rotation.z = Math.sin(p * 7) * 0.4
+          it.scale.setScalar(Math.min(1.15, p * 9, (1 - p) * 24))
+        }}
+      >
+        <Model pack="eggspreview" name={name} />
+      </Moving>
+    ))}
+  </Floating>
+)
+
 const SCENES: Record<GameId, () => ReactNode> = {
   traghetto: Ferry,
   luci: Lights,
@@ -1063,7 +1171,6 @@ const SCENES: Record<GameId, () => ReactNode> = {
   volo: BigFlight,
   gravita: UpsideDown,
   equilibrio: Tightrope,
-  tocchi: Taps,
   riflessi: Reflexes,
   conti: Maths,
   centro: Center,
@@ -1082,6 +1189,11 @@ const SCENES: Record<GameId, () => ReactNode> = {
   mosca: Fly,
   quanti: Guess,
   gonfia: Inflate,
+  polarita: Polarity,
+  pollaio: HenHouse,
+  cerchio: PerfectCircle,
+  lampadine: LightsOut,
+  uova: FlyingEggs,
 }
 
 /** Un gioco senza scena sua (uno nuovo, che l'app non conosce ancora) usa quella del Traghetto. */

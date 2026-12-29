@@ -8,7 +8,6 @@ import { reactRules } from '../../shared/quick/react.ts'
 import { ropeRules } from '../../shared/quick/rope.ts'
 import { snakeRules } from '../../shared/quick/snake.ts'
 import { stackRules } from '../../shared/quick/stack.ts'
-import { tapsRules } from '../../shared/quick/taps.ts'
 import { stopwatchRules } from '../../shared/quick/stopwatch.ts'
 import { orderRules } from '../../shared/quick/order.ts'
 import { inkRules } from '../../shared/quick/ink.ts'
@@ -19,6 +18,11 @@ import { iceRules } from '../../shared/quick/ice.ts'
 import { flyRules } from '../../shared/quick/fly.ts'
 import { howmanyRules } from '../../shared/quick/howmany.ts'
 import { inflateRules } from '../../shared/quick/inflate.ts'
+import { sparksRules } from '../../shared/quick/sparks.ts'
+import { coopRules } from '../../shared/quick/coop.ts'
+import { circleRules } from '../../shared/quick/circle.ts'
+import { bulbsRules } from '../../shared/quick/bulbs.ts'
+import { eggsRules } from '../../shared/quick/eggs.ts'
 import type { GameModule } from './types.ts'
 
 /** Quanto può essere in anticipo l'orologio del telefono su quello del server. */
@@ -51,7 +55,6 @@ function quickGame<Data, Move>(id: GameId, rules: QuickRules<Data, Move>): GameM
 }
 
 export const quickGames = [
-  quickGame('tocchi', tapsRules),
   quickGame('riflessi', reactRules),
   quickGame('conti', mathsRules),
   quickGame('centro', centerRules),
@@ -70,4 +73,9 @@ export const quickGames = [
   quickGame('mosca', flyRules),
   quickGame('quanti', howmanyRules),
   quickGame('gonfia', inflateRules),
+  quickGame('polarita', sparksRules),
+  quickGame('pollaio', coopRules),
+  quickGame('cerchio', circleRules),
+  quickGame('lampadine', bulbsRules),
+  quickGame('uova', eggsRules),
 ] as const

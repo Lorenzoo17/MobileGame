@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from friends import body, face_on  # noqa: E402
-from kit import ball, bezier, box, export, finish, lathe, plate, slab, star_outline, tube  # noqa: E402
+from kit import ball, bezier, box, export, finish, flow, lathe, loft, plate, slab, star_outline, tube  # noqa: E402
 from palette import CORAL, CREAM, INK, MINT, ORANGE, PINK, SKY, STEEL, WHITE, WOOD, WOOD_DARK, WOOD_LIGHT, YELLOW  # noqa: E402
 
 PURPLE, GREEN = "#7a2fb5", "#3ddc84"
@@ -29,30 +29,6 @@ def character(shape, color, size, z):
 def upright(outline, depth, color, r=0.03):
     """Una sagoma in piedi, con lo spessore in profondità."""
     return plate(outline, depth, color, r=r).at(tilt=90)
-
-
-# ---------------------------------------------------------------- Dita veloci: il pallone e la pompa
-
-
-def balloon():
-    skin = lathe([(0, -0.02), (0.07, 0.02), (0.05, 0.1), (0.3, 0.26), (0.62, 0.6), (0.76, 1.0), (0.7, 1.36), (0.44, 1.66), (0, 1.78)], CORAL, 28, smooth=80)
-    face = face_on(skin, "tondo", 0.62, z=1.02)
-    shine = ball(0.1, "#ffd9d2", 12, 6).at(size=(0.8, 0.3, 1.5), lean=28).at(x=-0.42, y=-0.5, z=1.4)
-    return finish([skin, *face, shine], reach=0.4)
-
-
-def pump():
-    parts = [slab(0.66, 0.4, 0.09, CORAL, corner=0.12, r=0.03)]
-    parts.append(lathe([(0.17, 0.08), (0.17, 0.7), (0.13, 0.76), (0, 0.76)], PURPLE, 18, smooth=40))
-    parts.append(lathe([(0.185, 0.16), (0.185, 0.24)], YELLOW, 18, smooth=40))
-    hose = bezier([(-0.15, 0, 0.14), (-0.5, -0.05, 0.05), (-0.95, 0, 0.12), (-1.05, 0, 0.42)], 6)
-    parts.append(tube(hose, 0.05, INK, 8))
-    return finish(parts, reach=0.3)
-
-
-def handle():
-    parts = [lathe([(0.04, 0), (0.04, 0.62)], STEEL, 10), tube([(-0.24, 0, 0.62), (0, 0, 0.64), (0.24, 0, 0.62)], 0.07, YELLOW, 10)]
-    return finish(parts, reach=0.2)
 
 
 # ---------------------------------------------------------------- Riflessi pronti: il lampione, acceso e spento
@@ -443,7 +419,132 @@ def plunger(color):
     return base, cap
 
 
-export("tapspreview", {"balloon": balloon(), "pump": pump(), "handle": handle()})
+
+# ---------------------------------------------------------------- Positivo o negativo?
+
+RED, BLUE = "#ff4d5e", "#2f8bff"
+
+
+def magnet(color, plus):
+    """A ferro di cavallo, con le punte in su e il suo segno sulla curva."""
+    outer = [(0.92 * math.cos(math.radians(a)), 0.92 * math.sin(math.radians(a))) for a in range(180, 361, 9)]
+    inner = [(0.4 * math.cos(math.radians(a)), 0.4 * math.sin(math.radians(a))) for a in range(360, 179, -12)]
+    parts = [upright([(-0.92, 0.52), *outer, (0.92, 0.52), (0.4, 0.52), *inner, (-0.4, 0.52)], 0.44, color, r=0.07).at(y=0.22)]
+    for s in (-1, 1):
+        parts.append(box(0.56, 0.48, 0.34, "#e6ebf5", r=0.06).at(x=s * 0.66, z=0.44))
+    parts.append(box(0.3, 0.06, 0.09, WHITE, r=0.025).at(y=-0.24, z=-0.71))
+    if plus:
+        parts.append(box(0.09, 0.06, 0.3, WHITE, r=0.025).at(y=-0.24, z=-0.815))
+    return finish(parts, reach=0.35)
+
+
+def spark(color, plus, thorns):
+    parts = [ball(0.3, color, 20, 12)]
+    if thorns:
+        for i in range(8):
+            cone = lathe([(0.12, 0.22), (0.05, 0.4), (0, 0.5)], "#2a2350", 10)
+            parts.append(cone.at(lean=i * 45))
+    parts.append(box(0.26, 0.05, 0.075, WHITE, r=0.02).at(y=-0.29, z=-0.037))
+    if plus:
+        parts.append(box(0.075, 0.05, 0.26, WHITE, r=0.02).at(y=-0.29, z=-0.13))
+    return finish(parts, reach=0.2)
+
+
+# ---------------------------------------------------------------- Il pollaio
+
+
+def coop():
+    """La casetta, con la porta ad arco davanti: guarda verso -y, il pavimento sta a z = 0."""
+    parts = [box(1.7, 1.2, 1.12, "#e8604c", r=0.05).at(y=0.1)]
+    for z in (0.32, 0.62, 0.92):
+        parts.append(box(1.74, 1.24, 0.03, "#c2432f", r=0.01).at(y=0.1, z=z))
+    def door(half, top):
+        return [(-half, 0), (half, 0), (half, top), *[(half * math.cos(math.radians(a)), top + half * math.sin(math.radians(a))) for a in range(15, 180, 15)], (-half, top)]
+    parts.append(upright(door(0.46, 0.44), 0.08, CREAM, r=0.03).at(y=-0.46))
+    parts.append(upright(door(0.37, 0.44), 0.05, "#3a1c33", r=0.01).at(y=-0.52))
+    # Il tetto a due falde, di traverso.
+    roof = upright([(-1.08, 1.0), (0, 1.86), (1.08, 1.0), (1.08, 1.17), (0, 2.06), (-1.08, 1.17)], 1.5, "#5a3d99", r=0.04).at(y=0.85)
+    gable = upright([(-0.85, 1.08), (0.85, 1.08), (0, 1.8)], 1.16, "#e8604c", r=0.02).at(y=0.68)
+    parts += [gable, roof, round_(0.19, 0.08, CREAM, 20, 0.02).at(y=-0.46, z=1.34), round_(0.12, 0.1, YELLOW, 18, 0.02).at(y=-0.46, z=1.34)]
+    return finish(parts, reach=0.4)
+
+
+def hen():
+    """Seduta sulle zampe, guarda verso -y; i piedi stanno a z = 0."""
+    white = "#fff8ea"
+    trunk = flow([(-0.5, 0.05, 0.62, 0.68), (-0.36, 0.2, 0.3, 0.7), (0, 0.33, 0.18, 0.72), (0.24, 0.28, 0.24, 0.86), (0.36, 0.17, 0.5, 1.06), (0.42, 0.05, 0.86, 0.94)], 3)
+    parts = [loft(trunk, white, 18).at(turn=-90), ball(0.21, white, 18, 12).at(y=-0.3, z=1.04)]
+    for x, z, r in ((0, 1.28, 0.08), (0, 1.27, 0.07)):
+        parts.append(ball(r, RED, 12, 8).at(y=-0.33 + (0.1 if r < 0.08 else 0), z=z))
+    parts.append(ball(0.06, RED, 10, 8).at(size=(0.8, 0.8, 1.4)).at(y=-0.5, z=0.89))
+    parts.append(lathe([(0.075, 0), (0.05, 0.08), (0, 0.17)], ORANGE, 10).at(tilt=90).at(y=-0.48, z=1.02))
+    for s in (-1, 1):
+        parts.append(ball(0.04, INK, 10, 6).at(x=s * 0.12, y=-0.47, z=1.1))
+        parts.append(ball(0.2, "#ffe0b0", 14, 8).at(size=(0.4, 1.25, 0.85)).at(x=s * 0.32, y=0.04, z=0.5))
+        parts.append(tube([(s * 0.13, 0, 0.24), (s * 0.13, 0, 0.03), (s * 0.13, -0.15, 0.03)], 0.034, ORANGE, 8))
+    return finish(parts, reach=0.3)
+
+
+# ---------------------------------------------------------------- Il cerchio perfetto
+
+
+def hoop():
+    """Una pennellata tonda: comincia sottile e finisce piena."""
+    path = [(0.92 * math.cos(2 * math.pi * i / 60), 0, 0.92 * math.sin(2 * math.pi * i / 60)) for i in range(60)]
+    return finish([tube(path, 0.13, CORAL, 12, closed=True, smooth=80)], reach=0.25)
+
+
+def painter():
+    """Il pennello, con la punta in (0, 0) e il manico in su."""
+    parts = [lathe([(0, 0), (0.09, 0.08), (0.16, 0.26), (0.14, 0.44)], CORAL, 16, smooth=60)]
+    parts.append(lathe([(0.145, 0.42), (0.15, 0.66), (0.1, 0.7)], STEEL, 16, smooth=40))
+    parts.append(lathe([(0.09, 0.68), (0.12, 0.92), (0.06, 1.6), (0, 1.66)], YELLOW, 16, smooth=60))
+    return finish(parts, reach=0.2)
+
+
+def soft(profile, steps=2):
+    """Lo stesso profilo con più punti, lungo una curva: il contorno non si vede a spigoli."""
+    line = [(max(0, p.x), p.z) for p in bezier([(r, 0, z) for r, z in profile], steps)]
+    return [(0 if line[0][0] < 0.02 else line[0][0], line[0][1]), *line[1:-1], (0, line[-1][1])]
+
+
+# ---------------------------------------------------------------- Spegni tutto
+
+
+def bulb(color, on):
+    """Una lampadina a goccia con l'attacco a vite in basso; il vetro ha la faccia."""
+    glass = lathe(soft([(0.2, 0.34), (0.24, 0.48), (0.42, 0.72), (0.5, 1.0), (0.42, 1.29), (0.22, 1.45), (0, 1.5)]), color, 24, smooth=80)
+    parts = [glass]
+    for i in range(3):
+        parts.append(lathe([(0.17, 0.04 + i * 0.1), (0.215, 0.08 + i * 0.1), (0.17, 0.13 + i * 0.1)], STEEL, 20, smooth=70))
+    parts.append(lathe([(0, -0.06), (0.08, -0.04), (0.18, 0.06), (0.18, 0.34)], "#8d97ad", 18, smooth=50))
+    if on:
+        parts += face_on(glass, "fantasma", 0.46, z=0.98)
+    else:
+        for s in (-1, 1):
+            parts.append(tube([(s * 0.26, -0.41, 1.03), (s * 0.18, -0.46, 0.98), (s * 0.09, -0.475, 1.02)], 0.025, INK, 7))
+    return finish(parts, reach=0.3)
+
+
+# ---------------------------------------------------------------- Uova al volo
+
+
+def basket():
+    """Il cestino di vimini, pieno di uova fino al bordo: il bordo sta a z = 0.72."""
+    parts = [lathe([(0, 0), (0.5, 0), (0.56, 0.06), (0.74, 0.62), (0.66, 0.62), (0.5, 0.2)], "#e0a154", 28, lambda a, i: 1 + 0.025 * math.cos(14 * a), smooth=40)]
+    for z, r in ((0.2, 0.62), (0.4, 0.68)):
+        parts.append(tube([(r * math.cos(2 * math.pi * i / 28), r * math.sin(2 * math.pi * i / 28), z) for i in range(28)], 0.035, "#a8692c", 6, closed=True))
+    parts.append(tube([(0.72 * math.cos(2 * math.pi * i / 28), 0.72 * math.sin(2 * math.pi * i / 28), 0.64) for i in range(28)], 0.085, "#f3c077", 10, closed=True))
+    shell = [(0, -0.2), (0.12, -0.17), (0.2, -0.04), (0.18, 0.1), (0.1, 0.22), (0, 0.26)]
+    for x, y, lean, color in ((-0.34, -0.12, 20, "#fffaf0"), (0.34, -0.1, -20, YELLOW), (0, 0.26, 0, "#fffaf0"), (0.02, -0.3, 8, "#fffaf0"), (-0.28, 0.3, 12, YELLOW), (0.32, 0.3, -12, "#fffaf0")):
+        parts.append(lathe(shell, color, 16, smooth=80).at(size=1.15).at(lean=lean).at(x=x, y=y, z=0.66))
+    return finish(parts, reach=0.35)
+
+
+def egg(color):
+    return finish([lathe(soft([(0, -0.26), (0.16, -0.21), (0.25, -0.05), (0.22, 0.13), (0.13, 0.28), (0, 0.34)], 3), color, 22, smooth=80)], reach=0.2)
+
+
 export("reactpreview", {"on": lamp(True), "off": lamp(False)})
 export("mathspreview", {"board": board(), "piu": sign("piu"), "per": sign("per"), "meno": sign("meno")})
 export("centerpreview", {"paper": paper(), "aim": aim()})
@@ -463,3 +564,8 @@ export("flypreview", {"fly": fly(), "wing": wing()})
 export("howmanypreview", {"question": question(), "sweet": sweet()})
 base, left = plunger(CORAL)
 export("inflatepreview", {"balloon": tight(), "base": base, "left": left, "right": plunger(SKY)[1]})
+export("sparkspreview", {"rosso": magnet(RED, True), "blu": magnet(BLUE, False), "buona": spark(BLUE, False, False), "spine": spark(BLUE, False, True)})
+export("cooppreview", {"coop": coop(), "hen": hen()})
+export("circlepreview", {"hoop": hoop(), "brush": painter()})
+export("bulbspreview", {name: bulb(color, on) for name, color, on in (("gialla", YELLOW, True), ("rosa", "#ff6fb5", True), ("azzurra", "#45c8ff", True), ("spenta", "#6a5a9c", False))})
+export("eggspreview", {"basket": basket(), "bianco": egg("#fffaf0"), "oro": egg(YELLOW)})

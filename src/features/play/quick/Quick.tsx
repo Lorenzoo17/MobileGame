@@ -189,12 +189,14 @@ type StageProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
   spent?: number
   /** Cosa fare, in basso: se ne va quando si è capito. */
   hint?: string | null
+  /** Quanto più giù del bordo alto sta il suggerimento, quando in basso coprirebbe il gioco. */
+  hintTop?: string
   /** La scritta grande di fine partita. */
   over?: string | null
   error?: string
   children: ReactNode
 }
-export function Stage({ sky, sign, clock, spent = 0, hint, over, error, children, ...rest }: StageProps) {
+export function Stage({ sky, sign, clock, spent = 0, hint, hintTop, over, error, children, ...rest }: StageProps) {
   return (
     <div className={css.play} style={{ background: sky }} {...rest}>
       {children}
@@ -212,7 +214,7 @@ export function Stage({ sky, sign, clock, spent = 0, hint, over, error, children
         <FormError message={error} />
       </div>
       {hint && !over && (
-        <p className={css.hint} aria-hidden="true">
+        <p className={css.hint} style={hintTop ? { top: hintTop, bottom: 'auto' } : undefined} aria-hidden="true">
           {hint}
         </p>
       )}

@@ -1,5 +1,6 @@
 /* La scena dei giochi veloci riempie lo schermo sotto il titolo, fino ai bordi. */
 .play {
+  container-type: inline-size;
   position: relative;
   flex: 1;
   min-height: 0;
@@ -663,6 +664,50 @@ main:has(.play) {
 
 .pumps .rest {
   opacity: 0.6;
+}
+
+/* ---------------------------------------------------------------- Il pollaio */
+/* Alta 36 centesimi della larghezza: la casetta lascia proprio quel posto (Coop.tsx). */
+.keys {
+  position: absolute;
+  right: 12px;
+  bottom: calc(10px + var(--safe-bottom));
+  left: 12px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  height: 36cqw;
+}
+
+.keys button {
+  min-height: 0;
+  border: 4px solid #1d1445;
+  border-radius: 18px;
+  background: #fff4e0;
+  color: #1d1445;
+  font: inherit;
+  font-size: 1.9rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.keys button:active {
+  background: #ffd43b;
+}
+
+.keys .good {
+  background: #4be0b0;
+}
+
+.keys .bad {
+  background: #ff8270;
+}
+
+/* ---------------------------------------------------------------- Uova al volo */
+.hearts {
+  width: 60px;
+  height: 20px;
+  vertical-align: -3px;
 }
 
 @media (prefers-reduced-motion: reduce) {

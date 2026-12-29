@@ -29,7 +29,6 @@ export const GAME_IDS = [
   'volo',
   'gravita',
   'equilibrio',
-  'tocchi',
   'riflessi',
   'conti',
   'centro',
@@ -48,6 +47,11 @@ export const GAME_IDS = [
   'mosca',
   'quanti',
   'gonfia',
+  'polarita',
+  'pollaio',
+  'cerchio',
+  'lampadine',
+  'uova',
 ] as const
 export type GameId = (typeof GAME_IDS)[number]
 
@@ -412,17 +416,6 @@ export const GAMES: Record<GameId, GameInfo> = {
       'Le **torri** ti raddrizzano, ma poi la corda balla di più.',
     ],
   },
-  tocchi: {
-    id: 'tocchi',
-    name: 'Dita veloci',
-    tagline: 'Gonfia il pallone a forza di tocchi.',
-    duration: '10 secondi',
-    rules: [
-      '**Tocca** più volte che puoi: ogni tocco gonfia il pallone.',
-      'Hai **10 secondi**, che partono dal primo tocco.',
-      'Vince chi fa **più tocchi**: due pollici aiutano.',
-    ],
-  },
   riflessi: {
     id: 'riflessi',
     name: 'Riflessi pronti',
@@ -633,6 +626,66 @@ export const GAMES: Record<GameId, GameInfo> = {
       'Se premi due volte **la stessa**, il palloncino perde aria.',
       'Fai scoppiare **3 palloncini**, uno più grande dell’altro.',
       'Vince chi finisce **prima**.',
+    ],
+  },
+  polarita: {
+    id: 'polarita',
+    name: 'Positivo o negativo?',
+    tagline: 'Scintille rosse, scintille blu e un magnete che cambia idea.',
+    duration: 'finché non sbagli',
+    rules: [
+      'Ogni **tocco** cambia colore al magnete: rosso, blu, rosso, blu.',
+      'Il magnete **attira** il suo colore e **respinge** l’altro.',
+      'Attira le scintille **buone**, respingi quelle con le **spine**.',
+      'Vanno sempre più svelte: al primo **sbaglio** è finita.',
+    ],
+  },
+  pollaio: {
+    id: 'pollaio',
+    name: 'Il pollaio',
+    tagline: 'Chi entra, chi esce, chi ci ripensa: tu tieni il conto.',
+    duration: 'finché non perdi il conto',
+    rules: [
+      'Le galline entrano ed escono dalle **due porte** della casetta.',
+      'Attento: qualcuna arriva sulla porta e poi **ci ripensa**.',
+      'Alla fine tocca il numero di quelle rimaste **dentro**.',
+      'A ogni giro sono più svelte: al primo **sbaglio** è finita.',
+    ],
+  },
+  cerchio: {
+    id: 'cerchio',
+    name: 'Il cerchio perfetto',
+    tagline: 'Un tratto solo, a mano libera: quanto ti viene tondo?',
+    duration: '3 prove, meno di un minuto',
+    rules: [
+      'Disegna un cerchio con **un tratto solo**, senza alzare il dito.',
+      'Conta quanto è **tondo**, regolare e ben **chiuso**.',
+      'Fallo **grande**: se è troppo piccolo non vale, e lo rifai.',
+      'Hai **3 prove**: vale la migliore.',
+    ],
+  },
+  lampadine: {
+    id: 'lampadine',
+    name: 'Spegni tutto',
+    tagline: 'Il luna park chiude, ma le lampadine non vogliono dormire.',
+    duration: 'finché non si accendono tutte',
+    rules: [
+      'Tocca le lampadine **accese** per spegnerle.',
+      'Le **rosa** vogliono due tocchi, le **azzurre** tienile premute.',
+      'Se ne tocchi una **spenta**, si riaccende.',
+      'Quando sono accese **tutte insieme**, è finita.',
+    ],
+  },
+  uova: {
+    id: 'uova',
+    name: 'Uova al volo',
+    tagline: 'Un cestino, cinque galline e uova che cadono dappertutto.',
+    duration: 'finché hai vite',
+    rules: [
+      '**Trascina** il cestino: l’uovo bianco vale 1, il **dorato** 3.',
+      'Quello **a molla** rimbalza a terra e cambia strada: vale 2.',
+      'Le uova verdi sono **marce**: lasciale cadere.',
+      'Hai **3 vite**: ne perdi una a ogni uovo rotto o marcio preso.',
     ],
   },
 }

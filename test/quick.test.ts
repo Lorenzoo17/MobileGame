@@ -34,7 +34,51 @@ import { measureRules, missBy, SHEET } from '../shared/quick/measure.ts'
 import { ODD_MS, ODD_SLIP_MS, oddRules, readTouches } from '../shared/quick/odd.ts'
 import { BALLOONS, LEFT_MS, ORDER_LIMIT_MS, orderRules, orderTime, SLIP_MS } from '../shared/quick/order.ts'
 import { missOf, stopwatchRules, WORST_MISS_MS } from '../shared/quick/stopwatch.ts'
-import { MIN_GAP_MS, PUMP_MS, tapsRules } from '../shared/quick/taps.ts'
+import {
+  ARRIVALS,
+  aimSparks,
+  beginSparks,
+  CALM,
+  FLIP_GAP,
+  flipPole,
+  playSparks,
+  spiky,
+  sparksRules,
+  stepSparks,
+} from '../shared/quick/sparks.ts'
+import { coopRules, HEN, insideOf, paceOf, ROOM, TURNS as COOP_TURNS } from '../shared/quick/coop.ts'
+import { circleRules, LEAST_RADIUS, markOf, POINTS, tidy, wobbly, type Spot } from '../shared/quick/circle.ts'
+import {
+  aimBulbs,
+  beginBulbs,
+  BLUE_FROM,
+  bulbsRules,
+  CELLS,
+  codeOf,
+  HOLD,
+  PINK_FROM,
+  playBulbs,
+  pressBulb,
+  releaseBulb,
+  REST,
+  stepBulbs,
+} from '../shared/quick/bulbs.ts'
+import {
+  aimEggs,
+  beginEggs,
+  DROPS,
+  EGG_READ,
+  eggsRules,
+  GOLD,
+  LIVES,
+  NESTS,
+  playEggs,
+  ROTTEN,
+  SPRING,
+  stepEggs,
+  WHITE,
+  type EggKind,
+} from '../shared/quick/eggs.ts'
 
 for (const game of quickGames) {
   test(`${game.info.name}: chi non fa niente prende quasi zero, e una partita non può durare più del tempo passato`, () => {
@@ -50,7 +94,6 @@ for (const game of quickGames) {
   })
 }
 const RULES = {
-  tocchi: tapsRules,
   riflessi: reactRules,
   conti: mathsRules,
   centro: centerRules,
@@ -69,6 +112,11 @@ const RULES = {
   mosca: flyRules,
   quanti: howmanyRules,
   gonfia: inflateRules,
+  polarita: sparksRules,
+  pollaio: coopRules,
+  cerchio: circleRules,
+  lampadine: bulbsRules,
+  uova: eggsRules,
 } as Record<string, { lasts(data: unknown, move: unknown): number }>
 const quickLength = (id: string, data: unknown, move: unknown) => RULES[id]!.lasts(data, move)
 
@@ -81,15 +129,8 @@ test('i punteggi a parole: tempi, percentuali e quantità', () => {
   assert.equal(scoreText('palloncini', orderRules.count(orderRules.generate(), { popped: 20, wrong: 1, ms: 18_250 })!.score), '20,25 s')
   assert.equal(scoreText('misura', 9_640), '3,60% di errore')
   assert.equal(scoreText('gonfia', INFLATE_WORST_MS - 14_300), '14,30 s')
-})
-
-test('dita veloci: contano i tocchi nei dieci secondi, non quelli attaccati', () => {
-  const data = tapsRules.generate()
-  const taps = [0, ...Array<number>(80).fill(120)]
-  assert.deepEqual(tapsRules.count(data, { taps }), { score: 81, tiebreak: -9_600 })
-  assert.equal(tapsRules.count(data, { taps: [0, MIN_GAP_MS - 1] }), null)
-  assert.equal(tapsRules.count(data, { taps: [0, PUMP_MS, MIN_GAP_MS] }), null, 'oltre il tempo')
-  assert.equal(tapsRules.count(data, { taps: [50] }), null, 'il tempo parte dal primo tocco')
+  assert.equal(scoreText('cerchio', 9_673), '96,73%')
+  assert.equal(scoreText('pollaio', 1), '1 giro giusto')
 })
 
 test('riflessi: troppo presto o mai vale un secondo', () => {
@@ -426,4 +467,168 @@ test('gonfia: si alterna, la stessa pompa perde aria, al terzo scoppio si ferma'
   assert.equal(inflateRules.count(real, { presses: [] })!.score, 0)
   const longest = { presses: Array.from({ length: 1_500 }, (_, i) => (i ? 80 : 0) + (i % 2)) }
   assert.ok(JSON.stringify({ move: longest }).length < 9_500)
+})
+
+test('polarità: le buone vogliono il loro colore, quelle con le spine l’altro', () => {
+  // Blu buona, rossa con le spine (vuole il blu), rossa buona.
+  const data = { sparks: [1, 2, 0, 0] }
+  const second = ARRIVALS[1]!
+  assert.equal(playSparks(data, { flips: [] })!.next, 0, 'il magnete parte rosso')
+  assert.equal(playSparks(data, { flips: [20] })!.next, 2)
+  assert.equal(playSparks(data, { flips: [20, second + 10 - 20] })!.next, 4)
+  assert.equal(playSparks(data, { flips: [ARRIVALS[0]! + 3] }), null, 'troppo tardi: è già finita')
+  assert.equal(playSparks(data, { flips: [ARRIVALS[0]! + 1] })!.next, 2, 'un pelo di ritardo vale')
+  assert.equal(playSparks(data, { flips: [20, FLIP_GAP - 1] }), null, 'due tocchi attaccati')
+  const tapping = beginSparks()
+  const real = sparksRules.generate()
+  while (!tapping.over) {
+    stepSparks(real, tapping)
+    if (tapping.tick % FLIP_GAP === 0) flipPole(tapping)
+  }
+  assert.ok(tapping.next < 45, `battere a caso non serve: ${tapping.next}`)
+  for (let i = 0; i < 50; i++) {
+    const { sparks } = sparksRules.generate()
+    assert.ok(sparks.slice(0, CALM).every((spark) => !spiky(spark)) && spiky(sparks[CALM]!), 'le spine arrivano dopo')
+    assert.equal(playSparks({ sparks }, aimSparks({ sparks }, 30))!.next, 30)
+  }
+})
+
+test('pollaio: il conto torna sempre, dentro ce ne stanno, e sulla stessa porta non si coprono', () => {
+  for (let i = 0; i < 200; i++) {
+    const data = coopRules.generate()
+    assert.equal(data.turns.length, COOP_TURNS)
+    data.turns.forEach((turn, n) => {
+      let inside = 0
+      for (const { walk, at } of turn.hens) {
+        if (walk === 'affaccia' || walk === 'esce') assert.ok(inside > 0, 'esce solo chi c’è')
+        inside += walk === 'entra' ? 1 : walk === 'esce' ? -1 : 0
+        assert.ok(inside >= 0 && inside <= ROOM && Number.isInteger(at) && at < turn.ticks)
+      }
+      assert.equal(insideOf(turn), inside)
+      assert.ok(inside >= 1, 'alla fine ne resta almeno una')
+      for (const door of [0, 1]) {
+        const times = turn.hens.filter((hen) => hen.door === door).map((hen) => hen.at)
+        times.slice(1).forEach((at, k) => assert.ok((at - times[k]!) * paceOf(n) >= HEN * 0.98, 'una gallina di distanza'))
+      }
+    })
+    assert.ok(coopRules.lasts(data, { guesses: data.turns.map(insideOf) }) + COOP_TURNS * 5_000 < coopRules.limitMs)
+  }
+  const data = coopRules.generate()
+  const right = data.turns.map(insideOf)
+  assert.deepEqual(coopRules.count(data, { guesses: right.slice(0, 3) }), { score: 3, tiebreak: 0 })
+  assert.deepEqual(coopRules.count(data, { guesses: [right[0]!, right[1]! - 1] }), { score: 1, tiebreak: -1 })
+  assert.equal(coopRules.count(data, { guesses: [right[0]! - 1, right[1]!] }), null, 'dopo uno sbaglio non si risponde più')
+})
+
+test('cerchio: più è tondo e chiuso più vale, e i trucchi no', () => {
+  const score = (stroke: Spot[]) => markOf(stroke)!.score
+  assert.ok(score(wobbly(0, 0)) > 9_900)
+  assert.ok(score(wobbly(0.02, 0)) > score(wobbly(0.06, 0)))
+  assert.ok(score(wobbly(0.02, 0)) > score(wobbly(0.02, 0.6)), 'chiuderlo conta')
+  assert.ok(score(wobbly(0, Math.PI * 1.1)) < 1_500, 'mezzo cerchio non è un cerchio')
+  const far = wobbly(0, 0).map(([x, y]): Spot => [x + 300, y - 200])
+  assert.ok(Math.abs(score(far) - score(wobbly(0, 0))) <= 2, 'dove sta non conta')
+  assert.equal(markOf([[500, 500]]), null)
+  const tiny = wobbly(0, 0).map(([x, y]): Spot => [Math.round(500 + (x - 500) * 0.4), Math.round(500 + (y - 500) * 0.4)])
+  assert.ok(300 * 0.4 < LEAST_RADIUS && markOf(tiny) === null, 'troppo piccolo')
+  const square: Spot[] = [0, 1, 2, 3, 4].map((k) => [k % 4 === 0 || k === 3 ? 200 : 800, k === 2 || k === 3 ? 800 : 200])
+  assert.ok(score(tidy(square)) < 7_000, `un quadrato: ${score(tidy(square))}`)
+  const line: Spot[] = Array.from({ length: 80 }, (_, i) => [100 + i * 10, 300 + (i % 2)])
+  assert.ok((markOf(line)?.score ?? 0) < 500)
+  // Due giri uno sull'altro valgono meno di uno.
+  assert.ok(score(tidy([...wobbly(0, 0), ...wobbly(0, 0)])) < 8_100)
+  // Andare piano o svelti non cambia: contano i punti a distanza uguale.
+  const raw = Array.from({ length: 400 }, (_, i): Spot => [500 + 300 * Math.cos(i / 63.6), 500 + 300 * Math.sin(i / 63.6)])
+  assert.ok(tidy(raw).length <= POINTS && Math.abs(score(tidy(raw)) - score(tidy(raw.filter((_, i) => i % 4 === 0)))) < 150)
+  assert.deepEqual(circleRules.count({ draws: 3 }, { strokes: [] }), { score: 0, tiebreak: 0 })
+  assert.equal(circleRules.count({ draws: 3 }, { strokes: [tiny] }), null)
+})
+
+test('lampadine: un tocco, due tocchi, tenere premuto; e tutte accese è finita', () => {
+  // Una gialla, una rosa, una azzurra, tutte nella prima casella spenta.
+  const data = { bulbs: [0, 1, 2, ...Array<number>(60).fill(0)] }
+  const w = beginBulbs()
+  const until = (n: number) => {
+    while (w.next < n) stepBulbs(data, w)
+  }
+  until(1)
+  assert.equal(pressBulb(w, 0), 'spenta')
+  assert.equal(pressBulb(w, 0), null, 'appena spenta non si riaccende')
+  until(2)
+  assert.equal(pressBulb(w, 0), 'mezza')
+  assert.equal(pressBulb(w, 0), 'spenta')
+  until(3)
+  assert.equal(pressBulb(w, 0), 'tieni')
+  for (let i = 0; i < HOLD - 1; i++) stepBulbs(data, w)
+  assert.equal(w.cells[0]!.on, true)
+  assert.equal(releaseBulb(w, 0), true)
+  for (let i = 0; i < 5; i++) stepBulbs(data, w)
+  assert.equal(w.cells[0]!.on, true, 'lasciata troppo presto')
+  pressBulb(w, 0)
+  for (let i = 0; i < HOLD; i++) stepBulbs(data, w)
+  assert.deepEqual([w.cells[0]!.on, w.off], [false, 3])
+  const off = w.off
+  assert.equal(pressBulb(w, CELLS - 1), 'sbaglio')
+  assert.equal(pressBulb(w, CELLS - 1), 'spenta')
+  assert.equal(w.off, off, 'accenderle e spegnerle non dà punti')
+  assert.ok(REST < HOLD)
+  while (!w.over) stepBulbs(data, w)
+  assert.equal(w.lit, CELLS)
+  assert.equal(playBulbs(data, { hands: [codeOf(5, 0, true)] }), null, 'un dito mai appoggiato')
+  for (let i = 0; i < 20; i++) {
+    const real = bulbsRules.generate()
+    assert.ok(
+      real.bulbs.slice(0, PINK_FROM).every((code) => code % 3 === 0) &&
+        real.bulbs[PINK_FROM]! % 3 === 1 &&
+        real.bulbs[BLUE_FROM]! % 3 === 2,
+    )
+    const best = aimBulbs(real, 7)
+    assert.ok(playBulbs(real, best)!.off > 100 && JSON.stringify({ move: best }).length < 9_500)
+  }
+})
+
+test('uova: buone nel cestino, marce per terra, a molla dopo il salto', () => {
+  const drop = (kind: EggKind, nest = 2) => ({ eggs: [{ nest, kind, ...(kind === SPRING && { hops: [80, -80] }) }] })
+  const still = (kind: EggKind, nest?: number) => {
+    const data = drop(kind, nest)
+    const w = beginEggs()
+    while (w.tick < 1_500) stepEggs(data, w, 50)
+    return [w.points, LIVES - w.lives]
+  }
+  assert.deepEqual(
+    [still(WHITE), still(GOLD), still(ROTTEN)],
+    [
+      [1, 0],
+      [3, 0],
+      [0, 1],
+    ],
+  )
+  assert.deepEqual(
+    [still(WHITE, 0), still(ROTTEN, 0)],
+    [
+      [0, 1],
+      [0, 0],
+    ],
+  )
+  assert.deepEqual(still(SPRING, 0), [2, 0], 'dopo il salto arriva fin nel cestino')
+  const seen: string[] = []
+  const data = drop(SPRING, 0)
+  const w = beginEggs()
+  while (w.tick < 1_500) for (const { what, egg } of stepEggs(data, w, 90)) seen.push(`${what}${egg.x > 0 && egg.x < 100 ? '' : ' fuori'}`)
+  assert.deepEqual(seen, ['salto', 'salto', 'rotto'])
+  assert.equal(playEggs(data, { slide: [80] }), null, 'il cestino non esce')
+  let far = 0
+  for (let i = 0; i < 20; i++) {
+    const real = eggsRules.generate()
+    assert.ok(real.eggs.slice(0, 5).every(({ kind }) => kind === WHITE))
+    const good = real.eggs.map((egg, n) => ({ ...egg, n })).filter(({ kind }) => kind !== ROTTEN)
+    good.slice(1).forEach((egg, k) => {
+      const before = good[k]!
+      assert.ok(Math.abs(NESTS[egg.nest]! - NESTS[before.nest]!) <= (DROPS[egg.n]! - DROPS[before.n]!) * 2.4, 'ci si arriva')
+    })
+    const quick = aimEggs(real, 3, 2)
+    if (playEggs(real, quick)!.points > 40) far++
+    assert.ok(JSON.stringify({ move: quick }).length < 9_500 && quick.slide.length * EGG_READ <= 6_000)
+  }
+  assert.ok(far >= 12, `chi è svelto va lontano: ${far} volte su 20`)
 })

@@ -732,7 +732,7 @@ const RECIPES = {
   },
 
   // ---------------------------------------------------------------- I giochi veloci
-  /** Una pompata: sale ogni dieci tocchi. */
+  /** Una pompata: sale mentre il palloncino si riempie. */
   'quick.pump': (out, at, n) =>
     tone(out, { freq: 260 + 26 * n, slide: 420 + 40 * n, glide: 0.05, at, level: 0.2, attack: 0.002, decay: 0.06 }),
   'quick.good': (out, at, n) => run(out, at, 'carillon', [rung(n, 76), rung(n + 2, 76)], 0.055, 0.2),
@@ -819,6 +819,58 @@ const RECIPES = {
   },
   /** L'aria che scappa. */
   'quick.leak': (out, at) => breath(out, { filter: 'bandpass', freq: 1900, slide: 800, q: 1.6, at, level: 0.24, attack: 0.01, decay: 0.2 }),
+  /** Il magnete cambia colore: in su per il rosso, in giù per il blu. */
+  'quick.flip': (out, at, n) => {
+    knock(out, at, 420, 0.18)
+    tone(out, { freq: n ? 520 : 330, slide: n ? 330 : 520, glide: 0.07, at, level: 0.16, attack: 0.002, decay: 0.09 })
+  },
+  /** Una scintilla che si attacca. */
+  'quick.zap': (out, at, n) => {
+    breath(out, { filter: 'bandpass', freq: 3400, slide: 1500, q: 2, at, level: 0.14, attack: 0.002, decay: 0.07 })
+    run(out, at + 0.02, 'gettone', [rung(n % 10, 72)], 0.05, 0.13)
+  },
+  /** Una respinta: rimbalza via. */
+  'quick.repel': (out, at) =>
+    tone(out, { wave: 'triangle', freq: 260, slide: 900, glide: 0.14, at, level: 0.24, attack: 0.003, decay: 0.15 }),
+  /** Un coccodè, ogni volta un po' diverso. */
+  'quick.cluck': (out, at, n) => {
+    const freq = 520 + 45 * (n % 4)
+    tone(out, { wave: 'sawtooth', freq, slide: freq * 0.7, glide: 0.05, at, level: 0.09, attack: 0.004, decay: 0.05, soft: 1800 })
+    tone(out, {
+      wave: 'sawtooth',
+      freq: freq * 1.15,
+      slide: freq * 1.5,
+      glide: 0.09,
+      at: at + 0.1,
+      level: 0.1,
+      attack: 0.006,
+      decay: 0.12,
+      soft: 2000,
+    })
+  },
+  /** Le porte del pollaio che si chiudono. */
+  'quick.door': (out, at) => {
+    knock(out, at, 200, 0.4)
+    knock(out, at + 0.07, 170, 0.3)
+  },
+  /** Una lampadina che si accende, e una che si spegne. */
+  'quick.bulb': (out, at) => run(out, at, 'carillon', [91], 0.04, 0.06),
+  'quick.off': (out, at, n) => {
+    knock(out, at, 480, 0.24)
+    run(out, at + 0.02, 'marimba', [rung(n % 10, 67)], 0.05, 0.26)
+  },
+  /** Si tiene premuto: la luce scende piano. */
+  'quick.dim': (out, at) => tone(out, { freq: 620, slide: 300, glide: 0.45, at, level: 0.1, attack: 0.02, hold: 0.3, decay: 0.14 }),
+  'quick.boing': (out, at) => {
+    tone(out, { freq: 200, slide: 620, glide: 0.14, at, level: 0.24, attack: 0.003, hold: 0.04, decay: 0.16 })
+    tone(out, { freq: 300, slide: 820, glide: 0.16, at: at + 0.04, level: 0.09, attack: 0.003, decay: 0.16 })
+  },
+  /** Un uovo che si rompe. */
+  'quick.splat': (out, at) => {
+    breath(out, { filter: 'highpass', freq: 2400, at, level: 0.2, attack: 0.001, decay: 0.05 })
+    breath(out, { filter: 'lowpass', freq: 900, slide: 260, at: at + 0.03, level: 0.34, attack: 0.004, decay: 0.18 })
+    knock(out, at, 260, 0.2)
+  },
 } satisfies Record<string, Recipe>
 
 export type EffectName = keyof typeof RECIPES

@@ -5,15 +5,19 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import arrowspreview from './models/arrowspreview.glb?url&no-inline'
 import boat from './models/boat.glb?url&no-inline'
 import bomb from './models/bomb.glb?url&no-inline'
+import bulbspreview from './models/bulbspreview.glb?url&no-inline'
 import candythief from './models/candythief.glb?url&no-inline'
 import canoe from './models/canoe.glb?url&no-inline'
 import centerpreview from './models/centerpreview.glb?url&no-inline'
 import chest from './models/chest.glb?url&no-inline'
+import circlepreview from './models/circlepreview.glb?url&no-inline'
 import conquest from './models/conquest.glb?url&no-inline'
 import conquestpreview from './models/conquestpreview.glb?url&no-inline'
+import cooppreview from './models/cooppreview.glb?url&no-inline'
 import cups from './models/cups.glb?url&no-inline'
 import drum from './models/drum.glb?url&no-inline'
 import duck from './models/duck.glb?url&no-inline'
+import eggspreview from './models/eggspreview.glb?url&no-inline'
 import fair from './models/fair.glb?url&no-inline'
 import ferry from './models/ferry.glb?url&no-inline'
 import fishing from './models/fishing.glb?url&no-inline'
@@ -54,12 +58,12 @@ import roadside from './models/roadside.glb?url&no-inline'
 import roller from './models/roller.glb?url&no-inline'
 import ropepreview from './models/ropepreview.glb?url&no-inline'
 import snakepreview from './models/snakepreview.glb?url&no-inline'
+import sparkspreview from './models/sparkspreview.glb?url&no-inline'
 import stackpreview from './models/stackpreview.glb?url&no-inline'
 import stopwatchpreview from './models/stopwatchpreview.glb?url&no-inline'
 import suitcase from './models/suitcase.glb?url&no-inline'
 import swing from './models/swing.glb?url&no-inline'
 import swingpreview from './models/swingpreview.glb?url&no-inline'
-import tapspreview from './models/tapspreview.glb?url&no-inline'
 import thief from './models/thief.glb?url&no-inline'
 import ticket from './models/ticket.glb?url&no-inline'
 import tightrope from './models/tightrope.glb?url&no-inline'
@@ -72,15 +76,19 @@ const FILES = {
   arrowspreview,
   boat,
   bomb,
+  bulbspreview,
   candythief,
   canoe,
   centerpreview,
   chest,
+  circlepreview,
   conquest,
   conquestpreview,
+  cooppreview,
   cups,
   drum,
   duck,
+  eggspreview,
   fair,
   ferry,
   fishing,
@@ -121,12 +129,12 @@ const FILES = {
   roller,
   ropepreview,
   snakepreview,
+  sparkspreview,
   stackpreview,
   stopwatchpreview,
   suitcase,
   swing,
   swingpreview,
-  tapspreview,
   thief,
   ticket,
   tightrope,

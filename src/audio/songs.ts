@@ -764,32 +764,6 @@ export const SONGS: Record<GameId, Song> = {
       },
     },
   },
-  /** Dita veloci: una polka di corsa, tutta a note ribattute. */
-  tocchi: {
-    bpm: 168,
-    beats: 4,
-    steps: 2,
-    lead: { with: 'gettone', level: 0.1 },
-    comp: { with: 'corda', level: 0.1, play: '.x.x.x.x' },
-    bass: { with: 'basso', level: 0.26, play: '1...5...' },
-    drums: { cassa: 'x...x...', spazzola: '..x...x.' },
-    form: 'ABAcB',
-    parts: {
-      A: {
-        chords: 'G G C D G Em Am D',
-        tune: `G4 G4 B4 D5 . D5 B4 . | D5 D5 E5 G5 D5 . G4 . | C5 C5 E5 G5 . G5 E5 . | F#5 . D5 . A4 . . . |
-               G4 G4 B4 D5 . D5 B4 . | E5 E5 F#5 G5 E5 . G4 . | C5 C5 E5 A5 . A5 E5 . | F#5 . D5 . A4 . . .`,
-      },
-      B: {
-        chords: 'C G Am D C G D G',
-        tune: `G5 . E5 . C5 . E5 . | G4 A4 B4 D5 . B4 . . | C5 . E5 . A5 . E5 . | F#5 E5 D5 C5 A4 . . . |
-               G5 . E5 . C5 . E5 . | G4 A4 B4 D5 . B4 . . | D5 . F#5 . A5 . F#5 . | D5 C5 B4 A4 G4 . . .`,
-      },
-      C: {
-        chords: 'Em C G D',
-      },
-    },
-  },
   /** Riflessi pronti: passi in punta di piedi, e ogni tanto un colpo di scena. */
   riflessi: {
     bpm: 126,
@@ -1233,6 +1207,123 @@ export const SONGS: Record<GameId, Song> = {
         chords: 'Eb Bb C F Eb Bb F Bb',
         tune: `G5 . Eb5 . G5 . Eb5 . | F5 . D5 . F5 . D5 . | E5 . C5 . E5 . G5 . | A5 . F5 . C5 . . . |
                G5 . Bb5 . G5 . Eb5 . | F5 . Bb5 . F5 . D5 . | C5 D5 Eb5 F5 G5 A5 C6 . | Bb5 . F5 . Bb5 . . .`,
+      },
+    },
+  },
+  /** Positivo o negativo?: la macchina ronza in minore, e a ogni cambio di polo la melodia salta dall'altra parte. */
+  polarita: {
+    bpm: 132,
+    beats: 4,
+    steps: 2,
+    lead: { with: 'gettone', level: 0.1 },
+    comp: { with: 'marimba', level: 0.1, play: '0.2.1.2.' },
+    bass: { with: 'basso', level: 0.27, play: '1.8.1.8.' },
+    drums: { cassa: 'x...x...', legnetto: '..o..o.o' },
+    form: 'AABAB',
+    parts: {
+      A: {
+        chords: 'Dm Dm Bb C Dm Gm A7 Dm',
+        tune: `D5 . D5 . A4 . F5 . | D5 . F5 . A5 . . . | Bb5 . F5 . D5 . F5 . | E5 . G5 . C5 . . . |
+               D5 . D5 . A4 . F5 . | G5 . Bb5 . D5 . G5 . | E5 . C#5 . A4 . C#5 . | D5 - - . . . . .`,
+      },
+      B: {
+        chords: 'F C Bb F Gm Dm A7 A7',
+        tune: `A5 . C6 . A5 . F5 . | G5 . E5 . C5 . . . | F5 . D5 . Bb4 . D5 . | C5 . F5 . A5 . . . |
+               Bb5 . G5 . D5 . G5 . | A5 . F5 . D5 . . . | C#5 . E5 . G5 . E5 . | A5 . G5 . E5 . C#5 .`,
+      },
+    },
+  },
+  /** Il pollaio: un ballo sull'aia, con le note che beccano. */
+  pollaio: {
+    bpm: 140,
+    beats: 4,
+    steps: 2,
+    swing: 0.12,
+    lead: { with: 'clarinetto', level: 0.2 },
+    comp: { with: 'corda', level: 0.1, play: '..x...x.' },
+    bass: { with: 'basso', level: 0.26, play: '1...5...' },
+    drums: { cassa: 'x...x...', legnetto: '..x...xx' },
+    form: 'AABAB',
+    parts: {
+      A: {
+        chords: 'D D G A D Bm E7 A',
+        tune: `D5 . D5 D5 F#5 . A5 . | F#5 . D5 . A4 . . . | G5 . G5 G5 B5 . G5 . | E5 . C#5 . A4 . . . |
+               D5 . D5 D5 F#5 . A5 . | B5 . F#5 . D5 . . . | E5 . E5 E5 G#5 . B5 . | A5 - - . . . . .`,
+      },
+      B: {
+        chords: 'G D A D G D A D',
+        tune: `B5 . B5 . G5 . D5 . | A5 . A5 . F#5 . D5 . | C#5 . E5 . A5 . G5 . | F#5 . D5 . A4 . . . |
+               B5 . B5 . G5 . D5 . | A5 . A5 . F#5 . D5 . | E5 . C#5 . A4 . C#5 . | D5 . . D5 D5 . . .`,
+      },
+    },
+  },
+  /** Il cerchio perfetto: un valzer che gira su sé stesso e torna da dove era partito. */
+  cerchio: {
+    bpm: 112,
+    beats: 3,
+    steps: 2,
+    lead: { with: 'carillon', level: 0.26 },
+    comp: { with: 'corda', level: 0.09, play: '..x.x.' },
+    bass: { with: 'basso', level: 0.2, play: '1.....' },
+    pad: 0.06,
+    form: 'ABAB',
+    parts: {
+      A: {
+        chords: 'F Dm Gm C F Dm Gm C',
+        tune: `A5 - F5 - C5 - | D5 - F5 - A5 - | Bb5 - A5 - G5 - | E5 - - - . . |
+               A5 - F5 - C5 - | D5 - F5 - A5 - | G5 - Bb5 - A5 - | G5 - - - . .`,
+      },
+      B: {
+        chords: 'Bb F C F Bb F C F',
+        tune: `D5 - F5 - Bb5 - | A5 - - - F5 - | G5 - E5 - C5 - | F5 - - - . . |
+               D5 - F5 - Bb5 - | C6 - - - A5 - | G5 - Bb5 - E5 - | F5 - - - . .`,
+      },
+    },
+  },
+  /** Spegni tutto: è tardi e si va in punta di piedi, ma qualcuno tiene ancora la luce accesa. */
+  lampadine: {
+    bpm: 138,
+    beats: 4,
+    steps: 2,
+    swing: 0.3,
+    lead: { with: 'marimba', level: 0.24 },
+    comp: { with: 'organetto', level: 0.045, play: '..x..x..' },
+    bass: { with: 'basso', level: 0.28, play: '1.5.8.5.' },
+    drums: { spazzola: 'x.xxx.xx', cassa: 'x...o...' },
+    form: 'AABAB',
+    parts: {
+      A: {
+        chords: 'Am Am Dm Dm E7 E7 Am Am',
+        tune: `A4 . C5 . E5 . . C5 | A4 . . . E5 - - . | D5 . F5 . A5 . . F5 | D5 . . . A5 - - . |
+               G#4 . B4 . E5 . . B4 | D5 . . . B4 - - . | C5 . E5 . A5 . E5 . | A4 - - . . . . .`,
+      },
+      B: {
+        chords: 'F C E7 Am F C E7 E7',
+        tune: `C5 . F5 . A5 . . F5 | G5 . E5 . C5 . . . | B4 . E5 . G#5 . . E5 | A5 . E5 . C5 . . . |
+               F5 . A5 . C6 . . A5 | G5 . . . E5 - - . | D5 . B4 . G#4 . B4 . | E5 - - . . . . .`,
+      },
+    },
+  },
+  /** Uova al volo: una polka da cortile, di corsa da un nido all'altro. */
+  uova: {
+    bpm: 150,
+    beats: 4,
+    steps: 2,
+    lead: { with: 'fischio', level: 0.13 },
+    comp: { with: 'fisarmonica', level: 0.05, play: '..x...x.' },
+    bass: { with: 'basso', level: 0.27, play: '1...5...' },
+    drums: { cassa: 'x...x...', rullante: '..o...o.', legnetto: '.......x' },
+    form: 'AABAB',
+    parts: {
+      A: {
+        chords: 'C F G C Am Dm G C',
+        tune: `E5 . G5 . C6 . G5 . | A5 . F5 . C5 . . . | B4 . D5 . G5 . F5 . | E5 . C5 . G4 . . . |
+               C5 . E5 . A5 . E5 . | F5 . D5 . A4 . . . | G5 G5 F5 F5 D5 . B4 . | C5 . . . C5 . . .`,
+      },
+      B: {
+        chords: 'F C G Am F C D7 G',
+        tune: `A5 A5 . A5 C6 . A5 . | G5 G5 . G5 E5 . C5 . | D5 . B4 . D5 . G5 . | E5 . C5 . A4 . . . |
+               A5 A5 . A5 C6 . A5 . | G5 G5 . G5 E5 . C5 . | F#5 . A5 . D5 . F#5 . | G5 . . . . . . .`,
       },
     },
   },

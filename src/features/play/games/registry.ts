@@ -36,7 +36,6 @@ const LOADERS: Record<GameId, () => Promise<AnyClientGame>> = {
   volo: () => import('../swing/swingClient.tsx').then((m) => m.swingClient),
   gravita: () => import('../gravity/gravityClient.tsx').then((m) => m.gravityClient),
   equilibrio: () => import('../balance/balanceClient.tsx').then((m) => m.balanceClient),
-  tocchi: () => import('../quick/Taps.tsx').then((m) => m.tapsClient),
   riflessi: () => import('../quick/React.tsx').then((m) => m.reactClient),
   conti: () => import('../quick/Maths.tsx').then((m) => m.mathsClient),
   centro: () => import('../quick/Center.tsx').then((m) => m.centerClient),
@@ -55,6 +54,11 @@ const LOADERS: Record<GameId, () => Promise<AnyClientGame>> = {
   mosca: () => import('../quick/Fly.tsx').then((m) => m.flyClient),
   quanti: () => import('../quick/Howmany.tsx').then((m) => m.howmanyClient),
   gonfia: () => import('../quick/Inflate.tsx').then((m) => m.inflateClient),
+  polarita: () => import('../quick/Sparks.tsx').then((m) => m.sparksClient),
+  pollaio: () => import('../quick/Coop.tsx').then((m) => m.coopClient),
+  cerchio: () => import('../quick/Circle.tsx').then((m) => m.circleClient),
+  lampadine: () => import('../quick/Bulbs.tsx').then((m) => m.bulbsClient),
+  uova: () => import('../quick/Eggs.tsx').then((m) => m.eggsClient),
 }
 
 /** false se questa versione dell'app non conosce ancora il gioco. */

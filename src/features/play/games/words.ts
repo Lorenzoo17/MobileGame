@@ -58,7 +58,6 @@ export const GAME_WORDS: Record<GameId, GameWords> = {
   volo: { score: points, moves: 'partite' },
   gravita: { score: points, moves: 'corse' },
   equilibrio: { score: points, moves: 'camminate' },
-  tocchi: { score: counted('tocco', 'tocchi'), moves: 'partite' },
   // Qui il punteggio è quanto manca al tempo peggiore: 5 secondi in cinque prove, 190 secondi in dieci conti (shared/quick).
   riflessi: { score: (score) => secondsText(1_000 - score / 5, 3), moves: 'prove' },
   conti: { score: (score) => secondsText(190_000 - score), moves: 'risposte' },
@@ -79,6 +78,11 @@ export const GAME_WORDS: Record<GameId, GameWords> = {
   mosca: { score: points, moves: 'partite' },
   quanti: { score: points, moves: 'risposte' },
   gonfia: { score: (score) => secondsText(105_000 - score), moves: 'partite' },
+  polarita: { score: counted('scintilla', 'scintille'), moves: 'partite' },
+  pollaio: { score: counted('giro giusto', 'giri giusti'), moves: 'risposte' },
+  cerchio: { score: (score) => percentText(score / 100), moves: 'prove' },
+  lampadine: { score: counted('lampadina', 'lampadine'), moves: 'partite' },
+  uova: { score: points, moves: 'partite' },
 }
 
 /** null se questa versione dell'app non conosce ancora il gioco (o non lo conosce più). */
