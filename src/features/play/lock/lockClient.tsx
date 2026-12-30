@@ -248,7 +248,7 @@ function Play({ current, error, onMove }: RoundPlayProps<LockData, LockMove>) {
         <div className={css.table}>
           <p className={css.numbers}>
             <span>
-              <b>{machine.coins}</b> gettoni
+              <b>{machine.coins}</b> monete
             </span>
             <span>
               Livello <b>{shown + 1}</b>
@@ -492,7 +492,7 @@ function Comparison({ results }: { results: VisibleResults<LockData, LockMove> }
       <EntryList
         entries={entries}
         rivals={rivals}
-        score={(entry: Entry) => ({ value: String(entry.score), unit: entry.score === 1 ? 'gettone' : 'gettoni' })}
+        score={(entry: Entry) => ({ value: String(entry.score), unit: entry.score === 1 ? 'moneta' : 'monete' })}
         detail={(entry: Entry) => `in ${secondsText(stats.get(entry.player.id)?.used ?? 0)}`}
       />
     </>
@@ -504,5 +504,5 @@ export const lockClient: ClientGame<LockData, LockMove, LockData, LockMove> = {
   Practice,
   Guide,
   Comparison,
-  tiebreakNote: 'A parità di gettoni vince chi ci ha messo meno.',
+  tiebreakNote: 'A parità di monete vince chi ci ha messo meno.',
 }

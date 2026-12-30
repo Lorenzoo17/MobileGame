@@ -12,7 +12,8 @@ const counted =
 
 const metres = counted('metro', 'metri')
 const points = counted('punto', 'punti')
-const coins = counted('gettone', 'gettoni')
+// «Monete» e non gettoni: quelli sono i punti della stagione, e si contano in un altro modo.
+const coins = counted('moneta', 'monete')
 const prizes = counted('premio', 'premi')
 /** I secondi con la virgola: "12,40 s". */
 export const secondsText = (ms: number, digits = 2) =>
@@ -91,6 +92,3 @@ export const wordsOf = (id: string): GameWords | null => (Object.hasOwn(GAME_WOR
 /** Il punteggio a parole; chi ha abbandonato una partita a tempo ha perso la partita. */
 export const scoreText = (gameId: string, score: number, forfeit = false) =>
   forfeit ? 'partita persa' : (wordsOf(gameId)?.score(score) ?? String(score))
-
-/** Quello che si legge in classifica per tutti i giochi: la precisione, base dei punti. */
-export const precisionText = (accuracy: number, forfeit = false) => (forfeit ? 'partita persa' : `precisione ${accuracy}%`)

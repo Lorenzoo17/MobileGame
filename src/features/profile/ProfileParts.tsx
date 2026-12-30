@@ -7,15 +7,15 @@ import { Coins } from '../../components/Coin.tsx'
 import { LinkRow, Rows } from '../../components/Rows.tsx'
 import { Sheet } from '../../components/Sheet.tsx'
 import { formatMonth, formatShortDay } from '../../lib/format.ts'
-import { precisionText, scoreText, wordsOf } from '../play/games/words.ts'
+import { scoreText, wordsOf } from '../play/games/words.ts'
 import { Medals } from './Medals.tsx'
 import styles from './ProfilePage.module.css'
 
 const PODIUM = ['🥇', '🥈', '🥉']
 
-/** Di un gioco che non c'è più resta la precisione: il suo punteggio non direbbe niente. */
-const scoreOf = ({ game, score, accuracy, forfeit }: ProfilePlayDto) =>
-  wordsOf(game.id) ? scoreText(game.id, score, forfeit) : precisionText(accuracy, forfeit)
+/** Il punteggio di una partita, seguito dal punto che lo separa dal resto. Di un gioco che non c'è più non direbbe niente. */
+const scoreOf = ({ game, score, forfeit }: ProfilePlayDto) =>
+  forfeit || wordsOf(game.id) ? `${scoreText(game.id, score, forfeit)} · ` : ''
 
 type CardProps = {
   avatar: AvatarDto
@@ -67,15 +67,13 @@ function Stats({ profile }: { profile: ProfileDto }) {
 
 const Records = ({ profile }: { profile: ProfileDto }) => (
   <ul>
-    {profile.games.map(({ game, plays, bestScore, bestAccuracy }) => (
+    {profile.games.map(({ game, plays, bestScore }) => (
       <li key={game.id} className={styles.record}>
         <span>
           <span className={styles.name}>{game.name}</span>
-          <span className={styles.detail}>
-            {scoreText(game.id, bestScore)} · {plays === 1 ? '1 partita' : `${plays} partite`}
-          </span>
+          <span className={styles.detail}>{plays === 1 ? '1 partita' : `${plays} partite`}</span>
         </span>
-        <span className={styles.best}>{bestAccuracy}%</span>
+        <span className={styles.best}>{scoreText(game.id, bestScore)}</span>
       </li>
     ))}
   </ul>
@@ -106,7 +104,8 @@ const LastPlays = ({ profile }: { profile: ProfileDto }) => (
         <span>
           <span className={styles.name}>{play.game.name}</span>
           <span className={styles.detail}>
-            {play.groupName} · {scoreOf(play)} · {play.decided ? `${play.position}°\u00a0su\u00a0${play.players}` : 'in corso'}
+            {play.groupName} · {scoreOf(play)}
+            {play.decided ? `${play.position}°\u00a0su\u00a0${play.players}` : 'in corso'}
           </span>
         </span>
         <Coins value={play.points} plus />

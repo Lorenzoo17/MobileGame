@@ -381,7 +381,7 @@ function Comparison({ results }: { results: VisibleResults<ThiefData, ThiefMove>
       <EntryList
         entries={entries}
         rivals={rivals}
-        score={(entry: Entry) => ({ value: String(entry.score), unit: entry.score === 1 ? 'gettone' : 'gettoni' })}
+        score={(entry: Entry) => ({ value: String(entry.score), unit: entry.score === 1 ? 'moneta' : 'monete' })}
         detail={(entry: Entry) => `in ${secondsText(stats.get(entry.player.id)?.used ?? 0)}`}
       />
     </>
@@ -393,5 +393,5 @@ export const thiefClient: ClientGame<ThiefData, ThiefMove, ThiefData, ThiefMove>
   Practice,
   Guide,
   Comparison,
-  tiebreakNote: 'A parità di gettoni vince chi ci ha messo meno.',
+  tiebreakNote: 'A parità di monete vince chi ci ha messo meno.',
 }

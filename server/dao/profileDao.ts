@@ -1,7 +1,7 @@
 import type { Database } from '../db/database.ts'
 
 /** Un gioco nel profilo: partite, record e quante vinte o perfette. */
-export type GameRecord = { gameId: string; plays: number; bestScore: number; bestAccuracy: number; wins: number; perfect: number }
+export type GameRecord = { gameId: string; plays: number; bestScore: number; wins: number; perfect: number }
 
 /** Una partita recente, con il piazzamento di quel giorno. */
 export type RecentPlay = {
@@ -10,7 +10,6 @@ export type RecentPlay = {
   day: string
   gameId: string
   score: number
-  accuracy: number
   position: number
   beaten: number
   players: number
@@ -66,7 +65,7 @@ export function createProfileDao(db: Database) {
   )
   // Una giornata vinta: primo posto, a giornata decisa, con almeno un amico in gara.
   const games = db.prepare(`${myPlays(false)}
-    SELECT game_id, count(*) AS plays, max(score) AS best_score, max(accuracy) AS best_accuracy,
+    SELECT game_id, count(*) AS plays, max(score) AS best_score,
       sum(position = 1 AND players > 1 AND decided AND NOT forfeit) AS wins, sum(accuracy = 100) AS perfect
     FROM mine GROUP BY game_id ORDER BY plays DESC, game_id`)
   const recent = db.prepare(`${myPlays(true)}
@@ -99,19 +98,18 @@ export function createProfileDao(db: Database) {
       return (common.all(otherId, userId) as { id: string; time_zone: string }[]).map((r) => ({ id: r.id, timeZone: r.time_zone }))
     },
     listGames(userId: string, todays: Record<string, string>, scoped: boolean): GameRecord[] {
-      type Row = { game_id: string; plays: number; best_score: number; best_accuracy: number; wins: number; perfect: number }
+      type Row = { game_id: string; plays: number; best_score: number; wins: number; perfect: number }
       return (games.all({ u: userId, todays: JSON.stringify(todays), scoped: Number(scoped) }) as Row[]).map((r) => ({
         gameId: r.game_id,
         plays: r.plays,
         bestScore: r.best_score,
-        bestAccuracy: r.best_accuracy,
         wins: r.wins,
         perfect: r.perfect,
       }))
     },
     listRecent(userId: string, todays: Record<string, string>, scoped: boolean, limit: number): RecentPlay[] {
       type Row = {
-        group_id: string; group_name: string; day: string; game_id: string; score: number; accuracy: number
+        group_id: string; group_name: string; day: string; game_id: string; score: number
         position: number; beaten: number; players: number; decided: number; forfeit: number
       }
       return (recent.all({ u: userId, todays: JSON.stringify(todays), scoped: Number(scoped), limit }) as Row[]).map((r) => ({
@@ -120,7 +118,6 @@ export function createProfileDao(db: Database) {
         day: r.day,
         gameId: r.game_id,
         score: r.score,
-        accuracy: r.accuracy,
         position: r.position,
         beaten: r.beaten,
         players: r.players,

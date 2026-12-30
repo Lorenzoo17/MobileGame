@@ -1,3 +1,4 @@
+import { BEAT_COINS, PLAY_COINS } from '../../../shared/season.ts'
 import { useSupport } from '../../api/hooks.ts'
 import { useLocation } from 'react-router'
 import { ButtonLink } from '../../components/Button.tsx'
@@ -7,7 +8,7 @@ import styles from './Help.module.css'
 const QUESTIONS = [
   {
     q: 'Come si prendono i gettoni?',
-    a: 'La precisione della partita diventa gettoni: 90% sono 90. Ogni amico che batti aggiunge il 10%, e più il mese va avanti più valgono. Con i gettoni si sale in classifica.',
+    a: `Finire una partita ne vale ${PLAY_COINS}, e ogni amico che batti altri ${BEAT_COINS}. Il totale si moltiplica: più il mese va avanti, più vale. Con i gettoni si sale in classifica.`,
   },
   {
     q: 'Quante volte si può giocare?',

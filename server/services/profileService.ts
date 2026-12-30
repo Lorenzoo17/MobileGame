@@ -36,7 +36,7 @@ export function createProfileService({ daos, games, clock }: Context) {
       // Dei giochi tolti dal catalogo non resta il record, ma le partite contano nelle somme e nello storico.
       games: records
         .filter((g) => games.find(g.gameId))
-        .map((g) => ({ game: games.infoOf(g.gameId), plays: g.plays, bestScore: g.bestScore, bestAccuracy: g.bestAccuracy })),
+        .map((g) => ({ game: games.infoOf(g.gameId), plays: g.plays, bestScore: g.bestScore })),
       podiums,
       history: profile.listRecent(userId, todays, scoped, HISTORY_SIZE).map((p) => ({
         groupId: p.groupId,
@@ -44,10 +44,9 @@ export function createProfileService({ daos, games, clock }: Context) {
         date: p.day,
         game: games.infoOf(p.gameId),
         score: p.score,
-        accuracy: p.accuracy,
         position: p.position,
         players: p.players,
-        points: p.forfeit ? 0 : dayPoints(p.accuracy, p.beaten, p.day),
+        points: p.forfeit ? 0 : dayPoints(p.beaten, p.day),
         decided: p.decided,
         forfeit: p.forfeit,
       })),

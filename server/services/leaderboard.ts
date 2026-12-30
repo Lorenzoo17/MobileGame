@@ -8,15 +8,8 @@ import type { Result } from '../models/result.ts'
 /** Chi abbandona perde con tutti quelli che hanno finito la partita; fra chi abbandona nessuno batte l'altro. */
 const beats = (a: Result, b: Result) => !a.forfeit && (b.forfeit || a.score > b.score || (a.score === b.score && a.tiebreak > b.tiebreak))
 
-/** Fra due tentativi della stessa persona vale quello che dà più gettoni: prima la precisione, poi punteggio e spareggio. */
-export const isBetter = (a: Result, b: Result) =>
-  a.forfeit !== b.forfeit
-    ? b.forfeit
-    : a.accuracy !== b.accuracy
-      ? a.accuracy > b.accuracy
-      : a.score !== b.score
-        ? a.score > b.score
-        : a.tiebreak > b.tiebreak
+/** Fra due tentativi della stessa persona vale quello che batte più amici: il punteggio più alto, poi lo spareggio. */
+export const isBetter = beats
 
 /** Una sfida è chiusa quando il giorno è finito o quando nessuno ha più tentativi. */
 export const isClosed = (challenge: Pick<Challenge, 'day' | 'closedAt'>, today: string) =>
@@ -25,14 +18,15 @@ export const isClosed = (challenge: Pick<Challenge, 'day' | 'closedAt'>, today: 
 /**
  * Piazzamenti e punti di una giornata. Battere qualcuno = punteggio più alto, o uguale con spareggio migliore.
  * I pari merito condividono la posizione e non si battono a vicenda.
- * Finché la giornata è aperta i punti possono salire: chi gioca dopo e fa peggio è un amico battuto in più.
+ * Finché la giornata è aperta i punti possono cambiare: chi gioca dopo e fa peggio è un amico battuto in più, chi
+ * migliora col secondo tentativo può essere uno in meno.
  */
 export function rankDay(results: Result[]) {
   return results
     .map((result) => {
       const beaten = results.filter((other) => beats(result, other)).length
       const position = 1 + results.filter((other) => beats(other, result)).length
-      return { result, position, beaten, points: result.forfeit ? 0 : dayPoints(result.accuracy, beaten, result.day) }
+      return { result, position, beaten, points: result.forfeit ? 0 : dayPoints(beaten, result.day) }
     })
     .sort((a, b) => a.position - b.position)
 }

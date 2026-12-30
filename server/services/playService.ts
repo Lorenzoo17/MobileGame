@@ -63,7 +63,7 @@ export function createPlayService(ctx: Context) {
   const attemptsOf = ({ groupId, day, gameId }: Challenge, userId: string, mine: Result | undefined): MyAttemptsDto => {
     const max = turns.maxFor(gameId)
     if (!turns.isTimed(gameId)) {
-      const done = mine ? [{ number: 1, score: mine.score, accuracy: mine.accuracy, forfeit: mine.forfeit }] : []
+      const done = mine ? [{ number: 1, score: mine.score, forfeit: mine.forfeit }] : []
       return { max, left: max - done.length, open: false, done }
     }
     const list = attempts.listOf(groupId, userId, day)
@@ -72,7 +72,7 @@ export function createPlayService(ctx: Context) {
       max,
       left: Math.max(0, max - list.length),
       open: list.length > done.length,
-      done: done.map((a) => ({ number: a.number, score: a.score ?? 0, accuracy: a.accuracy ?? 0, forfeit: a.forfeit })),
+      done: done.map((a) => ({ number: a.number, score: a.score ?? 0, forfeit: a.forfeit })),
     }
   }
 
@@ -106,7 +106,7 @@ export function createPlayService(ctx: Context) {
         closed: isClosed(challenge, date),
         closesAt: startOfDay(addDays(date, 1), group.timeZone),
         season: seasonInfo(date),
-        mine: mine ? { score: mine.result.score, accuracy: mine.result.accuracy, points: mine.points, forfeit: mine.result.forfeit } : null,
+        mine: mine ? { score: mine.result.score, points: mine.points, forfeit: mine.result.forfeit } : null,
         attempts: attemptsOf(challenge, userId, mine?.result),
         practice: !attempts.hasPracticed(groupId, userId, date, challenge.gameId),
         month: monthOf(group, userId, date, results, groups),

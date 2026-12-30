@@ -6,7 +6,7 @@ import { Avatar } from '../../components/Avatar.tsx'
 import { Coins } from '../../components/Coin.tsx'
 import { useCurrentUser } from '../auth/currentUser.ts'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
-import { precisionText } from './games/words.ts'
+import { scoreText } from './games/words.ts'
 import { PointsSheet } from './PointsSheet.tsx'
 import styles from './StandingsList.module.css'
 
@@ -56,7 +56,7 @@ export function StandingsList({ results, from = 0 }: Props) {
     <>
       <ol>
         {results.entries.slice(from).map((entry) => {
-          const { player, position, accuracy, points, forfeit } = entry
+          const { player, position, score, points, forfeit } = entry
           const isMe = player.id === me.id
           const current = entry.reactions.find((r) => r.fromId === me.id)?.emoji
           return (
@@ -73,7 +73,7 @@ export function StandingsList({ results, from = 0 }: Props) {
                   <Avatar avatar={player.avatar} size={38} />
                   <span>
                     <span className={styles.name}>{isMe ? `${player.name} · Tu` : player.name}</span>
-                    <span className={styles.detail}>{precisionText(accuracy, forfeit)}</span>
+                    <span className={styles.detail}>{scoreText(results.game.id, score, forfeit)}</span>
                   </span>
                 </button>
                 {!isMe && (

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { addDays, dayIn, seasonOf, startOfDay, weekdayOf } from '../server/lib/season.ts'
 import type { Result } from '../server/models/result.ts'
-import { rankDay, rankSeason } from '../server/services/leaderboard.ts'
+import { isBetter, rankDay, rankSeason } from '../server/services/leaderboard.ts'
 import { accuracyOf, accuracyOfLeast, clampAccuracy } from '../shared/games.ts'
 import { dayPoints, nextWeekStart, pointsOf, seasonDates, weekOf } from '../shared/season.ts'
 
@@ -38,15 +38,28 @@ test('precisione: le regole pronte danno 100 solo per il risultato perfetto', ()
   assert.deepEqual([NaN, Infinity, -3, 49.5, 140].map(clampAccuracy), [0, 0, 0, 50, 100])
 })
 
-test('i punti partono dalla precisione e ogni amico battuto aggiunge il 10%', () => {
-  // Precisioni 60, 50, 40, 30, 10: la prima batte quattro amici, quindi 60 + 40%.
+test('10 gettoni per aver giocato e 10 per ogni amico battuto, qualunque sia il punteggio', () => {
   const day = [6, 5, 4, 3, 1].map((score, i) => result('2026-12-01', 'abcde'[i], score))
-  assert.deepEqual(points(day, ['f']), { a: [1, 84], b: [2, 65], c: [3, 48], d: [4, 33], e: [5, 10], f: [6, 0] })
+  assert.deepEqual(points(day, ['f']), { a: [1, 50], b: [2, 40], c: [3, 30], d: [4, 20], e: [5, 10], f: [6, 0] })
 })
 
-test('da soli si prendono solo i punti della precisione', () => {
-  assert.deepEqual(points([result('2026-12-01', 'a', 10)], ['b']), { a: [1, 100], b: [2, 0] })
-  assert.deepEqual(pointsOf(77, 2, '2026-12-15'), { precision: 77, friends: 15, week: 46, total: 138 }, 'le parti fanno il totale')
+test('da soli si prendono solo i 10 della partita, e la settimana moltiplica tutto', () => {
+  for (const score of [10, 0]) assert.deepEqual(points([result('2026-12-01', 'a', score)], ['b']), { a: [1, 10], b: [2, 0] })
+  assert.deepEqual(pointsOf(2, '2026-12-15'), { play: 10, friends: 20, total: 45 })
+})
+
+test('chi abbandona non prende niente, ma chi ha finito lo batte', () => {
+  const day = [result('2026-12-01', 'a', 0), { ...result('2026-12-01', 'b', 0), forfeit: true }]
+  assert.deepEqual(points(day), { a: [1, 20], b: [2, 0] })
+})
+
+test('fra due tentativi vale quello che batte più amici, non quello più preciso', () => {
+  const low = { ...result('2026-12-01', 'a', 5, 3), accuracy: 100 }
+  const high = { ...result('2026-12-01', 'a', 6), accuracy: 40 }
+  assert.deepEqual([isBetter(high, low), isBetter(low, high)], [true, false])
+  assert.equal(isBetter({ ...low, tiebreak: 4 }, low), true, 'a pari punteggio, lo spareggio')
+  assert.equal(isBetter(low, low), false)
+  assert.equal(isBetter(low, { ...high, forfeit: true }), true)
 })
 
 test('a parità di punteggio decide lo spareggio; pari in tutto = nessuno batte l’altro', () => {
@@ -59,10 +72,10 @@ test('a parità di punteggio decide lo spareggio; pari in tutto = nessuno batte 
   assert.deepEqual(
     rankDay(day).map((r) => [r.result.userId, r.position, r.beaten, r.points]),
     [
-      ['b', 1, 3, 78],
-      ['a', 2, 2, 72],
-      ['c', 3, 0, 50],
-      ['d', 3, 0, 50],
+      ['b', 1, 3, 40],
+      ['a', 2, 2, 30],
+      ['c', 3, 0, 10],
+      ['d', 3, 0, 10],
     ],
   )
 })
@@ -75,8 +88,8 @@ test('settimane del mese: più si va avanti più valgono, l’ultima è del boss
     [1, 1, 2, 3, 3, 4, 4],
   )
   assert.deepEqual(
-    ['2026-12-01', '2026-12-08', '2026-12-15', '2026-12-25'].map((d) => dayPoints(100, 1, d)),
-    [110, 138, 165, 193],
+    ['2026-12-01', '2026-12-08', '2026-12-15', '2026-12-25'].map((d) => dayPoints(1, d)),
+    [20, 25, 30, 35],
   )
   assert.deepEqual(
     ['2026-12-01', '2026-12-07', '2026-12-08', '2026-12-24', '2027-02-15', '2026-12-25'].map(nextWeekStart),
@@ -86,11 +99,11 @@ test('settimane del mese: più si va avanti più valgono, l’ultima è del boss
 
 test('la stagione somma tutte le giornate', () => {
   const month = ['2026-12-01', '2026-12-08', '2026-12-25'].flatMap((day) => [result(day, 'a', 9), result(day, 'b', 1)])
-  assert.deepEqual(points(month), { a: [1, 99 + 124 + 173], b: [2, 10 + 13 + 18] })
+  assert.deepEqual(points(month), { a: [1, 20 + 25 + 35], b: [2, 10 + 13 + 18] })
 })
 
 test('chi non ha giocato sta in fondo, anche a pari punti con chi ne ha presi zero', () => {
-  const { standings } = rankSeason([result('2026-12-01', 'c', 0)], ['a', 'b', 'c'])
+  const { standings } = rankSeason([{ ...result('2026-12-01', 'c', 0), forfeit: true }], ['a', 'b', 'c'])
   assert.deepEqual(
     standings.map((s) => [s.userId, s.daysPlayed]),
     [

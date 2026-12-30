@@ -97,8 +97,8 @@ export const GAMES: Record<GameId, GameInfo> = {
     duration: 'circa 2 minuti',
     rules: [
       '**Tocca** le isole, dal Porto alla Boa.',
-      'Ogni **passeggero** vale 10 gettoni: caricane tanti.',
-      'Il **carburante** è contato, e se avanza vale 7 gettoni l’uno.',
+      'Ogni **passeggero** vale 10 monete: caricane tanti.',
+      'Il **carburante** è contato, e se avanza vale 7 monete l’uno.',
       'Hai 5 viaggi a **tempo**: se non arrivi alla Boa prendi zero.',
     ],
   },

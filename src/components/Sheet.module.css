@@ -10,6 +10,8 @@
   border-radius: 28px 28px 0 0;
   background: var(--card);
   color: var(--ink);
+  /* Il foglio sta dentro a chi lo apre: senza, prenderebbe il testo centrato dei biglietti. */
+  text-align: start;
   animation: rise 0.34s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 

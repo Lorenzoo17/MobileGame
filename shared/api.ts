@@ -224,8 +224,8 @@ export type InvitePreviewDto = {
 /** La stagione vista da un giorno: date, settimana e moltiplicatore dei punti. */
 export type SeasonInfoDto = SeasonDates & { week: SeasonWeek; multiplier: number }
 
-/** Il proprio risultato: punteggio del gioco, precisione (100 = perfetto) e punti per la classifica. */
-export type MyResultDto = { score: number; accuracy: number; points: number; forfeit: boolean }
+/** Il proprio risultato: punteggio del gioco e gettoni per la classifica. */
+export type MyResultDto = { score: number; points: number; forfeit: boolean }
 
 /** I propri tentativi di oggi. */
 export type MyAttemptsDto = {
@@ -235,7 +235,7 @@ export type MyAttemptsDto = {
   /** Ce n'è uno cominciato e non finito. */
   open: boolean
   /** Quelli finiti, in ordine: in classifica va il migliore. */
-  done: { number: number; score: number; accuracy: number; forfeit: boolean }[]
+  done: { number: number; score: number; forfeit: boolean }[]
 }
 
 /** Il proprio mese, oggi compreso: gettoni, posto in classifica (null senza partite), sfide giocate e l'ultima. */
@@ -299,7 +299,7 @@ export type ChallengeEntryDto<Move = unknown> = {
   score: number
   /** Spareggio a parità di punteggio (nel Traghetto, il carburante avanzato). */
   tiebreak: number
-  /** Da 0 a 100: quanto ci si è avvicinati al risultato perfetto. */
+  /** Da 0 a 100: quanto ci si è avvicinati al risultato perfetto. Serve solo per le partite perfette (100), non per i gettoni. */
   accuracy: number
   /** Amici battuti in questa giornata. */
   beaten: number
@@ -365,7 +365,7 @@ export type LeaderboardDto = SeasonDates & {
 
 export type SupportDto = { email: string | null }
 
-export type ProfileGameDto = { game: GameInfo; plays: number; bestScore: number; bestAccuracy: number }
+export type ProfileGameDto = { game: GameInfo; plays: number; bestScore: number }
 
 export type ProfilePlayDto = {
   groupId: string
@@ -373,7 +373,6 @@ export type ProfilePlayDto = {
   date: string
   game: GameInfo
   score: number
-  accuracy: number
   position: number
   /** Quanti hanno giocato quel giorno nel gruppo. */
   players: number

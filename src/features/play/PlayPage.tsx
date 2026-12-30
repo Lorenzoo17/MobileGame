@@ -13,6 +13,7 @@ import { useCurrentUser } from '../auth/currentUser.ts'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
 import { ticketNumber } from './DayTicket.tsx'
 import { knowsGame, retryGame, useClientGame, type AnyClientGame } from './games/registry.ts'
+import { scoreText } from './games/words.ts'
 import { GameIntro, UnknownGame } from './GameIntro.tsx'
 
 /** La partita ufficiale, uguale per ogni gioco: prima i tentativi e le regole, poi il gioco, poi il confronto. */
@@ -98,10 +99,10 @@ export function PlayPage() {
 }
 
 /** Cosa c'è in palio, detto prima di cominciare. */
-function stakesOf(number: number, mine: MyResultDto | null | undefined) {
+function stakesOf(gameId: string, number: number, mine: MyResultDto | null | undefined) {
   if (number === 1) return 'Vale il migliore. Chi esce a metà lo perde.'
   if (!mine || mine.forfeit) return 'Il primo è andato perso: questa è l’ultima occasione.'
-  return `Finora: ${mine.accuracy}%, ${mine.points} ${mine.points === 1 ? 'gettone' : 'gettoni'}. Se fai meglio, vale questo.`
+  return `Finora: ${scoreText(gameId, mine.score)}, ${mine.points} ${mine.points === 1 ? 'gettone' : 'gettoni'}. Se fai meglio, vale questo.`
 }
 
 /**
@@ -159,7 +160,7 @@ function TimedPlay({
         corner={ticketNumber(challenge.date)}
         headline={left === 1 ? 'Ti resta 1 tentativo' : `Ti restano ${left} tentativi`}
         attempts={{ left, max: MAX_ATTEMPTS }}
-        stakes={stakesOf(next, today?.mine)}
+        stakes={stakesOf(challenge.game.id, next, today?.mine)}
         startLabel={next === 1 ? 'Inizia la partita' : 'Inizia il secondo tentativo'}
         onStart={() => step.mutate({ kind: 'next', number: next }, { onSuccess: () => setPlaying(next) })}
         pending={step.isPending}

@@ -1,6 +1,6 @@
 import { CalendarDays, Gamepad2, Swords } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { BEAT_BONUS, MULTIPLIERS } from '../../../shared/season.ts'
+import { BEAT_COINS, MULTIPLIERS, PLAY_COINS } from '../../../shared/season.ts'
 import { Avatar } from '../../components/Avatar.tsx'
 import { Button } from '../../components/Button.tsx'
 import { formatNumber } from '../../lib/format.ts'
@@ -47,7 +47,7 @@ const STEPS: Step[] = [
   },
   {
     title: 'Gioca bene, batti gli amici',
-    text: `Più sei preciso, più gettoni prendi: ogni amico che batti aggiunge il ${BEAT_BONUS * 100}%. Più il mese va avanti, più valgono.`,
+    text: `Ogni partita vale ${PLAY_COINS} gettoni, e ogni amico che batti altri ${BEAT_COINS}. Più il mese va avanti, più si moltiplicano.`,
     picture: (
       <ol className={styles.weeks}>
         {MULTIPLIERS.map((m, i) => (

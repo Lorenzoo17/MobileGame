@@ -134,7 +134,7 @@ function Comparison({ results }: { results: VisibleResults<AnyData, AnyMove> }) 
               <ChevronLeft size={26} strokeWidth={3} />
             </button>
             <h3>
-              Viaggio {n + 1} <small>il massimo era {goodRoutes(level)[0]!.coins} gettoni</small>
+              Viaggio {n + 1} <small>il massimo era {goodRoutes(level)[0]!.coins} monete</small>
             </h3>
             <button type="button" aria-label="Viaggio successivo" disabled={n >= top} onClick={() => setChosen(n + 1)}>
               <ChevronRight size={26} strokeWidth={3} />
@@ -161,7 +161,7 @@ function Comparison({ results }: { results: VisibleResults<AnyData, AnyMove> }) 
         rivals={rivals}
         score={(entry) => ({
           value: entry.score.toLocaleString('it-IT'),
-          unit: old ? (entry.score === 1 ? 'passeggero' : 'passeggeri') : entry.score === 1 ? 'gettone' : 'gettoni',
+          unit: old ? (entry.score === 1 ? 'passeggero' : 'passeggeri') : entry.score === 1 ? 'moneta' : 'monete',
         })}
         detail={(entry) => {
           if (old) return `${entry.tiebreak} di carburante avanzato`
@@ -183,5 +183,5 @@ export const ferryClient: ClientGame<AnyData, AnyMove, FerryData, FerryMove> = {
   tiebreakNote: (data) =>
     isOld(data)
       ? 'A parità di passeggeri sta davanti chi ha avanzato più carburante.'
-      : 'A parità di gettoni sta davanti chi ci ha messo meno.',
+      : 'A parità di monete sta davanti chi ci ha messo meno.',
 }

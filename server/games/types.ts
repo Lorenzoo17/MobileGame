@@ -63,7 +63,7 @@ export type GameModule<Data, Move> = {
   /**
    * La precisione di un risultato, da 0 a 100: 100 solo per la partita perfetta. La regola la sceglie il gioco
    * (in proporzione al massimo, al minimo, a fasce…; vedi shared/games.ts); il server la arrotonda fra 0 e 100
-   * e la salva con il risultato. Conta per il profilo, le medaglie e i traguardi delle partite perfette.
+   * e la salva con il risultato. Conta solo per le partite perfette (medaglie e traguardi), non per i gettoni.
    */
   accuracy(data: Data, outcome: Outcome, move: Move): number
   invalidMoveMessage: string

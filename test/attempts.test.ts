@@ -67,18 +67,18 @@ test('due tentativi: conta il migliore, il terzo non esiste', async () => {
   const second = await begin(vale, 2)
   assert.deepEqual([second.number, second.left, second.finished], [2, 0, false])
   assert.notDeepEqual(second.current!.view, first.done[0]!.view, 'la seconda è una partita nuova')
-  assert.deepEqual([(await today(vale)).attempts.open, (await today(vale)).mine!.accuracy], [true, 70], 'intanto vale la prima')
+  assert.deepEqual([(await today(vale)).attempts.open, (await today(vale)).mine!.score], [true, 7], 'intanto vale la prima')
   await vale.call('POST', `${path}/attempt/move`, { move: 4 })
 
   const now = await today(vale)
-  assert.deepEqual(now.mine, { score: 7, accuracy: 70, points: dayPoints(70, 0, date), forfeit: false }, 'fare peggio non toglie niente')
+  assert.deepEqual(now.mine, { score: 7, points: dayPoints(0, date), forfeit: false }, 'fare peggio non toglie niente')
   assert.deepEqual(now.attempts, {
     max: 2,
     left: 0,
     open: false,
     done: [
-      { number: 1, score: 7, accuracy: 70, forfeit: false },
-      { number: 2, score: 4, accuracy: 40, forfeit: false },
+      { number: 1, score: 7, forfeit: false },
+      { number: 2, score: 4, forfeit: false },
     ],
   })
   assert.equal((await vale.call('POST', `${path}/attempt/next`, { number: 3 })).status, 400)
@@ -122,13 +122,13 @@ test('due tentativi: chi abbandona il primo può rifarsi, e il secondo perso non
   const lost = await today(vale)
   assert.deepEqual([lost.mine!.forfeit, lost.mine!.points, lost.attempts.left], [true, 0, 1])
   await play(vale, 2, 6)
-  assert.deepEqual([(await today(vale)).mine!.accuracy, (await today(vale)).mine!.forfeit], [60, false])
+  assert.deepEqual([(await today(vale)).mine!.score, (await today(vale)).mine!.forfeit], [6, false])
 
   await play(luca, 1, 8)
   await begin(luca, 2)
   s.clock.advance(LIMIT + ROUND_GRACE_MS + 1)
   const after = await today(luca)
-  assert.deepEqual([after.mine!.accuracy, after.mine!.forfeit, after.closed], [80, false, true])
+  assert.deepEqual([after.mine!.score, after.mine!.forfeit, after.closed], [8, false, true])
 })
 
 test('la giornata piena conta quando hanno giocato tutti una volta', async () => {
@@ -165,12 +165,12 @@ test('gettoni del mese e andamento arrivano dal server', async () => {
   await vale.call('POST', `${next}/next`, { number: 1 })
   await vale.call('POST', `${next}/move`, { move: 10 })
 
-  const mine = dayPoints(50, 0, date) + dayPoints(100, 0, '2026-03-11')
+  const mine = dayPoints(0, date) + dayPoints(0, '2026-03-11')
   const now = await today(vale)
   assert.deepEqual(now.month, { points: mine, position: 1, played: 2, lastDay: '2026-03-11' })
-  assert.deepEqual((await today(luca)).month, { points: dayPoints(100, 1, date), position: 2, played: 1, lastDay: date })
+  assert.deepEqual((await today(luca)).month, { points: dayPoints(1, date), position: 2, played: 1, lastDay: date })
   const [home] = (await luca.call('GET', '/groups')).body as GroupSummaryDto[]
-  assert.deepEqual([home!.gameName, home!.points, home!.position], ['Un colpo solo', dayPoints(100, 1, date), 2])
+  assert.deepEqual([home!.gameName, home!.points, home!.position], ['Un colpo solo', dayPoints(1, date), 2])
 
   const board = (await vale.call('GET', `${base}/leaderboard`)).body as LeaderboardDto
   assert.deepEqual(

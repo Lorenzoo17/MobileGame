@@ -215,7 +215,7 @@ test('la precisione la decide il gioco, anche senza un massimo, e vale per profi
   assert.equal(seen.bestScore, null, 'nessun massimo da mostrare')
   assert.deepEqual(seen.entries.map((e) => [e.player.name, e.score, e.accuracy]), [['vale', 8, 100], ['luca', 2, 25]])
   const profile = (await vale.call('GET', '/me/profile')).body as ProfileDto
-  assert.deepEqual([profile.perfect, profile.games[0]!.bestAccuracy], [1, 100])
+  assert.equal(profile.perfect, 1)
   assert.equal(((await luca.call('GET', '/me/profile')).body as ProfileDto).perfect, 0)
   assert.equal(((await vale.call('GET', `${base}/goals`)).body as StallGoalsDto).stats.perfect, 1)
 })

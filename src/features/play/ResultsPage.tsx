@@ -14,7 +14,7 @@ import { useCurrentUser } from '../auth/currentUser.ts'
 import { useOpenGroup } from '../groups/GroupLayout.tsx'
 import { DayTicket, ticketNumber } from './DayTicket.tsx'
 import { knowsGame, retryGame, useClientGame, type AnyClientGame } from './games/registry.ts'
-import { precisionText, scoreText, wordsOf } from './games/words.ts'
+import { scoreText, wordsOf } from './games/words.ts'
 import { UnknownGame } from './GameIntro.tsx'
 import { PointsSheet } from './PointsSheet.tsx'
 import styles from './ResultsPage.module.css'
@@ -50,14 +50,14 @@ function noteFor(
 }
 
 /** I tentativi di oggi, con quello che vale in evidenza. */
-function Tries({ attempts, counts }: { attempts: MyAttemptsDto; counts: number }) {
+function Tries({ attempts, counts, gameId }: { attempts: MyAttemptsDto; counts: number; gameId: string }) {
   if (attempts.done.length < 2) return null
   return (
     <ul className={styles.tries} aria-label="I tuoi tentativi">
-      {attempts.done.map(({ number, accuracy, forfeit }) => (
+      {attempts.done.map(({ number, score, forfeit }) => (
         <li key={number} className={number === counts ? `${styles.try} ${styles.best}` : styles.try}>
           {number}° tentativo
-          <strong>{forfeit ? 'perso' : `${accuracy}%`}</strong>
+          <strong>{forfeit ? 'perso' : scoreText(gameId, score)}</strong>
           {number === counts && <span>vale questo</span>}
         </li>
       ))}
@@ -82,12 +82,8 @@ function MyTicket({ mine, results, attempts }: { mine: ChallengeEntryDto; result
         </div>
       }
     >
-      <p>
-        {mine.forfeit
-          ? 'Partita abbandonata: zero gettoni.'
-          : `Nel gioco: ${scoreText(game.id, mine.score)} · ${precisionText(mine.accuracy)}`}
-      </p>
-      {attempts && <Tries attempts={attempts} counts={mine.attempt} />}
+      <p>{mine.forfeit ? 'Partita abbandonata: zero gettoni.' : `Nel gioco: ${scoreText(game.id, mine.score)}`}</p>
+      {attempts && <Tries attempts={attempts} counts={mine.attempt} gameId={game.id} />}
       <button type="button" className={styles.explain} onClick={() => setExplaining(true)}>
         Come si calcola?
         <CircleHelp size={20} strokeWidth={2.4} aria-hidden="true" />

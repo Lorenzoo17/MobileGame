@@ -173,7 +173,7 @@ type CardProps = { prize: Prize; done: number; won: boolean; lost: boolean }
 export const PrizeCard = ({ prize: { figures, coins }, done, won, lost }: CardProps) => (
   <li
     className={`${css.card} ${won ? css.won : lost ? css.lost : ''}`}
-    aria-label={`${figures.map((kind) => FIGURES[kind]!.name).join(', ')}: ${coins} gettoni${won ? ', vinto' : lost ? ', perso' : ''}`}
+    aria-label={`${figures.map((kind) => FIGURES[kind]!.name).join(', ')}: ${coins} monete${won ? ', vinto' : lost ? ', perso' : ''}`}
   >
     <span className={css.combo}>
       {figures.map((kind, i) => (

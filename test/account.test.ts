@@ -22,7 +22,7 @@ test('profilo: partite, vittorie a giornata chiusa, record, podi e storico', asy
   await play(sara!, 4) // ora hanno giocato tutti: la sfida si chiude
   profile = (await vale!.call('GET', '/me/profile')).body as ProfileDto
   assert.deepEqual([profile.played, profile.wins, profile.perfect], [1, 1, 1])
-  assert.deepEqual(profile.games.map((g) => [g.game.id, g.plays, g.bestScore, g.bestAccuracy]), [['prova', 1, 10, 100]])
+  assert.deepEqual(profile.games.map((g) => [g.game.id, g.plays, g.bestScore]), [['prova', 1, 10]])
   const [last] = profile.history
   assert.deepEqual([last!.groupName, last!.position, last!.players, last!.decided], ['Calcetto', 1, 3, true])
   assert.equal(last!.points, (await luca!.call('GET', `/groups/${group.id}/challenges/${last!.date}/results`)).body.entries[0].points)

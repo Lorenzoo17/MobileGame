@@ -83,7 +83,7 @@ test('all’avvio le partite vecchie ricevono massimo e precisione dal loro gioc
   for (const r of daos.results.listBetween(groupId, first, addDays(first, days))) assert.equal(r.accuracy, r.score * 10)
 })
 
-test('profilo: piazzamenti e precisioni del database uguali a quelli della classifica', () => {
+test('profilo: piazzamenti e gettoni del database uguali a quelli della classifica', () => {
   const { ctx, daos, me, groupId, first } = history(120)
   fillMissing(ctx)
   const profile = createProfileService(ctx).get(me)
@@ -98,8 +98,8 @@ test('profilo: piazzamenti e precisioni del database uguali a quelli della class
     const shown = profile.history.find((h) => h.date === day)
     if (shown) {
       assert.deepEqual(
-        [shown.position, shown.players, shown.points, shown.accuracy, shown.decided],
-        [mine.position, ranked.length, dayPoints(mine.result.accuracy, mine.beaten, day), mine.result.accuracy, true],
+        [shown.position, shown.players, shown.points, shown.decided],
+        [mine.position, ranked.length, dayPoints(mine.beaten, day), true],
         day,
       )
     }

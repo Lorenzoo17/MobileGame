@@ -125,7 +125,7 @@ test('a tempo: chi esce durante un turno perde la sfida, vale zero punti e gli a
   assert.deepEqual(
     ['vale', 'luca', 'sara'].map((n) => [n, byName[n]!.position, byName[n]!.points, byName[n]!.forfeit, byName[n]!.accuracy]),
     [
-      ['vale', 1, dayPoints(0, 2, day.date), false, 0],
+      ['vale', 1, dayPoints(2, day.date), false, 0],
       ['luca', 2, 0, true, 0],
       ['sara', 2, 0, true, 0],
     ],
@@ -134,7 +134,7 @@ test('a tempo: chi esce durante un turno perde la sfida, vale zero punti e gli a
   assert.deepEqual(byName.luca!.move, { values: [3, null, null] }, 'resta quello che aveva fatto')
   assert.equal(day.closed, false, 'hanno giocato tutti, ma resta un tentativo')
   const lucaToday = (await luca!.call('GET', `/groups/${group.id}/today`)).body as TodayDto
-  assert.deepEqual(lucaToday.mine, { score: 0, accuracy: 0, points: 0, forfeit: true })
+  assert.deepEqual(lucaToday.mine, { score: 0, points: 0, forfeit: true })
   const history = ((await luca!.call('GET', '/me/profile')).body as ProfileDto).history[0]!
   assert.deepEqual([history.points, history.forfeit, history.position], [0, true, 2])
 })

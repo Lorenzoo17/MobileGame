@@ -2,7 +2,7 @@ import { CalendarDays, CircleHelp } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import type { LeaderboardDto, SeasonChoice } from '../../../shared/api.ts'
-import { BEAT_BONUS, MULTIPLIERS } from '../../../shared/season.ts'
+import { BEAT_COINS, MULTIPLIERS, PLAY_COINS } from '../../../shared/season.ts'
 import { useLeaderboard } from '../../api/hooks.ts'
 import { Avatar } from '../../components/Avatar.tsx'
 import { Coins } from '../../components/Coin.tsx'
@@ -57,18 +57,23 @@ function Standings({ board, selected, onSelect }: StandingsProps) {
       </ol>
       {explaining && (
         <Sheet title="Come si contano" onClose={() => setExplaining(false)}>
-          <p>I punti di una sfida diventano gettoni: è con quelli che si sale in classifica.</p>
+          <p>Contano gli amici che batti, non il punteggio del gioco: così ogni gioco vale uguale.</p>
           <ul className={styles.how}>
             <li>
-              <strong>Precisione</strong> 90% di precisione sono 90 gettoni. Vale il migliore dei due tentativi.
+              <strong>Partita giocata</strong> {PLAY_COINS} gettoni, comunque vada. Chi abbandona non prende niente.
             </li>
             <li>
-              <strong>Amici battuti</strong> Ognuno aggiunge il {BEAT_BONUS * 100}% della precisione.
+              <strong>Amici battuti</strong> {BEAT_COINS} gettoni ciascuno. Vale il migliore dei due tentativi.
             </li>
             <li>
-              <strong>Settimana</strong> Più il mese va avanti, più valgono: {MULTIPLIERS.map((m) => `×${formatNumber(m)}`).join(', ')}.
+              <strong>Settimana</strong> Moltiplica tutto, e più il mese va avanti più vale:{' '}
+              {MULTIPLIERS.map((m) => `×${formatNumber(m)}`).join(', ')}.
             </li>
           </ul>
+          <p>
+            Per esempio, 2 amici battuti nell’ultima settimana sono ({PLAY_COINS} + {2 * BEAT_COINS}) × {formatNumber(MULTIPLIERS[3])}, cioè{' '}
+            {Math.round((PLAY_COINS + 2 * BEAT_COINS) * MULTIPLIERS[3])} gettoni.
+          </p>
           <p>Ogni gruppo ha i suoi gettoni, e il primo del mese si riparte da zero.</p>
         </Sheet>
       )}

@@ -132,7 +132,7 @@ export function FerryGame({ current, color, error, onMove }: RoundPlayProps<Ferr
 
   const trip = closed && machine.trips.at(-1)
   const label = check.valid
-    ? `Salpa: ${coinsOf(level, shownRoute)} gettoni`
+    ? `Salpa: ${coinsOf(level, shownRoute)} monete`
     : check.fuelUsed > level.fuel
       ? 'Troppo carburante'
       : 'Arriva alla Boa'
@@ -147,7 +147,7 @@ export function FerryGame({ current, color, error, onMove }: RoundPlayProps<Ferr
             A bordo <b>{check.passengers}</b>
           </span>
           <span>
-            Gettoni <b>{machine.coins.toLocaleString('it-IT')}</b>
+            Monete <b>{machine.coins.toLocaleString('it-IT')}</b>
           </span>
         </p>
         <span className={styles.time}>

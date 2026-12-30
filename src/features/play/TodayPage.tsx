@@ -12,7 +12,7 @@ import { BossCard } from './BossCard.tsx'
 import { Countdown } from './Countdown.tsx'
 import { DayTicket, ticketNumber } from './DayTicket.tsx'
 import { prepareGame } from './games/registry.ts'
-import { precisionText } from './games/words.ts'
+import { scoreText } from './games/words.ts'
 import { SceneBoundary } from './scene/SceneBoundary.tsx'
 import styles from './TodayPage.module.css'
 import { TodayStandings } from './TodayStandings.tsx'
@@ -61,7 +61,7 @@ function Actions({ today }: { today: TodayDto }) {
     <>
       <p className={styles.mine}>
         <Coins value={mine.points} size={34} plus className={styles.won} />
-        <span>{precisionText(mine.accuracy, mine.forfeit)}</span>
+        <span>{scoreText(game.id, mine.score, mine.forfeit)}</span>
       </p>
       {attempts.left > 0 ? (
         <>
