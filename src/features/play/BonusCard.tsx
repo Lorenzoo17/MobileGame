@@ -16,7 +16,10 @@ function changeText({ date, season }: TodayDto) {
 export const BonusCard = ({ today }: { today: TodayDto }) => (
   <section className={styles.card} aria-labelledby="moltiplicatore">
     <strong className={styles.value}>
-      <Coin size={38} />×{formatNumber(today.season.multiplier)}
+      <span className={styles.coin}>
+        <Coin size={38} />
+      </span>
+      ×{formatNumber(today.season.multiplier)}
     </strong>
     <h2 id="moltiplicatore">Moltiplicatore dei gettoni</h2>
     <p>{changeText(today)}</p>

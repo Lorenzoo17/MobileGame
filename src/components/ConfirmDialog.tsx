@@ -1,6 +1,7 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import styles from './ConfirmDialog.module.css'
 import { FormError } from './FormError.tsx'
+import { useDialog } from './useDialog.ts'
 
 type Props = {
   title: string
@@ -17,22 +18,16 @@ type Props = {
 
 /** Da mostrare solo quando serve: si apre da sola appena compare. */
 export function ConfirmDialog({ title, text, confirmLabel, cancelLabel = 'Annulla', pending, error, onConfirm, onClose, children }: Props) {
-  const ref = useRef<HTMLDialogElement>(null)
-
-  useEffect(() => {
-    const dialog = ref.current
-    dialog?.showModal()
-    return () => dialog?.close()
-  }, [])
+  const { ref, closing, close } = useDialog(onClose)
 
   return (
     <dialog
       ref={ref}
-      className={styles.dialog}
+      className={closing ? `${styles.dialog} ${styles.closing}` : styles.dialog}
       aria-labelledby="conferma-titolo"
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        close()
       }}
     >
       <div className={styles.content}>
@@ -44,7 +39,7 @@ export function ConfirmDialog({ title, text, confirmLabel, cancelLabel = 'Annull
           <button type="button" className={styles.confirm} disabled={pending} onClick={onConfirm}>
             {confirmLabel}
           </button>
-          <button type="button" className={styles.cancel} onClick={onClose}>
+          <button type="button" className={styles.cancel} onClick={close}>
             {cancelLabel}
           </button>
         </div>

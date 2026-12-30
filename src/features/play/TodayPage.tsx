@@ -39,7 +39,7 @@ function Actions({ today }: { today: TodayDto }) {
     return (
       <>
         <p>{game.tagline}</p>
-        <ButtonLink to={play}>
+        <ButtonLink to={play} shine>
           <Play size={22} strokeWidth={2.75} aria-hidden="true" />
           Gioca ora
         </ButtonLink>

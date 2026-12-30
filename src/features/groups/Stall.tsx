@@ -22,10 +22,12 @@ type Props = {
   status: ReactNode
   /** Scritto sul bancone, accanto allo stato: il gioco di oggi, i gettoni. */
   children?: ReactNode
+  /** Tocca a chi guarda: ogni tanto gli amici saltellano per chiamarlo. */
+  lively?: boolean
 }
 
 /** Un gruppo, come un banco della fiera: tendone con il nome, amici dietro al bancone e davanti la sfida di oggi. */
-export function Stall({ name, players, group, status, children }: Props) {
+export function Stall({ name, players, group, status, children, lively }: Props) {
   const style = group && ({ '--tint': GROUP_TINT[group.color] } as CSSProperties)
   return (
     <div className={styles.stall} style={style}>
@@ -37,9 +39,9 @@ export function Stall({ name, players, group, status, children }: Props) {
           <path d={EDGE} />
         </svg>
       </div>
-      <ul className={styles.inside}>
-        {players.map((player) => (
-          <li key={player.id}>
+      <ul className={lively ? `${styles.inside} ${styles.lively}` : styles.inside}>
+        {players.map((player, i) => (
+          <li key={player.id} style={{ '--i': i } as CSSProperties}>
             <Avatar avatar={player.avatar} label={player.name || undefined} />
           </li>
         ))}

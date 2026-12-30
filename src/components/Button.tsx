@@ -13,7 +13,12 @@ export function Button({ variant = 'primary', type = 'button', ...props }: Butto
   return <button type={type} className={classFor(variant)} data-sound={soundFor(variant)} {...props} />
 }
 
-type LinkProps = Omit<ComponentProps<typeof Link>, 'className'> & { variant?: Variant }
-export function ButtonLink({ variant = 'primary', ...props }: LinkProps) {
-  return <Link className={classFor(variant)} data-sound={soundFor(variant)} {...props} />
+type LinkProps = Omit<ComponentProps<typeof Link>, 'className'> & {
+  variant?: Variant
+  /** Ogni tanto un riflesso lo attraversa: solo per l'azione che conta di più. */
+  shine?: boolean
+}
+export function ButtonLink({ variant = 'primary', shine, ...props }: LinkProps) {
+  const className = shine ? `${classFor(variant)} ${styles.shine}` : classFor(variant)
+  return <Link className={className} data-sound={soundFor(variant)} viewTransition {...props} />
 }

@@ -1,5 +1,5 @@
 import { SmilePlus } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { REACTIONS, type ChallengeEntryDto, type ChallengeResultsDto, type ReactionEmoji } from '../../../shared/api.ts'
 import { useReact } from '../../api/hooks.ts'
 import { Avatar } from '../../components/Avatar.tsx'
@@ -26,7 +26,7 @@ function Chips({ entry, myId }: { entry: ChallengeEntryDto; myId: string }) {
 }
 
 type PickerProps = { name: string; current?: ReactionEmoji; onPick: (emoji: ReactionEmoji | null) => void }
-const Picker = ({ name, current, onPick }: PickerProps) => (
+export const Picker = ({ name, current, onPick }: PickerProps) => (
   <div className={styles.picker} role="group" aria-label={`Reazione al risultato di ${name}`}>
     {REACTIONS.map((emoji) => (
       <button key={emoji} type="button" aria-pressed={emoji === current} onClick={() => onPick(emoji === current ? null : emoji)}>
@@ -38,12 +38,12 @@ const Picker = ({ name, current, onPick }: PickerProps) => (
 
 type Props = {
   results: ChallengeResultsDto
-  /** Le righe di chi non ha ancora giocato, in fondo. */
-  children?: ReactNode
+  /** Da quale riga partire: le prime possono stare sul podio. */
+  from?: number
 }
 
 /** La classifica di una giornata. Toccando una riga si vede da dove arrivano i gettoni; agli amici si può reagire. */
-export function StandingsList({ results, children }: Props) {
+export function StandingsList({ results, from = 0 }: Props) {
   const me = useCurrentUser()
   const group = useOpenGroup()
   const react = useReact(group.id, results.date)
@@ -55,7 +55,7 @@ export function StandingsList({ results, children }: Props) {
   return (
     <>
       <ol>
-        {results.entries.map((entry) => {
+        {results.entries.slice(from).map((entry) => {
           const { player, position, accuracy, points, forfeit } = entry
           const isMe = player.id === me.id
           const current = entry.reactions.find((r) => r.fromId === me.id)?.emoji
@@ -103,7 +103,6 @@ export function StandingsList({ results, children }: Props) {
             </li>
           )
         })}
-        {children}
       </ol>
       {open && <PointsSheet entry={open} results={results} onClose={() => setOpenId(null)} />}
     </>

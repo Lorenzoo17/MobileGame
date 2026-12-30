@@ -28,7 +28,7 @@ export function PlayPage() {
 
   const home = `/gruppi/${group.id}`
   const resultsPath = `${home}/sfide/${day}`
-  const showResults = () => navigate(resultsPath, { replace: true })
+  const showResults = () => navigate(resultsPath, { replace: true, viewTransition: true })
   const { game, error: codeError } = useClientGame(challenge?.game.id)
 
   const send = (move: unknown) =>
@@ -126,7 +126,7 @@ function TimedPlay({
   const { data: attempt, error, refetch } = useAttempt(group.id, challenge.date, true)
   const step = useAttemptStep(group.id, challenge.date)
   const { data: today } = useToday(group.id)
-  const showResults = () => navigate(resultsPath, { replace: true })
+  const showResults = () => navigate(resultsPath, { replace: true, viewTransition: true })
   /** Il tentativo giocato da qui: finito quello, la pagina resta sul risultato invece di proporne un altro. */
   const [playing, setPlaying] = useState<number | null>(null)
 
@@ -137,7 +137,7 @@ function TimedPlay({
   // Finiti i tentativi (per esempio riaprendo la pagina) si va dritti ai risultati.
   const over = !!attempt?.finished && attempt.left === 0 && !here
   useEffect(() => {
-    if (over) navigate(resultsPath, { replace: true })
+    if (over) navigate(resultsPath, { replace: true, viewTransition: true })
   }, [over, navigate, resultsPath])
 
   if (!attempt || over) {

@@ -36,7 +36,7 @@ export function InvitePage() {
     if (!input.success) return
     accept.mutate(
       { code, ...input.data },
-      { onSuccess: (group) => navigate(`/gruppi/${group.id}`, { replace: true }) },
+      { onSuccess: (group) => navigate(`/gruppi/${group.id}`, { replace: true, viewTransition: true }) },
     )
   }
   const canJoin = !invite.alreadyMember && !invite.full

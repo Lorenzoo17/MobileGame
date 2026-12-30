@@ -131,6 +131,21 @@
   padding-bottom: 10px;
 }
 
+:global(html:not([data-calm])) .picker button {
+  animation: pop 0.3s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+
+.picker button:nth-child(2n) {
+  animation-delay: 0.05s;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.5;
+  }
+}
+
 .picker button {
   width: 48px;
   height: 48px;

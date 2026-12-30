@@ -15,7 +15,7 @@ export function JoinPage() {
     // Chi incolla l'intero link d'invito va bene lo stesso.
     const parsed = codeSchema.safeParse(code.trim().split('/').at(-1))
     setError(parsed.error?.issues[0].message)
-    if (parsed.success) navigate(`/invito/${parsed.data}`)
+    if (parsed.success) navigate(`/invito/${parsed.data}`, { viewTransition: true })
   }
 
   return (

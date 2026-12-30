@@ -7,6 +7,10 @@
   background: linear-gradient(var(--field) 84%, transparent);
 }
 
+:global(html:is([data-nav='next'], [data-nav='prev'])) .header {
+  view-transition-name: testata;
+}
+
 .bar {
   position: relative;
   display: flex;

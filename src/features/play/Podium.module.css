@@ -1,0 +1,202 @@
+/* Oro, argento e bronzo: ogni gradino ha il suo colore e la sua altezza. */
+.podium {
+  display: grid;
+  grid-auto-columns: minmax(0, 116px);
+  grid-auto-flow: column;
+  align-items: end;
+  justify-content: center;
+  gap: 6px;
+}
+
+.place {
+  --metal: #ffd43b;
+  --rim: #d99a06;
+  --height: 116px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+}
+
+.place[data-place='2'] {
+  --metal: #d8dcee;
+  --rim: #a3a9c6;
+  --height: 98px;
+}
+
+.place[data-place='3'] {
+  --metal: #f4bd94;
+  --rim: #c77f49;
+  --height: 84px;
+}
+
+.player {
+  display: grid;
+  justify-items: center;
+  padding: 0 2px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+/* Il tocco vale su tutta la colonna, gradino compreso. */
+.player::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: 16px;
+}
+
+.player:focus-visible {
+  outline: 0;
+}
+
+.player:focus-visible::after {
+  outline: 3px solid var(--text);
+}
+
+.crown {
+  margin-bottom: 2px;
+  fill: var(--sun);
+  stroke: #a96f00;
+}
+
+.face {
+  position: relative;
+  display: grid;
+}
+
+.reactions {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  padding: 1px 8px;
+  border: 1.5px solid var(--edge);
+  border-radius: 999px;
+  translate: -50% 0;
+  background: var(--card);
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.name {
+  overflow: hidden;
+  max-width: 100%;
+  margin-top: 8px;
+  font-weight: 900;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.points {
+  gap: 4px;
+  font-size: 1rem;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: var(--height);
+  padding-top: 8px;
+  border: 1.5px solid var(--rim);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  background: linear-gradient(var(--metal), color-mix(in oklab, var(--metal), #fff 45%));
+  color: var(--ink);
+}
+
+.number {
+  font-size: 1.6rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.place[data-place='1'] .number {
+  font-size: 2rem;
+}
+
+/* Un gradino che aspetta qualcuno: solo il contorno. */
+.place[data-free] .step {
+  justify-content: center;
+  padding: 0;
+  border: 2px dashed var(--line);
+  border-bottom: 0;
+  background: none;
+  color: var(--soft);
+}
+
+.react {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-top: auto;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: color-mix(in srgb, var(--ink), transparent 25%);
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+
+.react:active,
+.react[aria-expanded='true'] {
+  background: rgb(255 255 255 / 0.55);
+}
+
+/* Le emoji da scegliere, al centro sotto i gradini. */
+.picker {
+  display: grid;
+  justify-content: center;
+  padding-top: 10px;
+  border-top: 1.5px solid var(--edge);
+}
+
+/* Prima crescono i gradini, dal terzo al primo, poi ci salta su chi li ha vinti. */
+:global(html:not([data-calm])) .step {
+  transform-origin: bottom;
+  animation: grow 0.4s calc((2 - var(--i)) * 0.09s) cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+}
+
+:global(html:not([data-calm])) .player {
+  animation: jump 0.45s calc(0.2s + (2 - var(--i)) * 0.09s) cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+
+:global(html:not([data-calm])) .crown {
+  animation: crown 0.5s 0.75s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+
+:global(html:not([data-calm])) .podium[data-seen='false'] * {
+  animation-play-state: paused;
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes jump {
+  from {
+    opacity: 0;
+    translate: 0 26px;
+  }
+}
+
+@keyframes crown {
+  from {
+    opacity: 0;
+    translate: 0 -16px;
+    rotate: -24deg;
+  }
+}

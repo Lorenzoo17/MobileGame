@@ -9,6 +9,7 @@ import { useOpenGroup } from '../groups/GroupLayout.tsx'
 import styles from './MyCoins.module.css'
 import { PointsLines, PointsNote } from './PointsLines.tsx'
 import sheet from './PointsSheet.module.css'
+import { useRising } from './useRising.ts'
 
 /** Da dove arrivano: l'ultima partita voce per voce, poi il resto del mese. */
 function Explanation({ month }: { month: MyMonthDto }) {
@@ -55,6 +56,12 @@ function Explanation({ month }: { month: MyMonthDto }) {
   )
 }
 
+/** Il totale nella testata: dopo una partita sale contando, e il gettone fa un salto. */
+function Total({ id, value }: { id: string; value: number }) {
+  const { now, rising } = useRising(id, value)
+  return <Coins value={now} size={24} className={rising ? styles.rising : undefined} />
+}
+
 /** I propri gettoni del mese, nella testata: toccandoli si vede come sono stati guadagnati. */
 export function MyCoins() {
   const group = useOpenGroup()
@@ -66,7 +73,7 @@ export function MyCoins() {
   return (
     <>
       <button type="button" className={styles.coins} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <Coins value={month.points} size={24} />
+        <Total id={group.id} value={month.points} />
         <span className="sr-only"> questo mese. Vedi come li hai guadagnati</span>
       </button>
       {open && (

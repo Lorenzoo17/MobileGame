@@ -37,7 +37,8 @@
     0 2px 8px rgb(13 11 38 / 0.3);
 }
 
-.tab {
+.tab,
+.marker {
   display: grid;
   align-content: center;
   justify-items: center;
@@ -48,7 +49,31 @@
   color: color-mix(in oklab, var(--tint), #fff 82%);
   font-size: 0.86rem;
   font-weight: 700;
-  transition: scale 0.12s;
+}
+
+.tab {
+  position: relative;
+  transition:
+    scale 0.12s,
+    color 0.2s;
+}
+
+.marker {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: calc((100% - 16px) / 3);
+  translate: calc(var(--at) * 100%) 0;
+  transition: translate 0.32s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+
+.marker .icon {
+  background: var(--sun);
+}
+
+/* Passando da una scheda all'altra la barra resta ferma, e si muove solo la pagina (styles/global.css). */
+:global(html:is([data-nav='next'], [data-nav='prev'])) .tabs {
+  view-transition-name: barra;
 }
 
 .tab:active {
@@ -74,6 +99,5 @@
 }
 
 .tab[aria-current='page'] .icon {
-  background: var(--sun);
   color: var(--ink);
 }

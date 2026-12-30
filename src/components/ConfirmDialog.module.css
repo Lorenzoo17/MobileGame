@@ -6,6 +6,46 @@
   border-radius: 28px;
   background: var(--card);
   color: var(--ink);
+  animation: pop 0.28s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+
+/* Come in Sheet: la durata è anche in useDialog. */
+.closing {
+  animation: unpop 0.18s ease-in forwards;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.88;
+  }
+}
+
+@keyframes unpop {
+  to {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+
+@keyframes dim {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes undim {
+  to {
+    opacity: 0;
+  }
+}
+
+.closing::backdrop {
+  animation: undim 0.18s forwards;
+}
+
+.dialog:not(.closing)::backdrop {
+  animation: dim 0.25s;
 }
 
 .dialog::backdrop {

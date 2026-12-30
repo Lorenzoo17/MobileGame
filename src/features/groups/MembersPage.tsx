@@ -85,7 +85,7 @@ export function MembersPage() {
           error={leave.error?.message}
           onConfirm={() =>
             leave.mutate(isOwner ? { type: 'delete' } : { type: 'leave', userId: me.id }, {
-              onSuccess: () => navigate('/', { replace: true }),
+              onSuccess: () => navigate('/', { replace: true, viewTransition: true }),
             })
           }
           onClose={() => {

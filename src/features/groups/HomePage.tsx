@@ -54,11 +54,11 @@ export function HomePage() {
   return (
     <Page>
       <header className={styles.header}>
-        <Link to="/profilo" className={styles.round} aria-label="Il tuo profilo">
+        <Link to="/profilo" className={styles.round} aria-label="Il tuo profilo" viewTransition>
           <Avatar avatar={me.avatar} size={40} />
         </Link>
         <p className={styles.brand}>Tocca a te</p>
-        <Link to="/impostazioni" className={styles.round} aria-label="Impostazioni">
+        <Link to="/impostazioni" className={styles.round} aria-label="Impostazioni" viewTransition>
           <Settings size={24} strokeWidth={2.4} />
         </Link>
       </header>
@@ -73,7 +73,7 @@ export function HomePage() {
           {byTurn(groups).map((group) => (
             <li key={group.id}>
               <Link to={`/gruppi/${group.id}`} className={styles.group} viewTransition>
-                <Stall name={group.name} players={group.members} group={group} status={<Status group={group} />}>
+                <Stall name={group.name} players={group.members} group={group} status={<Status group={group} />} lively={isMyTurn(group)}>
                   <span className={styles.game}>{group.gameName}</span>
                   <span className={styles.coins}>
                     <Coins value={group.points} size={18} />

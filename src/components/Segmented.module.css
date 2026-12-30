@@ -1,4 +1,6 @@
 .group {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
@@ -8,7 +10,21 @@
   background: var(--panel);
 }
 
+/* Il fondo della scelta attiva scivola da una all'altra. */
+.group::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 4px - var(--count) * 4px) / var(--count));
+  border-radius: 14px;
+  translate: calc(var(--at) * (100% + 4px)) 0;
+  background: var(--action);
+  transition: translate 0.26s cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+
 .group button {
+  transition: color 0.2s;
   min-height: 48px;
   padding: 0 4px;
   border: 0;
@@ -21,6 +37,5 @@
 }
 
 .group button[aria-pressed='true'] {
-  background: var(--action);
   color: var(--on-action);
 }

@@ -53,6 +53,35 @@
   margin-bottom: -7px;
 }
 
+/* Spuntano da dietro il bancone, uno dopo l'altro. */
+:global(html:not([data-calm])) .inside li {
+  animation: peek 0.5s calc(var(--i) * 0.06s) cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+
+:global(html:not([data-calm])) .lively li {
+  animation:
+    peek 0.5s calc(var(--i) * 0.06s) cubic-bezier(0.2, 1.3, 0.4, 1) backwards,
+    hop 5s calc(2s + var(--i) * 0.14s) infinite;
+}
+
+@keyframes peek {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes hop {
+  0%,
+  12%,
+  100% {
+    translate: 0;
+  }
+
+  5% {
+    translate: 0 -9px;
+  }
+}
+
 .inside svg {
   display: block;
   width: 100%;

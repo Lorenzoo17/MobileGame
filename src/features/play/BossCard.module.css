@@ -14,6 +14,20 @@
   width: 100%;
 }
 
+:global(html:not([data-calm])) .monster {
+  animation: loom 2.6s ease-in-out infinite alternate;
+}
+
+@keyframes loom {
+  from {
+    transform: translateY(2px) rotate(-2.5deg);
+  }
+
+  to {
+    transform: translateY(-3px) rotate(2.5deg);
+  }
+}
+
 .card h2 {
   padding-right: 74px;
   font-size: 1.15rem;

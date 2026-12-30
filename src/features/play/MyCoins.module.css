@@ -21,6 +21,16 @@
   }
 }
 
+:global(html:not([data-calm])) .rising svg {
+  animation: hop 0.42s 0.45s ease-in-out 2;
+}
+
+@keyframes hop {
+  50% {
+    transform: translateY(-7px) rotateY(180deg);
+  }
+}
+
 .last {
   color: var(--soft);
 }

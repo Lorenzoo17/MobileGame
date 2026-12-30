@@ -30,7 +30,7 @@ export function CreateGroupPage() {
     if (!input.success) return
     create.mutate(input.data, {
       // Subito alla pagina degli amici: il passo successivo è invitare.
-      onSuccess: (group) => navigate(`/gruppi/${group.id}/amici`, { replace: true }),
+      onSuccess: (group) => navigate(`/gruppi/${group.id}/amici`, { replace: true, viewTransition: true }),
     })
   }
 
@@ -61,13 +61,7 @@ export function CreateGroupPage() {
           <legend>Colore</legend>
           {GROUP_COLORS.map((option) => (
             <label key={option} className={styles.color} style={{ '--swatch': GROUP_TINT[option] } as CSSProperties}>
-              <input
-                type="radio"
-                name="color"
-                aria-label={option}
-                checked={color === option}
-                onChange={() => setColor(option)}
-              />
+              <input type="radio" name="color" aria-label={option} checked={color === option} onChange={() => setColor(option)} />
             </label>
           ))}
         </fieldset>
