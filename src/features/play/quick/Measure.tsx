@@ -27,6 +27,7 @@ import {
   type QuickLastProps,
   type QuickPlayProps,
 } from './Quick.tsx'
+import { Easel } from './decor.tsx'
 import css from './Quick.module.css'
 
 /** Un attimo di attesa prima che la figura compaia, e quanto si guarda il confronto alla fine. */
@@ -186,7 +187,7 @@ function Play({ data, save, finish, error }: QuickPlayProps<MeasureData, Measure
           role="img"
           aria-label={phase === 'guarda' ? 'Guarda la misura' : 'Rifai la misura'}
         >
-          <rect width={SHEET} height={SHEET} rx="50" fill="#fff4e0" />
+          <Easel size={SHEET} />
           {phase === 'pronti' && (
             <text x="500" y="530" className={css.mark} fill="#fff">
               Pronti…
@@ -235,7 +236,7 @@ function Last({ data, move }: QuickLastProps<MeasureData, MeasureMove>) {
         const size = move.sizes[i]
         return (
           <g key={i} transform={`translate(${(i % 3) * 490 + (i > 2 ? 265 : 20)} ${i > 2 ? 510 : 20}) scale(.47)`}>
-            <rect width={SHEET} height={SHEET} rx="60" fill="#fff4e0" />
+            <rect width={SHEET} height={SHEET} rx="50" fill="#fffaf0" stroke="#c98b52" strokeWidth="22" />
             <g transform={`translate(${x} ${y})`}>
               {size && <Shape kind={mark.kind} size={size} />}
               <Shape kind={mark.kind} size={[mark.a, mark.b]} hollow />
@@ -249,7 +250,7 @@ function Last({ data, move }: QuickLastProps<MeasureData, MeasureMove>) {
 
 const Sheet = ({ children }: { children: React.ReactNode }) => (
   <g transform="scale(.1)">
-    <rect width="1000" height="1000" fill="#fff4e0" />
+    <rect width="1000" height="1000" fill="#fffaf0" stroke="#c98b52" strokeWidth="60" />
     {children}
   </g>
 )

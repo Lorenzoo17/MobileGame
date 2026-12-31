@@ -38,6 +38,7 @@ import {
   type QuickLastProps,
   type QuickPlayProps,
 } from './Quick.tsx'
+import { Clouds, Sun } from './decor.tsx'
 import css from './Quick.module.css'
 
 const WINGS = ['#ff7fb8', '#7a5cff', '#ff8a3d']
@@ -160,7 +161,23 @@ function Play({ data, save, finish, error }: QuickPlayProps<FlyData, FlyMove>) {
       error={error}
       onPointerDown={tap}
     >
-      <Scene label="Una mosca che vola, fra le farfalle" back={(high) => <Fair high={high} tents="#f7bd55" ground="#9ed36a" floor={20} />}>
+      <Scene
+        label="Una mosca che vola, fra le farfalle"
+        back={(high) => (
+          <Fair high={high} tents="#f7bd55" ground="#9ed36a" floor={20}>
+            <Sun x={85} y={36} />
+            <Clouds
+              color="#fff1cf"
+              at={[
+                [15, 38, 0.9],
+                [58, 52, 0.7],
+                [8, 76, 0.7],
+                [94, 82, 0.8],
+              ]}
+            />
+          </Fair>
+        )}
+      >
         {(high) => (
           <g transform={`translate(0 ${topOf(high)})`}>
             {data.flutters.map((_, i) => (

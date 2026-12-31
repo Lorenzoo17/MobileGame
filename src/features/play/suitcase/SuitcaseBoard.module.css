@@ -11,12 +11,45 @@
   stroke-width: 0.18;
 }
 
+.handleEdge {
+  fill: none;
+  stroke: #1d1445;
+  stroke-width: 0.28;
+}
+
 .side {
   fill: #6e4626;
+  stroke: #1d1445;
+  stroke-width: 0.06;
 }
 
 .case {
-  fill: #a86b3c;
+  fill: #b9783f;
+  stroke: #1d1445;
+  stroke-width: 0.05;
+}
+
+.brass {
+  fill: #ffd43b;
+  stroke: #1d1445;
+  stroke-width: 0.05;
+}
+
+.hole {
+  fill: #1d1445;
+}
+
+.stitch {
+  fill: none;
+  stroke: #ffe3b3;
+  stroke-width: 0.04;
+  stroke-dasharray: 0.14 0.1;
+  stroke-linecap: round;
+}
+
+/* I bottoncini dell'imbottitura, fra una casella e l'altra. */
+.button {
+  fill: #8e78c9;
 }
 
 .lining {

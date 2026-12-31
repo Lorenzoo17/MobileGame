@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { memo, type ReactNode } from 'react'
 import { CENTER, LAND_MS, PEDESTAL_TOP, type Landing, type Prize } from '../../../../shared/tower.ts'
 import styles from './TowerScene.module.css'
 
@@ -310,13 +310,58 @@ const star = (cx: number, cy: number, r: number) =>
   `M ${cx} ${cy - r * 2} Q ${cx} ${cy} ${cx + r * 2} ${cy} Q ${cx} ${cy} ${cx} ${cy + r * 2} Q ${cx} ${cy} ${cx - r * 2} ${cy} Q ${cx} ${cy} ${cx} ${cy - r * 2} Z`
 
 /** Il piedistallo verde acqua; nell'ultima torre è un carrello con le ruote su un binario. */
+/** Il ripiano con la luce sul bordo, e sotto la stella e le lampadine. */
+const PedestalArt = ({ x, l, low = false }: { x: number; l: number; low?: boolean }) => (
+  <>
+    <path d={star(x, FLOOR + (low ? 7.2 : 9), low ? 1.2 : 1.9)} className={styles.bulb} />
+    {[-9, -5.4, 5.4, 9].map((far) => (
+      <circle key={far} cx={x + far} cy={FLOOR + (low ? 7.2 : 9)} r={0.8} className={styles.bulb} />
+    ))}
+    <rect x={l} y={FLOOR} width={PEDESTAL_TOP} height={4.5} rx={2.2} className={styles.pedestal} />
+    <path d={`M${l + 3} ${FLOOR + 1.3}h${PEDESTAL_TOP - 12}`} className={styles.gloss} />
+  </>
+)
+
+/** Il banco, che resta fermo: la parete a strisce, le mensole dei premi, la rotaia della gru e il pavimento. */
+const Booth = memo(function Booth() {
+  return (
+    <>
+      <rect width={100} height={150} className={styles.back} />
+      {Array.from({ length: 6 }, (_, i) => (
+        <rect key={i} x={i * 18 - 4} width={9} height={150} className={styles.stripe} />
+      ))}
+      {STARS.map(([cx, cy, r]) => (
+        <path key={`${cx},${cy}`} d={star(cx, cy, r)} className={styles.star} />
+      ))}
+      {/* Le mensole ai lati, con i premi in penombra: la torre cresce in mezzo. */}
+      {[0, 1].map((side) => (
+        <g key={side} transform={side ? 'translate(100 0) scale(-1 1)' : undefined}>
+          {[70, 100, 128].map((y, i) => (
+            <g key={y}>
+              <path d={`M4 ${y - 4.6}a2.4 2.4 0 1 1 3-3.4h2a2.4 2.4 0 1 1 3 3.4q1.6 2 0 4.6H4q-1.6-2.6 0-4.6z`} className={styles.toy} />
+              {i === 1 && <path d={star(13.4, y - 3.4, 1.7)} className={styles.toy} />}
+              <rect x={-1} y={y} width={18} height={2.2} rx={1.1} className={styles.shelf} />
+              <path d={`M12 ${y + 2.2}q0 4-5 5.4v-5.4z`} className={styles.bracket} />
+            </g>
+          ))}
+        </g>
+      ))}
+      <rect y={141} width={100} height={9} className={styles.floor} />
+      <path d="M0 141H100M17 141l-3 9M34 141l-1.6 9M50 141v9M66 141l1.6 9M83 141l3 9" className={styles.board} />
+      <rect x={-1} y={1.4} width={102} height={4.2} className={styles.rail} />
+      <path d={`M0 5${'l3-3 3 3'.repeat(17)}`} className={styles.truss} />
+    </>
+  )
+})
+
 function Pedestal({ x, sliding }: { x: number; sliding: boolean }) {
   const l = x - PEDESTAL_TOP / 2
   if (!sliding) {
     return (
       <>
+        <ellipse cx={x} cy={149} rx={PEDESTAL_TOP / 2 + 5} ry={2.2} className={styles.shadow} />
         <rect x={l} y={FLOOR} width={PEDESTAL_TOP} height={16} rx={2.4} className={styles.pedestalSide} />
-        <rect x={l} y={FLOOR} width={PEDESTAL_TOP} height={4.5} rx={2.2} className={styles.pedestal} />
+        <PedestalArt x={x} l={l} />
       </>
     )
   }
@@ -324,7 +369,7 @@ function Pedestal({ x, sliding }: { x: number; sliding: boolean }) {
     <>
       <rect x={CENTER - 36} y={147.6} width={72} height={1.8} rx={0.9} className={styles.track} />
       <rect x={l} y={FLOOR} width={PEDESTAL_TOP} height={10} rx={2.4} className={styles.pedestalSide} />
-      <rect x={l} y={FLOOR} width={PEDESTAL_TOP} height={4.5} rx={2.2} className={styles.pedestal} />
+      <PedestalArt x={x} l={l} low />
       {[-1, 1].map((s) => (
         <g key={s}>
           <circle cx={x + s * 9} cy={146} r={2.4} className={styles.wheel} />
@@ -388,11 +433,7 @@ export function TowerScene({
   const clawY = swinging ? hang - swinging.prize.height - 2 : 0
   return (
     <svg viewBox={viewBox} className={`${styles.scene} ${className ?? ''}`} role="img" aria-label={label}>
-      <rect width={100} height={150} className={styles.back} />
-      {STARS.map(([cx, cy, r]) => (
-        <path key={`${cx},${cy}`} d={star(cx, cy, r)} className={styles.star} />
-      ))}
-      <rect x={0} y={2} width={100} height={3} className={styles.rail} />
+      <Booth />
       <Pedestal x={base} sliding={sliding} />
       {landings.map((landing, i) => {
         const prize = prizes[i]!
@@ -425,7 +466,10 @@ export function TowerScene({
       )}
       {swinging && (
         <g>
-          <line x1={swinging.x} x2={swinging.x} y1={5} y2={clawY} className={styles.rope} />
+          <rect x={swinging.x - 6} y={1.8} width={12} height={5.4} rx={1.6} className={styles.trolley} />
+          <circle cx={swinging.x - 3.2} cy={2.4} r={1.3} className={styles.cog} />
+          <circle cx={swinging.x + 3.2} cy={2.4} r={1.3} className={styles.cog} />
+          <line x1={swinging.x} x2={swinging.x} y1={7.2} y2={clawY} className={styles.rope} />
           <path
             d={`M ${swinging.x - 4} ${clawY} L ${swinging.x + 4} ${clawY} L ${swinging.x + 2.5} ${clawY + 3} M ${swinging.x - 4} ${clawY} L ${swinging.x - 2.5} ${clawY + 3}`}
             className={styles.claw}

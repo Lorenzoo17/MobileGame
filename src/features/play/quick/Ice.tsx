@@ -32,6 +32,7 @@ import {
   type QuickLastProps,
   type QuickPlayProps,
 } from './Quick.tsx'
+import { Clouds } from './decor.tsx'
 
 /** Mezzo vassoio, in unità del disegno; e di quanti gradi si vede inclinare. */
 const HALF = 40
@@ -44,17 +45,28 @@ const sizeOf = (tick: number) => 0.72 + 0.5 * 0.5 ** (tick / seconds(20))
 const Tray = () => (
   <g stroke={INK} strokeWidth="1.4" strokeLinejoin="round">
     <path d={`M${-HALF - 2} 0H${HALF + 2}l-4 5H${-HALF + 2}z`} fill="#d5dbea" />
+    <path d={`M${-HALF + 1} 3.6H${HALF - 1}`} stroke="#fff" strokeWidth="1" strokeLinecap="round" />
     <path d={`M${-HALF * HEART} 0H${HALF * HEART}V2.6H${-HALF * HEART}z`} fill={YELLOW} />
+    {[-1, 1].map((s) => (
+      <circle key={s} cx={s * (HALF + 2.4)} cy=".6" r="2" fill={YELLOW} />
+    ))}
   </g>
 )
 /** Il cubetto, appoggiato su y = 0, con la faccina di chi ha paura di cadere. */
 const Cube = ({ scared }: { scared?: boolean }) => (
   <g stroke={INK} strokeWidth="1.3" strokeLinejoin="round">
+    <path d="M-10.4 0q-1.4-2 1.4-2h18q2.8 0 1.4 2z" fill="#8fdcf5" strokeWidth=".9" />
     <rect x="-8.5" y="-17" width="17" height="17" rx="3.4" fill="#c9f1ff" />
+    <path d="M8-13V-3.6Q8-.6 5-.6H-5.4Q3-2.6 4.6-7T8-13z" fill="#7fcdf0" stroke="none" opacity=".8" />
     <path d="M-5.6-10v-2.4q0-1.8 1.8-1.8h2.6" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
+    <path d="M3.4-14.4l1.8 1.8M-6-3.4l1.4 1.4" stroke="#fff" strokeWidth="1" strokeLinecap="round" />
     <g fill={INK} stroke="none">
       <ellipse cx="-3" cy="-8" rx="1.1" ry={scared ? 1.9 : 1.5} />
       <ellipse cx="3" cy="-8" rx="1.1" ry={scared ? 1.9 : 1.5} />
+      <g fill="#ff8fb8" opacity=".7">
+        <ellipse cx="-5.4" cy="-5.4" rx="1.3" ry=".8" />
+        <ellipse cx="5.4" cy="-5.4" rx="1.3" ry=".8" />
+      </g>
     </g>
     {scared ? (
       <ellipse cy="-4" rx="1.6" ry="1.4" fill={INK} stroke="none" />
@@ -66,13 +78,49 @@ const Cube = ({ scared }: { scared?: boolean }) => (
 /** La mano che regge il vassoio da sotto, con le dita aperte. */
 const Hand = ({ color }: { color: string }) => (
   <g stroke={INK} strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round">
-    <path d="M-7 22h14l4 60h-22z" fill="#fff4e0" />
+    <path d="M-7 22h14l9 140h-32z" fill="#fff4e0" />
     <path d="M-10 6q-4 0-3 4l5 11q1 2 4 2h8q3 0 4-2l5-11q1-4-3-4z" fill={color} />
     <path d="M-5 7v6M0 7v6M5 7v6" fill="none" />
     <path d="M-8 22H8v5H-8z" fill={YELLOW} />
   </g>
 )
 
+/** L'inverno: le montagne innevate, i fiocchi e la neve per terra. */
+const Winter = ({ high }: { high: number }) => {
+  const y = high - 24
+  return (
+    <>
+      <Fair high={high} tents="#9fd8f5" ground="#e4f6ff" floor={24} flowers={false}>
+        <Clouds
+          at={[
+            [14, 34, 0.9],
+            [88, 44, 0.8],
+          ]}
+        />
+        <g stroke="#8cc6e6" strokeWidth=".7" strokeLinejoin="round">
+          <path d={`M-6 ${y}L22 ${y - 56} 50 ${y}zM42 ${y}L74 ${y - 66} 108 ${y}z`} fill="#a9d9f2" />
+          <path d={`M22 ${y - 56}L13 ${y - 38}l5 4 4-5 5 5 5-5zM74 ${y - 66}L63 ${y - 43}l6 4 5-5 6 5 6-6z`} fill="#fff" />
+        </g>
+      </Fair>
+      <g stroke="#fff" strokeWidth=".9" strokeLinecap="round">
+        {(
+          [
+            [9, 56, 1],
+            [26, 44, 0.8],
+            [91, 68, 1.1],
+            [70, 38, 0.7],
+            [6, 92, 0.8],
+            [94, 104, 0.8],
+            [20, 74, 0.6],
+          ] as const
+        ).map(([x, top, size]) => (
+          <path key={x} d="M0-3V3M-2.6-1.5L2.6 1.5M2.6-1.5L-2.6 1.5" transform={`translate(${x} ${top}) scale(${size})`} />
+        ))}
+      </g>
+      <path d={`M-2 ${high + 2}V${high - 9}Q14 ${high - 15} 27 ${high - 6}T60 ${high - 5} 102 ${high - 10}V${high + 2}z`} fill="#fff" />
+    </>
+  )
+}
 function Play({ data, color, save, finish, error }: QuickPlayProps<IceData, IceMove>) {
   const [w] = useState(beginIce)
   const run = useRef({ on: false, idle: 0, finger: 0, target: 0, was: { x: 0, lean: 0 }, fall: 0, tilt: [] as number[] })
@@ -157,10 +205,7 @@ function Play({ data, color, save, finish, error }: QuickPlayProps<IceData, IceM
       error={error}
       {...drag}
     >
-      <Scene
-        label="Il cubetto di ghiaccio sul vassoio che dondola"
-        back={(high) => <Fair high={high} tents="#9fd8f5" ground="#7cc4e8" floor={24} />}
-      >
+      <Scene label="Il cubetto di ghiaccio sul vassoio che dondola" back={(high) => <Winter high={high} />}>
         {(high) => (
           <>
             <g transform={`translate(50 ${high * 0.52})`}>

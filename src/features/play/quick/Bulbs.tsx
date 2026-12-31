@@ -140,9 +140,10 @@ const Night = ({ high }: { high: number }) => {
   const top = boardOf(high)
   return (
     <>
-      <Fair high={top + 34} tents="#33278a" ground="#251a68" floor={34} />
+      <Fair high={top + 34} tents="#33278a" ground="#251a68" floor={34}>
+        <path d={`M84 ${Math.max(22, top - 58)}a9 9 0 1 0 9 11 7.4 7.4 0 0 1-9-11z`} fill="#ffe9a8" />
+      </Fair>
       <path d={`M0 ${top + 20}h100V${high}H0z`} fill="#251a68" />
-      <path d={`M84 ${top - 48}a9 9 0 1 0 9 11 7.4 7.4 0 0 1-9-11z`} fill="#ffe9a8" />
       <g fill="#fff">
         {[
           [9, 44],

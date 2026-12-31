@@ -27,7 +27,18 @@
   cursor: pointer;
 }
 
+/* Il cielo dietro alla pedana, fermo. */
+.scenery {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 3px solid #1d1445;
+  border-radius: 22px;
+  background: #c6e8ff;
+}
+
 .enter {
+  position: relative;
   height: 100%;
   animation: enter 380ms ease-out;
 }

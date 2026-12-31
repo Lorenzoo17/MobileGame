@@ -18,6 +18,7 @@ import {
   type QuickLastProps,
   type QuickPlayProps,
 } from './Quick.tsx'
+import { Clouds, Sun } from './decor.tsx'
 
 /** Quanto salta, quanto è grande, e quanto è alta la corda sopra la testa. */
 const [JUMP, SIZE, ARC] = [17, 25, 58]
@@ -56,7 +57,12 @@ const Friends = () =>
       <path d={`M${s * 3}-17L${-s * 2}-22.6`} stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
     </g>
   ))
-const Legs = () => <path d="M-5-4V0M5-4V0" stroke={INK} strokeWidth="3" strokeLinecap="round" />
+const Legs = () => (
+  <>
+    <path d="M-5-4V-1M5-4V-1" stroke={INK} strokeWidth="3" strokeLinecap="round" />
+    <path d="M-8.4 1q0-3 3-3h2.6V1zM8.4 1q0-3-3-3H2.8V1z" fill="#ff5a5f" stroke={INK} strokeWidth="1" strokeLinejoin="round" />
+  </>
+)
 
 function Play({ data, color, shape, save, finish, error }: QuickPlayProps<RopeData, RopeMove>) {
   const passes = useMemo(() => passesOf(data), [data])
@@ -138,7 +144,19 @@ function Play({ data, color, shape, save, finish, error }: QuickPlayProps<RopeDa
     >
       <Scene
         label={`${count} salti con la corda`}
-        back={(high) => <Fair high={high} tents="#f08c2e" ground="#8f4a2b" floor={footOf(high) + 18} />}
+        back={(high) => (
+          <Fair high={high} tents="#f08c2e" ground="#a0562f" floor={footOf(high) + 18}>
+            <Sun x={82} y={38} />
+            <Clouds
+              color="#ffd9a0"
+              at={[
+                [14, 36, 0.9],
+                [60, 52, 0.7],
+                [97, 62, 0.8],
+              ]}
+            />
+          </Fair>
+        )}
       >
         {(high) => (
           <>

@@ -138,6 +138,26 @@ function spikesOf(a: number, b: number) {
   }).join(' ')
 }
 
+/** Quello che sta dentro a un pezzo di terra: i ciuffi sull'orlo e, sotto, i sassi. Sempre gli stessi nello stesso posto. */
+function Soil({ from, to, soil }: { from: number; to: number; soil: number }) {
+  let blades = ''
+  let stones = ''
+  for (let i = Math.floor(from / 0.5); i <= to / 0.5; i++) {
+    const x = i * 0.5 + chance(i) * 0.3
+    if (x < from + 0.1 || x > to - 0.3) continue
+    blades += `M${f2(x)} 0.27l0.09 ${f2(0.1 + chance(i + 0.3) * 0.14)}l0.09 ${f2(-0.1 - chance(i + 0.3) * 0.14)}z`
+    if (chance(i + 0.6) < 0.55) continue
+    const [y, r] = [0.75 + chance(i + 0.8) * Math.max(0, soil - 1), 0.07 + chance(i + 0.2) * 0.08]
+    stones += `M${f2(x)} ${f2(y)}a${f2(r * 1.4)} ${f2(r)} 0 1 0 ${f2(r * 2.8)} 0a${f2(r * 1.4)} ${f2(r)} 0 1 0 ${f2(-r * 2.8)} 0z`
+  }
+  return (
+    <>
+      <path d={stones} fill="#d7a878" />
+      <path d={blades} fill="#8fd06a" />
+    </>
+  )
+}
+
 function Ground({ pits, left, right, soil }: { pits: Pit[]; left: number; right: number; soil: number }) {
   const parts = grassBetween(pits, left, right)
   const holes = pits.filter(([a, b]) => b > left && a < right)
@@ -156,6 +176,8 @@ function Ground({ pits, left, right, soil }: { pits: Pit[]; left: number; right:
           <rect x={f2(a)} y="0.9" width={f2(b - a)} height="0.35" fill="#9e6c41" />
           <rect x={f2(a)} y="2.1" width={f2(b - a)} height="0.25" fill="#9e6c41" />
           <rect x={f2(a)} y="-0.02" width={f2(b - a)} height="0.3" fill="#8fd06a" />
+          <rect x={f2(a)} y="-0.02" width={f2(b - a)} height="0.1" fill="#b4e890" />
+          <Soil from={a} to={b} soil={soil} />
           <path d={`M${f2(a)} ${f2(soil + 1)}V0H${f2(b)}V${f2(soil + 1)}`} className={css.edge} />
         </g>
       ))}

@@ -18,6 +18,7 @@ import {
   type QuickLastProps,
   type QuickPlayProps,
 } from './Quick.tsx'
+import { Clouds, Sun } from './decor.tsx'
 import css from './Quick.module.css'
 
 const COLORS = [YELLOW, '#ff8270', MINT, '#ffa6d5', '#ffffff']
@@ -33,7 +34,9 @@ const Balloon = ({ n, color }: { n: number; color: string }) => (
     <path d="M0 11q2 2 0 4t0 3" fill="none" stroke={INK} strokeWidth=".7" />
     <path d="M0 8.6l-2.2 3.2h4.4z" fill={color} stroke={INK} strokeWidth=".9" strokeLinejoin="round" />
     <ellipse rx="8.4" ry="9.4" fill={color} stroke={INK} strokeWidth="1" />
-    <path d="M-5.4-3.4q.8-2.8 3-3.8" fill="none" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" opacity=".8" />
+    <path d="M7.8-1.6Q8.4 7.6-1 8.8-6 8.4-7.2 4.4 4.4 8 7.8-1.6z" fill={INK} opacity=".13" />
+    <path d="M-5.6-3q.8-3 3.2-4.2" fill="none" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" opacity=".9" />
+    <circle cx="-6" cy="-.4" r=".7" fill="#fff" opacity=".9" />
     <text y="3.3" fontSize="9.4" fontWeight="900" textAnchor="middle" fill={INK}>
       {n}
     </text>
@@ -109,7 +112,19 @@ function Play({ data, startedAt, save, finish, error }: QuickPlayProps<OrderData
     >
       <Scene
         label={`Palloncini numerati: cerca il ${popped + 1}`}
-        back={(high) => <Fair high={high} tents="#74cdf5" ground="#7ed491" floor={16} />}
+        back={(high) => (
+          <Fair high={high} tents="#74cdf5" ground="#7ed491" floor={16}>
+            <Sun x={86} y={34} />
+            <Clouds
+              at={[
+                [14, 40, 0.9],
+                [66, 58, 0.8],
+                [30, 82, 0.7],
+                [92, 96, 0.9],
+              ]}
+            />
+          </Fair>
+        )}
       >
         {(high) =>
           // I numeri bassi si disegnano per ultimi: chi tocca prima sta sempre davanti.

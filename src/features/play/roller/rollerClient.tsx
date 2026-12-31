@@ -42,6 +42,8 @@ import {
 import type { Vec3 } from '../iso/Solid.tsx'
 import { Arrows, SteerHint, useSteer } from '../iso/steer.tsx'
 import { blockVerts, boardBox, RollerBoard, rolled, settle, standing } from './RollerBoard.tsx'
+import { Clouds } from '../quick/decor.tsx'
+import { Scene } from '../quick/Quick.tsx'
 import css from './rollerClient.module.css'
 
 /** Un quarto di giro. */
@@ -164,6 +166,9 @@ function Play({ current, round, pending, error, color, onMove }: RoundPlayProps<
         <span>{movesText(moves.current.length)}</span>
       </div>
       <div className={css.stage} {...steer}>
+        <div className={css.scenery} aria-hidden="true">
+          <Scene label="" back={Sky} />
+        </div>
         <div className={css.enter}>
           <RollerBoard
             svgRef={svg}
@@ -186,6 +191,20 @@ function Play({ current, round, pending, error, color, onMove }: RoundPlayProps<
     </div>
   )
 }
+
+/** Il cielo dietro alla pedana: solo due nuvole chiare e una collina, per non distrarre dalle caselle. */
+const Sky = (high: number) => (
+  <>
+    <Clouds
+      color="#dff2ff"
+      at={[
+        [16, high * 0.12, 0.9],
+        [85, high * 0.2, 0.7],
+      ]}
+    />
+    <path d={`M0 ${high * 0.84}Q34 ${high * 0.76} 62 ${high * 0.83}T100 ${high * 0.81}V${high + 2}H0z`} fill="#b5e3c6" />
+  </>
+)
 
 /** Il blocco fermo letto dai suoi spigoli: serve solo per colorare le caselle giuste dopo il giro. */
 function blockAt(verts: Vec3[]) {

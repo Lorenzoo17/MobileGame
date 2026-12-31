@@ -14,8 +14,10 @@ import {
   type StackMove,
 } from '../../../../shared/quick/stack.ts'
 import { play } from '../../../audio/engine.ts'
-import { Count, Finger, INK, makeQuick, Stage, useKeys, useTicks, type QuickLastProps, type QuickPlayProps } from './Quick.tsx'
+import { Count, Finger, INK, makeQuick, Scene, Stage, useKeys, useTicks, type QuickLastProps, type QuickPlayProps } from './Quick.tsx'
 import { colorOf, TowerView, type Film } from './TowerView.tsx'
+import { Bunting, Clouds, Fair, Stars } from './decor.tsx'
+import css from './Quick.module.css'
 
 const SKY = 'linear-gradient(#6b5bd2, #ffa6d5 75%, #ffd9a0)'
 
@@ -75,6 +77,37 @@ function Play({ data, save, finish, error }: QuickPlayProps<StackData, StackMove
       error={error}
       onPointerDown={tap}
     >
+      <Scene
+        label=""
+        back={(high) => (
+          <>
+            <Stars
+              at={[
+                [9, 36, 0.8],
+                [90, 30, 0.9],
+                [72, 44],
+                [24, 28],
+                [94, 60],
+                [5, 58],
+              ]}
+            />
+            <Clouds
+              color="#ffe3ef"
+              at={[
+                [16, high * 0.44, 1],
+                [88, high * 0.34, 0.9],
+                [92, high * 0.62, 1.1],
+                [6, high * 0.7, 0.9],
+              ]}
+            />
+            <Bunting />
+          </>
+        )}
+      />
+      {/* La fiera resta giù man mano che la torre sale. */}
+      <div className={css.below} style={{ transform: `translateY(${Math.min(100, n * 5)}%)` }}>
+        <Scene label="" back={(high) => <Fair high={high} tents="#e58fc0" ground="#8f6fd0" floor={34} lights={false} />} />
+      </div>
       <div style={{ position: 'absolute', inset: 0 }} role="img" aria-label={`Una torre di ${n} blocchi`}>
         <TowerView stack={w} hue={data.hue} film={film} />
       </div>

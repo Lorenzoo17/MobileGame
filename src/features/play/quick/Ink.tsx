@@ -13,7 +13,8 @@ import {
   type InkMove,
 } from '../../../../shared/quick/ink.ts'
 import { play } from '../../../audio/engine.ts'
-import { Count, Finger, INK, makeQuick, Stage, YELLOW, type QuickLastProps, type QuickPlayProps } from './Quick.tsx'
+import { Count, Finger, INK, makeQuick, Scene, Stage, YELLOW, type QuickLastProps, type QuickPlayProps } from './Quick.tsx'
+import { Fair } from './decor.tsx'
 import css from './Quick.module.css'
 
 /** I quattro colori, nell'ordine dei bottoni: i nomi e le tinte. */
@@ -91,6 +92,10 @@ function Play({ data, save, finish, error }: QuickPlayProps<InkData, InkMove>) {
       over={over ? 'Tempo!' : null}
       error={error}
     >
+      <Scene
+        label=""
+        back={(high) => <Fair high={high} tents={read ? '#5038b0' : '#f3a53a'} ground={read ? '#3c2791' : '#d98324'} floor={38} />}
+      />
       <div className={`${css.board} ${css.card} ${read ? css.read : ''} ${stunned ? css.shake : ''}`} aria-live="polite">
         <p key={read ? 'leggi' : 'inchiostro'} className={css.ask}>
           {read ? 'LEGGI la parola' : 'Tocca l’INCHIOSTRO'}

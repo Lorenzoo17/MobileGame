@@ -15,7 +15,61 @@
   opacity: 0.85;
 }
 
-.rail,
+.stripe {
+  fill: #fbd3e4;
+}
+
+.shelf,
+.floor {
+  fill: #eaa6c4;
+}
+
+.bracket,
+.toy {
+  fill: #f2b9d2;
+}
+
+.board {
+  fill: none;
+  stroke: #cf83a6;
+  stroke-width: 0.5;
+}
+
+.bulb {
+  fill: #ffe680;
+  stroke: #1d1445;
+  stroke-width: 0.35;
+}
+
+.shadow {
+  fill: #1d1445;
+  opacity: 0.16;
+}
+
+.rail {
+  fill: #8f7fe0;
+  stroke: #1d1445;
+  stroke-width: 0.6;
+}
+
+.truss {
+  fill: none;
+  stroke: #c9bfff;
+  stroke-width: 0.6;
+}
+
+.trolley {
+  fill: #ffd43b;
+  stroke: #1d1445;
+  stroke-width: 0.6;
+}
+
+.cog {
+  fill: #ffffff;
+  stroke: #1d1445;
+  stroke-width: 0.5;
+}
+
 .track {
   fill: #e7b9cf;
 }
@@ -34,7 +88,14 @@
 }
 
 .pedestal {
-  fill: #2a7f78;
+  fill: #36a197;
+  stroke: #1d1445;
+  stroke-width: 0.6;
+}
+
+.pedestalSide {
+  stroke: #1d1445;
+  stroke-width: 0.6;
 }
 
 .pedestalSide,

@@ -2,7 +2,8 @@ import { useRef, useState } from 'react'
 import { MATHS_LIMIT_MS, mathsRules, SUMS, WRONG_MS, type MathsData, type MathsMove } from '../../../../shared/quick/maths.ts'
 import { play } from '../../../audio/engine.ts'
 import { secondsText } from '../games/words.ts'
-import { Count, Finger, INK, makeQuick, MINT, Stage, useTicks, YELLOW, type QuickLastProps, type QuickPlayProps } from './Quick.tsx'
+import { Count, Finger, INK, makeQuick, Scene, MINT, Stage, useTicks, YELLOW, type QuickLastProps, type QuickPlayProps } from './Quick.tsx'
+import { Fair } from './decor.tsx'
 import css from './Quick.module.css'
 
 function Play({ data, startedAt, save, finish, error }: QuickPlayProps<MathsData, MathsMove>) {
@@ -45,7 +46,12 @@ function Play({ data, startedAt, save, finish, error }: QuickPlayProps<MathsData
       over={over ? 'Finito!' : null}
       error={error}
     >
+      <Scene label="" back={(high) => <Fair high={high} tents="#69b7a3" ground="#4d9d88" floor={38} />} />
       <div className={css.board} aria-live="polite">
+        {/* Gli scarabocchi di gesso rimasti sulla lavagna. */}
+        <svg viewBox="0 0 100 50" className={css.chalk} aria-hidden="true">
+          <path d="M8 6v8M4 10h8M88 7l6 6M94 7l-6 6M6 41h8M86 41h9M90.5 37.6v.1M90.5 44.4v.1M22 5q4-3 7 0t7 0M70 46h9" />
+        </svg>
         <span key={at}>{data.sums[at]!.text}</span>
       </div>
       {slip && (

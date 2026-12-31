@@ -37,7 +37,7 @@ const FOOT = 32
 
 const Leaf = ({ r }: { r: number }) => (
   <>
-    <circle cy="1.6" r={r} fill="#1f7f8e" opacity=".5" />
+    <circle cy="1.8" r={r * 1.03} fill="#125e6d" opacity=".45" />
     <path
       d={`M0 0L${r * 0.26} ${r * 0.965}A${r} ${r} 0 1 0 ${-r * 0.26} ${r * 0.965}z`}
       fill="#5ecb6b"
@@ -45,8 +45,34 @@ const Leaf = ({ r }: { r: number }) => (
       strokeWidth="1"
       strokeLinejoin="round"
     />
+    {/* Le nervature, che partono dal centro. */}
+    <path
+      d={[-140, -105, -70, -35, 0, 35, 70, 105, 140]
+        .map((turn) => {
+          const [x, y] = [Math.sin((turn * Math.PI) / 180) * r, -Math.cos((turn * Math.PI) / 180) * r]
+          return `M${(x * 0.5).toFixed(1)} ${(y * 0.5).toFixed(1)}L${(x * 0.88).toFixed(1)} ${(y * 0.88).toFixed(1)}`
+        })
+        .join('')}
+      stroke="#3fa752"
+      strokeWidth=".9"
+      strokeLinecap="round"
+    />
+    <path
+      d={`M${-r * 0.86} ${-r * 0.24}A${r * 0.9} ${r * 0.9} 0 0 1 ${-r * 0.24} ${-r * 0.86}`}
+      fill="none"
+      stroke="#c9f5b6"
+      strokeWidth="1.2"
+      strokeLinecap="round"
+    />
     <circle r={r * RINGS[1]!} fill="#8be08a" />
     <circle r={r * RINGS[0]!} fill={YELLOW} stroke={INK} strokeWidth=".6" />
+    <path
+      d={`M${-r * RINGS[0]! * 0.55} ${-r * RINGS[0]! * 0.3}q.6-1 1.6-1.1`}
+      fill="none"
+      stroke="#fff"
+      strokeWidth=".7"
+      strokeLinecap="round"
+    />
   </>
 )
 /** La ranocchia vista dall'alto, che guarda in su. */
@@ -70,21 +96,71 @@ const Froggy = ({ color, legs }: { color: string; legs?: boolean }) => (
   </g>
 )
 /** Lo stagno: qualche onda e le canne ai bordi. */
-const Pond = ({ high }: { high: number }) => (
-  <>
-    <g fill="none" stroke="#5cc4d1" strokeWidth="1.3" strokeLinecap="round">
-      {Array.from({ length: 12 }, (_, i) => (
-        <path key={i} d={`M${(i * 37) % 86} ${24 + ((i * 53) % Math.max(1, high - 40))}q4-3 8 0t8 0`} />
-      ))}
-    </g>
-    {[0, 1].map((side) => (
-      <g key={side} transform={side ? `translate(100 ${high}) scale(-1 1)` : `translate(0 ${high})`} strokeLinecap="round">
-        <path d="M3 0V-26M8 2V-18M13 2V-10" stroke="#2f8f57" strokeWidth="2.4" />
-        <path d="M3-26V-34M8-18V-25" stroke="#8a5a34" strokeWidth="4.4" />
+const Pond = ({ high }: { high: number }) => {
+  const at = (part: number) => part * high
+  return (
+    <>
+      {/* Le chiazze d'acqua più chiara e più fonda. */}
+      <path d={`M-4 ${at(0.12)}Q30 ${at(0.05)} 46 ${at(0.2)}T20 ${at(0.42)}-4 ${at(0.4)}z`} fill="#fff" opacity=".07" />
+      <path d={`M104 ${at(0.46)}Q66 ${at(0.42)} 60 ${at(0.6)}T84 ${at(0.82)} 104 ${at(0.8)}z`} fill="#fff" opacity=".07" />
+      <path d={`M104 ${at(0.06)}Q74 ${at(0.12)} 80 ${at(0.26)}T104 ${at(0.34)}z`} fill="#0f5f70" opacity=".22" />
+      <path d={`M-4 ${at(0.55)}Q26 ${at(0.56)} 22 ${at(0.72)}T-4 ${at(0.86)}z`} fill="#0f5f70" opacity=".22" />
+      <g fill="none" stroke="#5cc4d1" strokeWidth="1.3" strokeLinecap="round">
+        {Array.from({ length: 12 }, (_, i) => (
+          <path key={i} d={`M${(i * 37) % 86} ${24 + ((i * 53) % Math.max(1, high - 40))}q4-3 8 0t8 0`} />
+        ))}
       </g>
-    ))}
-  </>
-)
+      {/* I pesci, ombre sott'acqua. */}
+      {(
+        [
+          [24, 0.3, 28],
+          [78, 0.52, -150],
+          [30, 0.66, -30],
+        ] as const
+      ).map(([x, y, turn]) => (
+        <path
+          key={x}
+          d="M-6 0Q-1-3.6 4-.8L7.4-3v6L4 .8Q-1 3.6-6 0z"
+          transform={`translate(${x} ${at(y)}) rotate(${turn})`}
+          fill="#0f5f70"
+          opacity=".4"
+        />
+      ))}
+      {/* Le sponde: erba e sassi. */}
+      {[0, 1].map((side) => (
+        <g key={side} transform={side ? 'translate(100 0) scale(-1 1)' : undefined} stroke={INK} strokeWidth=".9" strokeLinejoin="round">
+          <path d={`M-3-3H7Q3 ${at(0.12)} 6 ${at(0.24)}T3 ${at(0.48)} 6 ${at(0.72)} 4 ${at(0.88)} 9 ${high + 3}H-3z`} fill="#4fae62" />
+          <path
+            d={`M-3-3H4Q0 ${at(0.12)} 3 ${at(0.24)}T0 ${at(0.48)} 3 ${at(0.72)} 1 ${at(0.88)} 6 ${high + 3}H-3z`}
+            fill="#68c777"
+            stroke="none"
+          />
+          {[0.2, 0.44, 0.7].map((y, i) => (
+            <g key={y} transform={`translate(${5 + (i % 2)} ${at(y + side * 0.09)})`}>
+              <ellipse rx="4.6" ry="3.4" fill="#b9c0d4" />
+              <path d="M-2.4-1.2q1.2-1 2.6-.8" stroke="#fff" strokeLinecap="round" fill="none" />
+              <ellipse cx="2.2" cy="4" rx="3" ry="2.2" fill="#9aa3bd" />
+            </g>
+          ))}
+          {/* Un fiore di ninfea. */}
+          <g transform={`translate(${side ? 15 : 13} ${at(side ? 0.36 : 0.52)})`} strokeWidth=".7">
+            {[-60, 60, -30, 30, 0].map((turn) => (
+              <path key={turn} d="M0 2Q-3-2 0-6 3-2 0 2z" transform={`rotate(${turn})`} fill={turn ? '#ff9fd0' : '#ffd0e8'} />
+            ))}
+            <circle cy=".6" r="1.3" fill={YELLOW} />
+          </g>
+          <g transform={`translate(0 ${high})`} strokeLinecap="round" stroke="none">
+            <path d="M3 0V-26M8 2V-18M13 2V-10" stroke="#2f8f57" strokeWidth="2.4" />
+            <path d="M5 0Q5-14 12-22M10 2Q12-8 18-12" stroke="#3fa752" strokeWidth="2" fill="none" />
+            <path d="M3-26V-34M8-18V-25" stroke={INK} strokeWidth="6" />
+            <path d="M3-26V-34M8-18V-25" stroke="#8a5a34" strokeWidth="4.2" />
+            <path d="M2.2-33V-29M7.2-24V-21" stroke="#b9804f" strokeWidth="1" />
+          </g>
+        </g>
+      ))}
+    </>
+  )
+}
 
 type Phase = 'aspetta' | 'carica' | 'vola' | 'scorre' | 'fine'
 function Play({ data, color, save, finish, error }: QuickPlayProps<FrogData, FrogMove>) {

@@ -31,6 +31,7 @@ import {
   type QuickLastProps,
   type QuickPlayProps,
 } from './Quick.tsx'
+import { Clouds } from './decor.tsx'
 import css from './Quick.module.css'
 
 const SIDES = ['sinistra', 'destra'] as const
@@ -41,8 +42,17 @@ const sizeOf = (balloon: number, part: number) => 16 + (FULL[balloon]! - 16) * M
 
 const Balloon = ({ size, color, shape }: { size: number; color: string; shape: AvatarShape }) => (
   <>
+    <path d={`M0 ${size / 2 + 3}q3 5 0 9t1 9`} fill="none" stroke={INK} strokeWidth="1" strokeLinecap="round" />
     <path d={`M0 ${size / 2 - 1}l-3 5h6z`} fill={color} stroke={INK} strokeWidth="1.3" strokeLinejoin="round" />
     <Buddy color={color} shape={shape} size={size} edge={1} />
+    <path
+      d={`M${-size * 0.25} ${-size * 0.13}Q${-size * 0.21} ${-size * 0.24} ${-size * 0.11} ${-size * 0.28}`}
+      fill="none"
+      stroke="#fff"
+      strokeWidth={size * 0.045}
+      strokeLinecap="round"
+      opacity=".75"
+    />
   </>
 )
 const BITS = Array.from({ length: 12 }, (_, i) => ({ a: (i * Math.PI) / 6, far: 24 + ((i * 7) % 5) * 3 }))
@@ -129,7 +139,19 @@ function Play({ data, color, shape, save, finish, error }: QuickPlayProps<Inflat
     >
       <Scene
         label={`Palloncino ${at + 1} di ${total}, pieno al ${Math.round(part * 100)}%`}
-        back={(high) => <Fair high={high} tents="#f792bf" ground="#d45f98" floor={52} />}
+        back={(high) => (
+          <Fair high={high} tents="#f792bf" ground="#d45f98" floor={52}>
+            <Clouds
+              color="#ffe0ee"
+              at={[
+                [13, 48, 0.9],
+                [89, 40, 0.8],
+                [93, 84, 0.7],
+                [7, 92, 0.7],
+              ]}
+            />
+          </Fair>
+        )}
       >
         {(high) => {
           // Il palloncino sta fra le spie in alto e le pompe in basso.
@@ -183,12 +205,16 @@ function Play({ data, color, shape, save, finish, error }: QuickPlayProps<Inflat
   )
 }
 const Pump = ({ down }: { down: boolean }) => (
-  <g stroke={INK} strokeWidth="2.6" strokeLinejoin="round">
+  <g stroke={INK} strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round">
+    <path d="M41 44q9 0 9-9t8-9" fill="none" strokeWidth="6.4" />
+    <path d="M41 44q9 0 9-9t8-9" fill="none" stroke="#fff4e0" strokeWidth="2.4" />
     <g transform={`translate(0 ${down ? 11 : 0})`}>
       <rect x="27.5" y="10" width="5" height="26" fill="#fff" />
       <rect x="14" y="5" width="32" height="9" rx="4.5" fill={YELLOW} />
+      <path d="M19 8.4h12" stroke="#fff" strokeWidth="2" />
     </g>
     <rect x="19" y="29" width="22" height="22" rx="4" fill="#fff4e0" />
+    <path d="M20.4 37h19.2M20.4 43h19.2" stroke={CORAL} strokeWidth="3" strokeLinecap="butt" />
     <rect x="12" y="48" width="36" height="8" rx="4" fill="#fff" />
   </g>
 )

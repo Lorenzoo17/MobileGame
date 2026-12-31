@@ -13,7 +13,8 @@ import {
 } from '../../../../shared/quick/odd.ts'
 import { silhouetteOf } from '../../../components/Avatar.tsx'
 import { play } from '../../../audio/engine.ts'
-import { Count, Finger, INK, makeQuick, MINT, Stage, YELLOW, type QuickLastProps, type QuickPlayProps } from './Quick.tsx'
+import { Count, Finger, INK, makeQuick, Scene, MINT, Stage, YELLOW, type QuickLastProps, type QuickPlayProps } from './Quick.tsx'
+import { BigTop, Bunting, Curtains, Planks } from './decor.tsx'
 import css from './Quick.module.css'
 
 const COLORS = [YELLOW, '#ff8270', MINT, '#74ccff', '#ffa6d5']
@@ -104,6 +105,17 @@ function Play({ data, save, finish, error }: QuickPlayProps<OddData, OddMove>) {
       over={over ? 'Tempo!' : null}
       error={error}
     >
+      <Scene
+        label=""
+        back={(high) => (
+          <>
+            <BigTop high={high} color="#3b2f86" />
+            <Planks high={high} floor={high * 0.16} color="#6a4a9c" />
+            <Curtains high={high} color="#6a3fc4" wide={9} />
+            <Bunting />
+          </>
+        )}
+      />
       <div key={now.found} className={css.crowd} style={{ '--cols': crowd.cols, '--rows': crowd.rows } as React.CSSProperties}>
         {Array.from({ length: crowd.cols * crowd.rows }, (_, i) => (
           <button

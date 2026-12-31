@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { centerRules, PAPER, percentOf, SHAPES, type CenterData, type CenterMove, type Shape } from '../../../../shared/quick/center.ts'
 import { play } from '../../../audio/engine.ts'
 import { percentText } from '../games/words.ts'
 import {
+  CORAL,
   Count,
   Fair,
   Finger,
@@ -17,6 +18,7 @@ import {
   type QuickLastProps,
   type QuickPlayProps,
 } from './Quick.tsx'
+import { Easel } from './decor.tsx'
 import css from './Quick.module.css'
 
 /** Quanto si guarda dov'era il centro. */
@@ -37,30 +39,46 @@ function outline({ kind, w, h }: Shape) {
   if (kind === 'cerchio' || kind === 'ovale') return `M${-w / 2} 0a${w / 2} ${h / 2} 0 1 0 ${w} 0a${w / 2} ${h / 2} 0 1 0 ${-w} 0z`
   return `M${-w / 2} ${-h / 2}h${w}v${h}h${-w}z`
 }
-const Figure = ({ shape, color }: { shape: Shape; color: string }) => (
-  <path
-    d={outline(shape)}
-    transform={`translate(${shape.x} ${shape.y}) rotate(${shape.turn})`}
-    fill={color}
-    stroke={INK}
-    strokeWidth="12"
-    strokeLinejoin="round"
-  />
-)
+const Figure = ({ shape, color }: { shape: Shape; color: string }) => {
+  const id = `tratto${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
+  const d = outline(shape)
+  const turned = `rotate(${shape.turn})`
+  return (
+    <>
+      {/* Le righe del pastello: seguono il foglio e non la figura, così non fanno da squadra. */}
+      <pattern id={id} width="34" height="34" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
+        <rect width="34" height="34" fill={color} />
+        <path d="M0 9H34M0 26H34" stroke="#fff" strokeWidth="6" opacity=".28" />
+      </pattern>
+      <path d={d} transform={`translate(${shape.x + 9} ${shape.y + 15}) ${turned}`} fill={INK} opacity=".16" />
+      <g transform={`translate(${shape.x} ${shape.y}) ${turned}`} strokeLinejoin="round">
+        <path d={d} fill={color} />
+        <path d={d} fill={`url(#${id})`} stroke={INK} strokeWidth="13" />
+      </g>
+    </>
+  )
+}
 const Aim = ({ x, y, size = 1, color = INK }: { x: number; y: number; size?: number; color?: string }) => (
   <g transform={`translate(${x} ${y}) scale(${size})`} fill="none" strokeLinecap="round">
-    <g stroke="#fff" strokeWidth="18">
+    <circle r="52" fill="#fff" opacity=".35" />
+    <g stroke="#fff" strokeWidth="22">
       <circle r="52" />
-      <path d="M0-84V-22M0 84V22M-84 0H-22M84 0H22" />
+      <path d="M0-90V-22M0 90V22M-90 0H-22M90 0H22" />
     </g>
-    <g stroke={color} strokeWidth="8">
+    <g stroke={color} strokeWidth="10">
       <circle r="52" />
-      <path d="M0-84V-22M0 84V22M-84 0H-22M84 0H22" />
+      <path d="M0-90V-22M0 90V22M-90 0H-22M90 0H22" />
     </g>
-    <circle r="7" fill={color} stroke="#fff" strokeWidth="3" />
+    <path d="M0-88V-66M0 88V66M-88 0H-66M88 0H66" stroke={color === INK ? CORAL : YELLOW} strokeWidth="6" />
+    <circle r="8" fill={color === INK ? CORAL : color} stroke="#fff" strokeWidth="3" />
   </g>
 )
-const Truth = ({ shape }: { shape: Shape }) => <circle cx={shape.x} cy={shape.y} r="17" fill={MINT} stroke={INK} strokeWidth="8" />
+const Truth = ({ shape }: { shape: Shape }) => (
+  <g transform={`translate(${shape.x} ${shape.y})`} stroke={INK}>
+    <circle r="25" fill="#fff" strokeWidth="8" />
+    <circle r="13" fill={MINT} strokeWidth="6" />
+  </g>
+)
 
 function Play({ data, save, finish, error }: QuickPlayProps<CenterData, CenterMove>) {
   const [points, setPoints] = useState<[number, number][]>([])
@@ -110,7 +128,7 @@ function Play({ data, save, finish, error }: QuickPlayProps<CenterData, CenterMo
       <Scene label="" back={(high) => <Fair high={high} tents="#5a49a8" ground="#33276d" floor={30} />} />
       <div className={css.paper}>
         <svg ref={paper} viewBox={`0 0 ${PAPER} ${PAPER}`} role="img" aria-label="Metti il mirino al centro della figura">
-          <rect width={PAPER} height={PAPER} rx="50" fill="#fff4e0" />
+          <Easel size={PAPER} />
           <Figure shape={shape} color={COLORS[n]!} />
           {looking && (
             <>
@@ -145,7 +163,7 @@ function Last({ data, move, color }: QuickLastProps<CenterData, CenterMove>) {
     <svg viewBox="0 0 1500 1000" style={{ background: '#4a3a94' }}>
       {data.shapes.map((shape, i) => (
         <g key={i} transform={`translate(${(i % 3) * 490 + (i > 2 ? 265 : 20)} ${i > 2 ? 510 : 20}) scale(.47)`}>
-          <rect width={PAPER} height={PAPER} rx="60" fill="#fff4e0" />
+          <rect width={PAPER} height={PAPER} rx="50" fill="#fffaf0" stroke="#c98b52" strokeWidth="22" />
           <Figure shape={shape} color={COLORS[i]!} />
           <Truth shape={shape} />
           {move.points[i] && (
@@ -165,7 +183,7 @@ function Last({ data, move, color }: QuickLastProps<CenterData, CenterMove>) {
 const SAMPLE: Shape = { kind: 'rettangolo', x: 500, y: 480, w: 620, h: 340, turn: -18 }
 const Sheet = ({ aim, truth }: { aim: [number, number]; truth?: boolean }) => (
   <g transform="scale(.1)">
-    <rect width="1000" height="1000" fill="#fff4e0" />
+    <rect width="1000" height="1000" fill="#fffaf0" stroke="#c98b52" strokeWidth="60" />
     <Figure shape={SAMPLE} color="#74ccff" />
     {truth && <Truth shape={SAMPLE} />}
     <Aim x={aim[0]} y={aim[1]} size={1.5} />

@@ -19,6 +19,7 @@ import {
   type RoundPlayProps,
   type RoundRevealProps,
 } from '../rounds/RoundFlow.tsx'
+import { CORAL, Fair, INK, MINT, YELLOW } from './decor.tsx'
 import css from './Quick.module.css'
 
 /*
@@ -27,10 +28,7 @@ import css from './Quick.module.css'
  * Ogni gioco, nel suo file, mette solo la sua scena e l'immagine di com'è finita.
  */
 
-export const INK = '#1d1445'
-export const YELLOW = '#ffd43b'
-export const CORAL = '#ff5a5f'
-export const MINT = '#4be0b0'
+export { CORAL, Fair, INK, MINT, YELLOW }
 
 /** Quanto si guarda com'è andata prima di passare al risultato. */
 const END_PAUSE_MS = 1_300
@@ -259,26 +257,6 @@ export function Scene({
           {children(high)}
         </svg>
       )}
-    </>
-  )
-}
-
-const FLAGS = [YELLOW, CORAL, MINT, '#74ccff', '#ffa6d5']
-/** Lo sfondo di tutti: una fila di bandierine e, in fondo, i tendoni della fiera e il prato. */
-export function Fair({ high, tents, ground, floor = 24 }: { high: number; tents: string; ground: string; floor?: number }) {
-  return (
-    <>
-      <path d="M-2 1Q50 16 102 1" fill="none" stroke={INK} strokeWidth=".6" opacity=".5" />
-      {Array.from({ length: 11 }, (_, i) => {
-        const x = 4 + i * 9.2
-        const y = 1 + 30 * (x / 100) * (1 - x / 100)
-        return <path key={i} d={`M${x - 3} ${y}h6l-3 6.4z`} fill={FLAGS[i % FLAGS.length]} />
-      })}
-      <g fill={tents} transform={`translate(0 ${high - floor})`}>
-        <path d="M-4 2V-14L12-28 28-14V2zM30 2V-9L41-19 52-9V2zM60 2V-16L79-33 98-16V2z" />
-        <path d="M11.4-34h1.2v7h-1.2zM40.4-24h1.2v6h-1.2zM78.4-39h1.2v7h-1.2z" />
-      </g>
-      <path d={`M0 ${high - floor}q50-5 100 0V${high + 2}H0z`} fill={ground} />
     </>
   )
 }

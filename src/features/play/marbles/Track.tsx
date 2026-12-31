@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { memo, useId, type ReactNode } from 'react'
 import {
   BAR_RADIUS,
   FOUL,
@@ -137,26 +137,66 @@ const RAIL = 0.38
 const RAIL_HIGH = 0.45
 const FRONT = -0.3
 
-function ObstacleArt({ o }: { o: Obstacle }) {
-  if (o.kind === 'paletto')
-    return (
-      <g>
-        <Prism base={circle(o.at, POST_RADIUS, 20)} z0={0} z1={0.62} color="#74ccff" top="#fbf1dc" round />
-        <polygon points={flat(circle(o.at, POST_RADIUS * 0.45, 14), 0.62)} fill="#e5484d" className={css.ink} />
-      </g>
-    )
-  const [ax, ay] = o.a
-  const [bx, by] = o.b
+/** L'ombra di un pezzo sul legno: la sua base, spostata un po'. */
+const Shadow = ({ base }: { base: Point[] }) => (
+  <polygon points={flat(base.map(([x, y]) => [x + 0.13, y - 0.1]))} fill={INK} opacity="0.2" />
+)
+const barOf = (a: Point, b: Point): Point[] => {
+  const [[ax, ay], [bx, by]] = [a, b]
   const len = Math.sqrt((bx - ax) ** 2 + (by - ay) ** 2) || 1
   const [nx, ny] = [(-(by - ay) / len) * BAR_RADIUS, ((bx - ax) / len) * BAR_RADIUS]
-  const base: Point[] = [
+  return [
     [ax - nx, ay - ny],
     [bx - nx, by - ny],
     [bx + nx, by + ny],
     [ax + nx, ay + ny],
   ]
-  return <Prism base={base} z0={0} z1={0.42} color="#c98b52" top="#e0a96a" />
 }
+/** Un segno piatto sopra al legno: una linea fra due punti, a una certa altezza. */
+const Mark = ({ from, to, z = 0, className }: { from: Point; to: Point; z?: number; className?: string }) => {
+  const [x1, y1] = project([...from, z])
+  const [x2, y2] = project([...to, z])
+  return <line x1={f1(x1)} y1={f1(y1)} x2={f1(x2)} y2={f1(y2)} className={className} />
+}
+
+const ObstacleArt = memo(function ObstacleArt({ o }: { o: Obstacle }) {
+  if (o.kind === 'paletto') {
+    const base = circle(o.at, POST_RADIUS, 20)
+    return (
+      <g>
+        <Shadow base={base} />
+        <Prism base={base} z0={0} z1={0.26} color="#3d8bff" round />
+        <Prism base={base} z0={0.26} z1={0.42} color="#fff7e6" round />
+        <Prism base={base} z0={0.42} z1={0.68} color="#74ccff" top="#fbf1dc" round />
+        <polygon points={flat(circle(o.at, POST_RADIUS * 0.58, 16), 0.68)} fill="#e5484d" className={css.ink} />
+        <polygon points={flat(circle([o.at[0] - 0.07, o.at[1] + 0.07], POST_RADIUS * 0.18, 10), 0.68)} fill="#ffffff" opacity="0.8" />
+      </g>
+    )
+  }
+  const base = barOf(o.a, o.b)
+  const along = (t: number): Point => [o.a[0] + (o.b[0] - o.a[0]) * t, o.a[1] + (o.b[1] - o.a[1]) * t]
+  const [ux, uy] = [base[3]![0] - base[0]![0], base[3]![1] - base[0]![1]]
+  // Le strisce bianche e rosse, come le sbarre della fiera.
+  const stripe = (t: number): Point[] => {
+    const [p, q] = [along(t), along(t + 0.12)]
+    return [
+      [p[0] - ux / 2, p[1] - uy / 2],
+      [q[0] - ux / 2, q[1] - uy / 2],
+      [q[0] + ux / 2, q[1] + uy / 2],
+      [p[0] + ux / 2, p[1] + uy / 2],
+    ]
+  }
+  return (
+    <g>
+      <Shadow base={base} />
+      <Prism base={base} z0={0} z1={0.42} color="#e0a02a" top="#ffd43b" />
+      {[0.12, 0.44, 0.76].map((t) => (
+        <polygon key={t} points={flat(stripe(t), 0.42)} fill="#e5484d" />
+      ))}
+      <polygon points={flat(base, 0.42)} fill="none" className={css.ink} />
+    </g>
+  )
+})
 const obstacleY = (o: Obstacle) => (o.kind === 'paletto' ? o.at[1] : Math.max(o.a[1], o.b[1]))
 
 // ---------------------------------------------------------------- Le biglie
@@ -175,6 +215,11 @@ function MarbleArt({ m, shine }: { m: DrawnMarble; shine: string }) {
         d={`M${f1(cx - r * 0.62)} ${f1(cy + r * 0.25)}q${f1(r * 0.5)} ${f1(-r * 0.75)} ${f1(r * 1.2)} ${f1(-r * 0.1)}`}
         className={css.swirl}
         strokeWidth={f1(r * 0.28)}
+      />
+      <path
+        d={`M${f1(cx - r * 0.35)} ${f1(cy + r * 0.62)}q${f1(r * 0.5)} ${f1(-r * 0.5)} ${f1(r * 1.05)} ${f1(-r * 0.2)}`}
+        className={css.swirl}
+        strokeWidth={f1(r * 0.16)}
       />
       <circle cx={f1(cx)} cy={f1(cy)} r={f1(r)} fill={`url(#${shine})`} />
       <ellipse cx={f1(cx - r * 0.35)} cy={f1(cy - r * 0.4)} rx={f1(r * 0.26)} ry={f1(r * 0.16)} fill="#ffffff" opacity="0.9" />
@@ -199,12 +244,125 @@ type Props = {
   /** Solo un pezzo della pista, per gli schemini: x0, y0, x1, y1 in unità della pista. */
   focus?: [number, number, number, number]
   label: string
+  /** In partita il banco sta in un disegno suo, fermo: le biglie si muovono in quello sopra e non lo fanno ridisegnare. */
+  layered?: boolean
 }
 
 const POWER = ['#7bd88f', '#ffd43b', '#ff8270']
 const powerColor = (p: number) => POWER[p < 0.4 ? 0 : p < 0.75 ? 1 : 2]!
 
-export function Track({ data, marbles, ready, aim, lines, path, focus, label }: Props) {
+/** Una mattonella di legno: larga come una delle sei assi, da y0 a y1. */
+const PLANKS = Array.from({ length: 6 }, (_, i) => {
+  const cuts = [FOUL, ...[0.34, 0.72].map((t) => FOUL + (LENGTH - FOUL) * (t + (((i * 5) % 6) - 2.5) * 0.05)), LENGTH]
+  return cuts.slice(1).map((y1, n) => ({ x: -HALF + (i * HALF) / 3, y0: cuts[n]!, y1, tone: (i * 2 + n) % 3 }))
+}).flat()
+const TONES = ['#f3c98b', '#eebf7d', '#f8d39c']
+const PLANK = HALF / 3
+const STAR = ([cx, cy]: Point, r: number): Point[] =>
+  Array.from({ length: 10 }, (_, i) => {
+    const a = (i * Math.PI) / 5 + Math.PI / 2
+    const far = i % 2 ? r * 0.44 : r
+    return [cx + Math.cos(a) * far, cy + Math.sin(a) * far]
+  })
+/** Le lampadine sulle sponde: posti fissi, uno ogni tanto. */
+const LAMPS: Point[] = [
+  ...Array.from({ length: 9 }, (_, i): Point => [-HALF - RAIL / 2, 0.6 + (i * (LENGTH - 1)) / 8]),
+  ...Array.from({ length: 9 }, (_, i): Point => [HALF + RAIL / 2, 0.6 + (i * (LENGTH - 1)) / 8]),
+  ...Array.from({ length: 5 }, (_, i): Point => [-HALF + ((i + 0.5) * 2 * HALF) / 5, LENGTH + RAIL / 2]),
+]
+
+/** Tutto quello che non si muove: il banco, le assi, il bersaglio dipinto e le sponde con le lampadine. */
+const Table = memo(function Table({ target }: { target: Point }) {
+  const front = [-0.62, -0.08] as const
+  const skirt = 9
+  const wide = (2 * (HALF + RAIL)) / skirt
+  return (
+    <>
+      <Prism base={rect(-HALF - RAIL, FRONT, HALF + RAIL, LENGTH + RAIL)} z0={-0.7} z1={0} color="#9e6c41" top="#f3c98b" />
+      {/* I festoni sul davanti del banco. */}
+      {Array.from({ length: skirt }, (_, i) => {
+        const x = -HALF - RAIL + i * wide
+        return (
+          <polygon
+            key={i}
+            points={poly([
+              [x, FRONT, front[1]],
+              [x + wide, FRONT, front[1]],
+              [x + wide / 2, FRONT, front[0]],
+            ])}
+            fill={['#ffd43b', '#fbf1dc', '#e5484d'][i % 3]}
+            className={css.ring}
+          />
+        )
+      })}
+      {PLANKS.map(({ x, y0, y1, tone }) => (
+        <g key={`${x} ${y0}`}>
+          <polygon points={flat(rect(x, y0, x + PLANK, y1))} fill={TONES[tone]} className={css.plank} />
+          <Mark from={[x + PLANK * 0.34, y0 + 0.5]} to={[x + PLANK * 0.34, y1 - 0.9 - tone * 0.4]} className={css.grain} />
+          <Mark from={[x + PLANK * 0.7, y0 + 1 + tone * 0.3]} to={[x + PLANK * 0.7, y1 - 0.5]} className={css.grain} />
+          {[0.2, 0.8].map((t) => (
+            <polygon key={t} points={flat(circle([x + PLANK * t, y1 - 0.18], 0.045, 8))} fill="#a97440" />
+          ))}
+        </g>
+      ))}
+      {/* La zona di lancio, con le freccine che dicono da che parte si va. */}
+      <polygon points={flat(rect(-HALF, FRONT, HALF, FOUL))} className={css.gutter} />
+      {[-0.62, 0.62].map((side) =>
+        [0, 0.3, 0.6].map((up) => {
+          const [x, y] = [side * HALF, FOUL - 1.15 + up]
+          return (
+            <polygon
+              key={`${side} ${up}`}
+              points={flat([
+                [x - 0.32, y],
+                [x, y + 0.24],
+                [x + 0.32, y],
+                [x + 0.32, y + 0.14],
+                [x, y + 0.38],
+                [x - 0.32, y + 0.14],
+              ])}
+              fill="#ffd43b"
+              opacity={0.4 + up * 0.7}
+            />
+          )
+        }),
+      )}
+      <Mark from={[-HALF, FOUL]} to={[HALF, FOUL]} className={css.line} />
+      <Mark from={[-HALF, FOUL]} to={[HALF, FOUL]} className={css.foul} />
+      <polygon points={flat(circle(LAUNCH, RADIUS + 0.2, 28))} fill="#ffd43b" className={css.ring} />
+      <polygon points={flat(circle(LAUNCH, RADIUS + 0.1, 24))} className={css.launch} />
+      {/* Il bersaglio dipinto. */}
+      {[2, 1.5, 1, 0.5].map((r, i) => (
+        <g key={r}>
+          <polygon points={flat(circle(target, r))} fill={i % 2 ? '#fbf1dc' : '#e5484d'} className={css.ring} />
+          <polygon points={flat(circle(target, r - 0.09))} className={i % 2 ? css.inner : css.innerLight} />
+        </g>
+      ))}
+      <polygon points={flat(STAR(target, 0.36))} fill="#ffd43b" className={css.ring} />
+      {/* Le sponde: quella in fondo, poi i fianchi, con l'ombra che fanno sul legno. */}
+      <polygon points={flat(rect(-HALF, FRONT, -HALF + 0.22, LENGTH))} fill={INK} opacity="0.14" />
+      <polygon points={flat(rect(-HALF, LENGTH - 0.25, HALF, LENGTH))} fill={INK} opacity="0.14" />
+      <Prism base={rect(-HALF - RAIL, LENGTH, HALF + RAIL, LENGTH + RAIL)} z0={0} z1={RAIL_HIGH} color="#e5484d" top="#ff8270" />
+      <Prism base={rect(-HALF - RAIL, FRONT, -HALF, LENGTH)} z0={0} z1={RAIL_HIGH} color="#e5484d" top="#ff8270" />
+      <Prism base={rect(HALF, FRONT, HALF + RAIL, LENGTH)} z0={0} z1={RAIL_HIGH} color="#e5484d" top="#ff8270" />
+      <Mark from={[-HALF - RAIL + 0.07, FRONT + 0.1]} to={[-HALF - RAIL + 0.07, LENGTH + 0.2]} z={RAIL_HIGH} className={css.edge} />
+      <Mark from={[HALF + 0.07, FRONT + 0.1]} to={[HALF + 0.07, LENGTH - 0.1]} z={RAIL_HIGH} className={css.edge} />
+      <Mark from={[-HALF, LENGTH + RAIL - 0.07]} to={[HALF, LENGTH + RAIL - 0.07]} z={RAIL_HIGH} className={css.edge} />
+      {LAMPS.map(([x, y]) => {
+        const [cx, cy] = project([x, y, RAIL_HIGH + 0.05])
+        const r = (FOCAL * 0.1) / depthOf(y, RAIL_HIGH)
+        return (
+          <g key={`${x} ${y}`}>
+            <circle cx={f1(cx)} cy={f1(cy)} r={f1(r * 2.1)} fill="#ffd43b" opacity="0.35" />
+            <circle cx={f1(cx)} cy={f1(cy)} r={f1(r)} fill="#fff1b8" className={css.ring} />
+          </g>
+        )
+      })}
+    </>
+  )
+})
+
+export function Track({ data, marbles, ready, aim, lines, path, focus, label, layered }: Props) {
   const id = useId().replace(/:/g, '')
   const shine = `shine${id}`
   const [x0, y0, x1, y1] = focus ?? [-HALF - RAIL, FRONT, HALF + RAIL, LENGTH + RAIL]
@@ -241,7 +399,6 @@ export function Track({ data, marbles, ready, aim, lines, path, focus, label }: 
   things.sort((a, b) => b.y - a.y)
 
   const [tx, ty] = data.target
-  const rings = [2, 1.5, 1, 0.5]
   let arrow: ReactNode = null
   if (aim && aim.power > 0) {
     const [dx, dy] = aim.dir
@@ -272,54 +429,33 @@ export function Track({ data, marbles, ready, aim, lines, path, focus, label }: 
     )
   }
 
+  const table = <Table target={data.target} />
   return (
-    <svg className={css.track} viewBox={viewBox} role="img" aria-label={label}>
-      <defs>
-        <radialGradient id={shine} cx="0.35" cy="0.3" r="0.75">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.55" />
-          <stop offset="0.45" stopColor="#ffffff" stopOpacity="0.08" />
-          <stop offset="1" stopColor={INK} stopOpacity="0.35" />
-        </radialGradient>
-      </defs>
-      {/* Il basamento e il piano di legno. */}
-      <Prism base={rect(-HALF - RAIL, FRONT, HALF + RAIL, LENGTH + RAIL)} z0={-0.7} z1={0} color="#9e6c41" top="#f3c98b" />
-      {Array.from({ length: 5 }, (_, i) => -HALF + (i + 1)).map((x) => (
-        <line
-          key={x}
-          x1={f1(project([x, FOUL, 0])[0])}
-          y1={f1(project([x, FOUL, 0])[1])}
-          x2={f1(project([x, LENGTH, 0])[0])}
-          y2={f1(project([x, LENGTH, 0])[1])}
-          className={css.plank}
-        />
-      ))}
-      <polygon points={flat(rect(-HALF, FRONT, HALF, FOUL))} className={css.gutter} />
-      <line
-        x1={f1(project([-HALF, FOUL, 0])[0])}
-        y1={f1(project([-HALF, FOUL, 0])[1])}
-        x2={f1(project([HALF, FOUL, 0])[0])}
-        y2={f1(project([HALF, FOUL, 0])[1])}
-        className={css.foul}
-      />
-      <polygon points={flat(circle(LAUNCH, RADIUS + 0.12, 24))} className={css.launch} />
-      {/* Il bersaglio dipinto. */}
-      {rings.map((r, i) => (
-        <polygon key={r} points={flat(circle([tx, ty], r))} fill={i % 2 ? '#fbf1dc' : '#e5484d'} className={css.ring} />
-      ))}
-      <polygon points={flat(circle([tx, ty], 0.16, 20))} fill="#ffd43b" className={css.ring} />
-      {/* Le sponde: quella in fondo, poi i fianchi. */}
-      <Prism base={rect(-HALF - RAIL, LENGTH, HALF + RAIL, LENGTH + RAIL)} z0={0} z1={RAIL_HIGH} color="#e5484d" top="#ff8270" />
-      <Prism base={rect(-HALF - RAIL, FRONT, -HALF, LENGTH)} z0={0} z1={RAIL_HIGH} color="#e5484d" top="#ff8270" />
-      <Prism base={rect(HALF, FRONT, HALF + RAIL, LENGTH)} z0={0} z1={RAIL_HIGH} color="#e5484d" top="#ff8270" />
-      {path && path.length > 1 && <polyline points={flat(path, 0.03)} className={css.path} />}
-      {lines &&
-        marbles.map((m) => {
-          const [ax, ay] = project([m.x, m.y, 0.02])
-          const [bx, by] = project([tx, ty, 0.02])
-          return <line key={`l${m.key}`} x1={f1(ax)} y1={f1(ay)} x2={f1(bx)} y2={f1(by)} className={css.measure} />
-        })}
-      {arrow}
-      {things.map((t) => t.node)}
-    </svg>
+    <>
+      {layered && (
+        <svg className={`${css.track} ${css.still}`} viewBox={viewBox} aria-hidden="true">
+          {table}
+        </svg>
+      )}
+      <svg className={css.track} viewBox={viewBox} role="img" aria-label={label}>
+        <defs>
+          <radialGradient id={shine} cx="0.35" cy="0.3" r="0.75">
+            <stop offset="0" stopColor="#ffffff" stopOpacity="0.55" />
+            <stop offset="0.45" stopColor="#ffffff" stopOpacity="0.08" />
+            <stop offset="1" stopColor={INK} stopOpacity="0.35" />
+          </radialGradient>
+        </defs>
+        {!layered && table}
+        {path && path.length > 1 && <polyline points={flat(path, 0.03)} className={css.path} />}
+        {lines &&
+          marbles.map((m) => {
+            const [ax, ay] = project([m.x, m.y, 0.02])
+            const [bx, by] = project([tx, ty, 0.02])
+            return <line key={`l${m.key}`} x1={f1(ax)} y1={f1(ay)} x2={f1(bx)} y2={f1(by)} className={css.measure} />
+          })}
+        {arrow}
+        {things.map((t) => t.node)}
+      </svg>
+    </>
   )
 }

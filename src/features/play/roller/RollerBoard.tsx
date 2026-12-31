@@ -146,6 +146,20 @@ export function RollerBoard({ board, colored, paint, block, label, viewBox, svgR
               strokeWidth={0.5}
               strokeLinejoin="round"
             />
+            {/* La cornice chiara dentro alla casella. */}
+            <polygon
+              points={pts([
+                [a + 0.12, c + 0.12, 0],
+                [b - 0.12, c + 0.12, 0],
+                [b - 0.12, d - 0.12, 0],
+                [a + 0.12, d - 0.12, 0],
+              ])}
+              fill="#fff"
+              fillOpacity={done ? 0.18 : 0.45}
+              stroke={done ? '#fff' : '#e6cf9f'}
+              strokeWidth={0.35}
+              strokeLinejoin="round"
+            />
           </g>
         )
       })}

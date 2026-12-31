@@ -203,6 +203,7 @@ function Play({ current, error, color, onMove }: RoundPlayProps<MarbleData, Marb
           onPointerCancel={() => setAim(null)}
         >
           <Track
+            layered
             data={data}
             marbles={drawn(live, color)}
             ready={canAim ? color : null}

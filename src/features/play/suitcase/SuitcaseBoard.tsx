@@ -100,10 +100,36 @@ export function SuitcaseBody({
 }) {
   return (
     <g>
+      <rect x={GX + cols / 2 - 0.9} y={GY - 0.85} width={1.8} height={0.6} rx={0.3} className={styles.handleEdge} />
       <rect x={GX + cols / 2 - 0.9} y={GY - 0.85} width={1.8} height={0.6} rx={0.3} className={styles.handle} />
+      {[-0.9, 0.9].map((side) => (
+        <rect key={side} x={GX + cols / 2 + side - 0.17} y={GY - 0.52} width={0.34} height={0.24} rx={0.06} className={styles.brass} />
+      ))}
       <rect x={GX - 0.45} y={GY - 0.35} width={cols + 0.9} height={rows + 0.9} rx={0.35} className={styles.side} />
       <rect x={GX - 0.45} y={GY - 0.35} width={cols + 0.9} height={rows + 0.62} rx={0.35} className={styles.case} />
+      {/* Gli angoli e le chiusure d'ottone, la cucitura e la luce sul bordo. */}
+      {[0, 1, 2, 3].map((i) => (
+        <rect
+          key={i}
+          x={i % 2 ? GX + cols - 0.02 : GX - 0.45}
+          y={i > 1 ? GY + rows - 0.2 : GY - 0.35}
+          width={0.47}
+          height={0.47}
+          rx={0.2}
+          className={styles.brass}
+        />
+      ))}
+      <rect x={GX - 0.25} y={GY - 0.21} width={cols + 0.5} height={rows + 0.4} rx={0.2} className={styles.stitch} />
+      {[0.25, 0.75].map((at) => (
+        <g key={at}>
+          <rect x={GX + cols * at - 0.27} y={GY + rows + 0.1} width={0.54} height={0.34} rx={0.08} className={styles.brass} />
+          <circle cx={GX + cols * at} cy={GY + rows + 0.27} r={0.06} className={styles.hole} />
+        </g>
+      ))}
       <rect x={GX - 0.08} y={GY - 0.08} width={cols + 0.16} height={rows + 0.16} rx={0.15} className={styles.lining} />
+      {Array.from({ length: (cols - 1) * (rows - 1) }, (_, i) => (
+        <circle key={`b${i}`} cx={GX + (i % (cols - 1)) + 1} cy={GY + Math.floor(i / (cols - 1)) + 1} r={0.07} className={styles.button} />
+      ))}
       {Array.from({ length: cols * rows }, (_, i) => (
         <rect
           key={i}

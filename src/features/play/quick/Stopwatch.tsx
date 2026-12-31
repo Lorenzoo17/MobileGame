@@ -28,6 +28,7 @@ import {
   type QuickLastProps,
   type QuickPlayProps,
 } from './Quick.tsx'
+import { Clouds, mix } from './decor.tsx'
 import css from './Quick.module.css'
 
 const digits = (ms: number, count = 2) => secondsText(ms, count).replace(' s', '')
@@ -36,22 +37,47 @@ const colorOf = (off: number) => (Math.abs(off) < 150 ? MINT : Math.abs(off) < 6
 
 /** Il cronometro, con il centro in (0, 0) e largo circa 76. */
 const Watch = ({ children, fill = '#fff4e0' }: { children?: React.ReactNode; fill?: string }) => (
-  <g stroke={INK} strokeWidth="2.2" strokeLinejoin="round">
+  <g stroke={INK} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round">
     <rect x="-6" y="-50" width="12" height="12" rx="2" fill={YELLOW} />
-    <rect x="-11" y="-56" width="22" height="8" rx="4" fill={CORAL} />
-    <path d="M24-33l6-7 6 6-6 7z" fill={YELLOW} />
+    <path d="M-2-46v6M2-46v6" strokeWidth="1.2" />
+    <rect x="-11" y="-56" width="22" height="8.4" rx="4" fill={CORAL} />
+    <path d="M-7-53.4H3" stroke="#fff" strokeWidth="1.8" opacity=".65" />
+    {[1, -1].map((s) => (
+      <g key={s} transform={`scale(${s} 1)`}>
+        <path d="M24-33l6-7 6 6-6 7z" fill={YELLOW} />
+        <path d="M29.6-41.6l8 8" stroke={INK} strokeWidth="4.6" />
+        <path d="M29.6-41.6l8 8" stroke={CORAL} strokeWidth="1.8" />
+      </g>
+    ))}
     <circle r="38" fill={CORAL} />
-    <circle r="31" fill={fill} />
-    <g strokeWidth="2" strokeLinecap="round">
+    <path d="M36.4 0A36.4 36.4 0 0 1-24 27.4 32.6 32.6 0 0 0 32.6 0z" fill={INK} opacity=".18" stroke="none" />
+    <path d="M-34.6-7A35.4 35.4 0 0 1-9-34.2" fill="none" stroke="#fff" strokeWidth="2.6" opacity=".7" />
+    <path d="M-35.4-.6v.2" stroke="#fff" strokeWidth="2.6" opacity=".7" />
+    <circle r="31.6" fill={YELLOW} />
+    <circle r="29.2" fill={fill} strokeWidth="1.2" />
+    <circle r="19.4" fill="none" stroke={mix(fill, INK, 12)} strokeWidth=".9" />
+    <g strokeWidth=".7" opacity=".55">
+      {Array.from({ length: 60 }, (_, i) => (i % 5 ? <path key={i} d="M0-27.4V-26" transform={`rotate(${i * 6})`} /> : null))}
+    </g>
+    <g strokeWidth="2">
       {Array.from({ length: 12 }, (_, i) => (
-        <path key={i} d={`M0-28V${i % 3 ? -26 : -23.5}`} transform={`rotate(${i * 30})`} />
+        <path key={i} d={`M0-27V${i % 3 ? -25 : -22.8}`} stroke={i % 3 ? INK : CORAL} transform={`rotate(${i * 30})`} />
       ))}
     </g>
     {children}
+    {/* Il riflesso del vetro. */}
+    <path d="M-25-8.6A26.4 26.4 0 0 1-4-26Q-17-15-19.4-3z" fill="#fff" stroke="none" opacity=".5" />
   </g>
 )
 
 type Phase = 'pronti' | 'corre' | 'visto'
+/** Il traguardo a scacchi, davanti alle tende. */
+const Finish = ({ y }: { y: number }) => (
+  <g>
+    <rect x="-1" y={y} width="102" height="8" fill="#fff4e0" stroke={INK} strokeWidth=".9" />
+    <path d={Array.from({ length: 26 }, (_, i) => `M${i * 4} ${y + (i % 2) * 4}h4v4h-4z`).join('')} fill={INK} opacity=".85" />
+  </g>
+)
 function Play({ data, save, finish, error }: QuickPlayProps<StopwatchData, StopwatchMove>) {
   const [stops, setStops] = useState<number[]>([])
   const [phase, setPhase] = useState<Phase>('pronti')
@@ -117,7 +143,22 @@ function Play({ data, save, finish, error }: QuickPlayProps<StopwatchData, Stopw
     >
       <Scene
         label={`Ferma il cronometro a ${digits(target, 1)} secondi`}
-        back={(high) => <Fair high={high} tents="#1d918a" ground="#0a5f5b" floor={34} />}
+        back={(high) => (
+          <>
+            <Fair high={high} tents="#1d918a" ground="#0a5f5b" floor={34} flowers={false}>
+              <Clouds
+                color="#2f9d96"
+                at={[
+                  [10, 60, 0.7],
+                  [92, 54, 0.8],
+                ]}
+              />
+            </Fair>
+            <Finish y={high - 33} />
+            <rect x="6" y="28.4" width="88" height="17" rx="6" fill="#0a5f5b" stroke={INK} strokeWidth="1.4" />
+            <path d="M12 30.6H88" stroke="#fff" strokeWidth=".9" strokeLinecap="round" opacity=".25" />
+          </>
+        )}
       >
         {(high) => {
           // Il cronometro più grande che sta fra il cartello e il bottone.

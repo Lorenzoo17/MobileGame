@@ -147,7 +147,25 @@ function Play({ data, save, finish, error }: QuickPlayProps<HowmanyData, Howmany
       <Scene label="" back={(high) => <Fair high={high} tents="#9a62dd" ground="#5f2fa3" floor={30} />} />
       <div className={`${css.paper} ${css.heap}`}>
         <svg viewBox={`0 0 ${TRAY} ${TRAY}`} role="img" aria-label={phase === 'guarda' ? 'Guarda quante sono' : 'Quante erano?'}>
-          <rect width={TRAY} height={TRAY} rx="6" fill="#fff4e0" />
+          {/* La tovaglia: il bordo rosso con i festoni sta fuori dal riquadro delle cose da contare. */}
+          <g stroke={INK} strokeWidth=".9">
+            {[0, 180].map((turn) => (
+              <path key={turn} transform={`rotate(${turn} 50 50)`} d={`M0-1${'a5 3 0 0 1 10 0'.repeat(10)}z`} fill="#fff" />
+            ))}
+            <rect x="-1.4" y="-1.4" width={TRAY + 2.8} height={TRAY + 2.8} rx="5" fill={CORAL} />
+          </g>
+          <rect
+            x="-.2"
+            y="-.2"
+            width={TRAY + 0.4}
+            height={TRAY + 0.4}
+            rx="4"
+            fill="none"
+            stroke="#fff"
+            strokeWidth=".6"
+            strokeDasharray="2 1.6"
+          />
+          <rect x="1" y="1" width={TRAY - 2} height={TRAY - 2} rx="3.4" fill="#fffaf0" />
           {(phase === 'guarda' || phase === 'conta') && <Pile heap={heap} />}
           {phase === 'pronti' && (
             <text x="50" y="54" className={css.say} fontSize="11" fill="#fff">
