@@ -25,7 +25,6 @@ export const GAME_IDS = [
   'ladro',
   'magneti',
   'strada',
-  'conquista',
   'volo',
   'gravita',
   'equilibrio',
@@ -56,7 +55,7 @@ export const GAME_IDS = [
 export type GameId = (typeof GAME_IDS)[number]
 
 /** I giochi tolti dal catalogo: non escono più, ma chi li ha giocati li ritrova nello storico con il loro nome. */
-export const RETIRED_GAMES: Record<string, string> = { fetta: 'La fetta perfetta' }
+export const RETIRED_GAMES: Record<string, string> = { fetta: 'La fetta perfetta', conquista: 'Conquista la pista' }
 
 export type GameInfo = {
   /** Un gioco del catalogo, o uno che questa versione dell'app non conosce ancora. */
@@ -355,17 +354,6 @@ export const GAMES: Record<GameId, GameInfo> = {
       'Un taxi con la **freccia** sta per cambiare corsia. Al **primo urto** è finita.',
     ],
     points: 'Ogni **metro** vale 1 punto.',
-  },
-  conquista: {
-    id: 'conquista',
-    name: 'Conquista la pista',
-    tagline: 'Esci, gira attorno e torna a casa: quello che chiudi è tuo.',
-    duration: 'finché hai cuori',
-    rules: [
-      '**Trascina** per uscire, fai un giro e **torna a casa**: quello che chiudi diventa tuo.',
-      'Hai **3 cuori**: ne perdi uno se un nemico tocca te o la tua **scia** mentre sei fuori.',
-    ],
-    points: 'Più **zona** chiudi, più punti fai. Una **moneta** vale 30, un **nemico** 100.',
   },
   volo: {
     id: 'volo',

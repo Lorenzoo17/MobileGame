@@ -1,4 +1,4 @@
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { addEffect, Canvas, useFrame, useThree } from '@react-three/fiber'
 import { memo, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 import {
   Color,
@@ -40,14 +40,20 @@ export type Film = {
   /** Dov'era allo scatto prima, e quanto del prossimo è già passato. */
   was: { x: number; y: number }
   part: number
-  /** Di quanto è inclinato (leanOf). */
+  /** Di quanto è inclinato (leanOf), adesso e allo scatto prima. */
   lean: number
+  leant: number
+  /** Dove guarda la telecamera: si sposta a scatti come il volo, così i due vanno sempre insieme. */
+  eye: { was: number; now: number; lead: number }
+  /** Quanto più avanti di chi vola si guarda: dipende da quanto è largo lo schermo. */
+  ahead: number
+  /** Porta avanti il volo fino a questo fotogramma; lo chiama la scena, un attimo prima di disegnarsi. */
+  advance: ((stamp: number) => void) | null
   /** I cerchi appena presi, con il momento. */
   lit: Map<number, number>
 }
 /** Dove cade sullo schermo un punto del tendone, in parti della larghezza e dell'altezza. */
 export type Finder = (x: number, y: number) => [left: number, top: number]
-
 
 // ---------------------------------------------------------------- La telecamera
 
@@ -64,7 +70,6 @@ type Stage = { film: RefObject<Film>; view: RefObject<View> }
 function Eye({ film, view, finder }: Stage & { finder: RefObject<Finder | null> }) {
   const camera = useThree((s) => s.camera)
   const { width, height } = useThree((s) => s.size)
-  const at = useRef<number | null>(null)
   const fit = useRef({ wide: 13, high: 20, far: 40, under: UNDER })
   useLayoutEffect(() => {
     if (!(camera instanceof PerspectiveCamera) || !width || !height) return
@@ -72,27 +77,26 @@ function Eye({ film, view, finder }: Stage & { finder: RefObject<Finder | null> 
     const high = Math.max(LEAST_H, LEAST_W / aspect)
     // Sui telefoni alti lo spazio in più si divide fra il tetto e la pista.
     fit.current = { wide: high * aspect, high, far: high / 2 / HALF, under: UNDER + (high - LEAST_H) * 0.38 }
+    // Chi vola sta a un terzo dello schermo.
+    film.current.ahead = Math.min(high * aspect * 0.2, 7)
     camera.aspect = aspect
     camera.updateProjectionMatrix()
     finder.current = (x, y) => {
       const p = new Vector3(x, y, 0).project(camera)
       return [(p.x + 1) / 2, (1 - p.y) / 2]
     }
-  }, [camera, width, height, finder])
-  useFrame((_, dt) => {
-    const { flight, was, part } = film.current
+  }, [camera, width, height, finder, film])
+  useFrame(() => {
+    const { flight, eye, ahead, part } = film.current
     const { wide, high, far, under } = fit.current
-    const x = was.x + (flight.x - was.x) * part
-    // Chi vola sta a un terzo dello schermo; andando forte si guarda un po' più avanti.
-    const want = x + Math.min(wide * 0.2, 7) + Math.max(-2, Math.min(9, flight.vx)) * 0.12
-    at.current = at.current === null ? want : at.current + (want - at.current) * Math.min(1, dt * 7)
+    const x = flight.waiting ? flight.x + ahead : eye.was + (eye.now - eye.was) * part
     const middle = high / 2 - under
-    camera.position.set(at.current, middle + Math.sin(DOWN) * far, Math.cos(DOWN) * far)
+    camera.position.set(x, middle + Math.sin(DOWN) * far, Math.cos(DOWN) * far)
     camera.rotation.set(-DOWN, 0, 0)
     camera.updateMatrixWorld()
     // Le cose in fondo si vedono anche un po' oltre i bordi.
     const side = wide * 0.75
-    view.current = { x: at.current, left: at.current - side, right: at.current + side, top: middle + high / 2 }
+    view.current = { x, left: x - side, right: x + side, top: middle + high / 2 }
   }, -1)
   return null
 }
@@ -226,6 +230,7 @@ const Things = memo(function Things({ data, film, view }: Stage & { data: SwingD
   const dots = useMemo(() => new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75 }), [])
   const ring = useMemo(() => new RingGeometry(0.62, 0.78, 32), [])
   const dot = useMemo(() => new SphereGeometry(0.075, 8, 6), [])
+  const drawn = useRef(0)
   useFrame(({ clock }) => {
     const { flight, was, part, lit } = film.current
     const { left, right, top, x: middle } = view.current
@@ -320,9 +325,11 @@ const Things = memo(function Things({ data, film, view }: Stage & { data: SwingD
         for (let d = 1; d < far - 0.8; d += 0.55) put(reach.current, at(px + ((x - px) * d) / far, py + ((y - py) * d) / far, 0.3, 1))
       }
     }
+    // All'inizio passano tutti dalla scheda grafica, anche chi non si vede: così nessuno la fa fermare a metà volo.
+    const warm = drawn.current++ < 3
     for (const pool of every) {
       if (!pool) continue
-      pool.visible = pool.count > 0
+      pool.visible = warm || pool.count > 0
       pool.instanceMatrix.needsUpdate = true
     }
   })
@@ -370,12 +377,12 @@ const Hero = memo(function Hero({ data, film, color, shape }: { data: SwingData;
     [],
   )
   useFrame(({ clock }, dt) => {
-    const { flight, was, part, lean } = film.current
+    const { flight, was, part, lean, leant } = film.current
     if (!ref.current || !body.current || !rope.current || !shade.current) return
     const mine = look.current
     const [x, y] = [was.x + (flight.x - was.x) * part, was.y + (flight.y - was.y) * part]
     ref.current.position.set(x, y, 0)
-    let off = (lean - mine.lean) % (Math.PI * 2)
+    let off = (leant + (lean - leant) * part - mine.lean) % (Math.PI * 2)
     if (off > Math.PI) off -= Math.PI * 2
     if (off < -Math.PI) off += Math.PI * 2
     mine.lean += off * Math.min(1, dt * 22)
@@ -421,6 +428,12 @@ const Hero = memo(function Hero({ data, film, color, shape }: { data: SwingData;
   )
 })
 
+/** A ogni fotogramma il volo va avanti subito prima del disegno: quello che si vede non è mai indietro di un giro. */
+function Motor({ film }: { film: RefObject<Film> }) {
+  useLayoutEffect(() => addEffect((stamp) => film.current.advance?.(stamp)), [film])
+  return null
+}
+
 /** Avvisa quando la scena si è disegnata per la prima volta. */
 function Ready({ onReady }: { onReady: () => void }) {
   const frames = useRef(0)
@@ -436,6 +449,7 @@ export default memo(function TentScene({ data, film, finder, onReady, color, sha
   const view = useRef<View>({ x: 0, left: -10, right: 10, top: 20 })
   return (
     <Canvas flat dpr={[1, 2]} onCreated={quickStart} camera={{ fov: FOV, near: 5, far: 200, position: [0, 10, 40] }}>
+      <Motor film={film} />
       <Eye film={film} view={view} finder={finder} />
       <Tent film={film} view={view} />
       <Things data={data} film={film} view={view} />

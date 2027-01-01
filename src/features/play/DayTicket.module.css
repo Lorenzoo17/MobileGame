@@ -46,12 +46,6 @@
   height: calc(100% - 34px);
 }
 
-/* Il contorno scuro dei personaggi e delle icone, anche attorno ai modelli 3D: così sembrano della stessa mano. */
-.scene canvas {
-  filter: drop-shadow(1.5px 0 0 var(--ink)) drop-shadow(-1.5px 0 0 var(--ink)) drop-shadow(0 1.5px 0 var(--ink))
-    drop-shadow(0 -1.5px 0 var(--ink));
-}
-
 .name {
   position: relative;
   display: grid;

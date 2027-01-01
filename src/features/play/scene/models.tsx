@@ -11,8 +11,6 @@ import canoe from './models/canoe.glb?url&no-inline'
 import centerpreview from './models/centerpreview.glb?url&no-inline'
 import chest from './models/chest.glb?url&no-inline'
 import circlepreview from './models/circlepreview.glb?url&no-inline'
-import conquest from './models/conquest.glb?url&no-inline'
-import conquestpreview from './models/conquestpreview.glb?url&no-inline'
 import cooppreview from './models/cooppreview.glb?url&no-inline'
 import cups from './models/cups.glb?url&no-inline'
 import drum from './models/drum.glb?url&no-inline'
@@ -82,8 +80,6 @@ const FILES = {
   centerpreview,
   chest,
   circlepreview,
-  conquest,
-  conquestpreview,
   cooppreview,
   cups,
   drum,

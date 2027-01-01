@@ -55,7 +55,6 @@ export const GAME_WORDS: Record<GameId, GameWords> = {
   ladro: { score: coins, moves: 'partite' },
   magneti: { score: points, moves: 'partite' },
   strada: { score: metres, moves: 'corse' },
-  conquista: { score: points, moves: 'partite' },
   volo: { score: points, moves: 'partite' },
   gravita: { score: points, moves: 'corse' },
   equilibrio: { score: points, moves: 'camminate' },

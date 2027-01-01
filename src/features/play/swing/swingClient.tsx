@@ -22,6 +22,7 @@ import {
 import { play } from '../../../audio/engine.ts'
 import { Button } from '../../../components/Button.tsx'
 import { FormError } from '../../../components/FormError.tsx'
+import { steadyClock } from '../../../lib/steadyClock.ts'
 import { useCurrentUser } from '../../auth/currentUser.ts'
 import type { ClientGame, VisibleResults } from '../games/types.ts'
 import { GAME_WORDS } from '../games/words.ts'
@@ -62,6 +63,8 @@ const flipsText = (n: number) => `${n} ${n === 1 ? 'capriola' : 'capriole'}`
 const leftOf = (f: Flight) => FLIGHT_SECONDS - Math.floor(f.tick / TICKS_PER_SECOND)
 /** Negli ultimi secondi l'orologio si fa rosso, e verso la fine si sente. */
 const [HURRY, BEATS] = [10, 5]
+/** Ogni quanto di uno scatto la telecamera si avvicina a dove vuole guardare, e quanto piano cambia idea sulla velocità. */
+const [FOLLOW, GLANCE] = [0.11, 0.045]
 const fell = (f: Flight) => f.over && f.y <= BODY
 const FLIPS = ['', 'Capriola!', 'Doppia!', 'Tripla!']
 
@@ -92,7 +95,17 @@ function Play({ current, error, color, onMove }: RoundPlayProps<SwingData, Swing
   const film = useRef<Film>(null!)
   if (!film.current) {
     const flight = begin()
-    film.current = { flight, was: { x: flight.x, y: flight.y }, part: 1, lean: 0, lit: new Map() }
+    film.current = {
+      flight,
+      was: { x: flight.x, y: flight.y },
+      part: 1,
+      lean: 0,
+      leant: 0,
+      lit: new Map(),
+      eye: { was: 0, now: 0, lead: 0 },
+      ahead: 2.5,
+      advance: null,
+    }
   }
   const finder = useRef<Finder | null>(null)
   /** Il dito che tiene; tapped: ha toccato e lasciato fra uno scatto e l'altro, ma conta lo stesso. */
@@ -118,7 +131,8 @@ function Play({ current, error, color, onMove }: RoundPlayProps<SwingData, Swing
     let count = 0
     /** Il tempo comincia quando si stacca dalla pedana. */
     let from: number | null = null
-    let seen = Date.now()
+    let seen = performance.now()
+    const steady = steadyClock()
     const pop = (text: string, kind: Pop['kind'], lift = 1.3) => {
       const [left, top] = finder.current?.(f.x, f.y + lift) ?? [0.5, 0.5]
       const it = { id: ++count, text, kind, left: Math.max(0.2, Math.min(0.8, left)), top: Math.max(0.16, Math.min(0.9, top)) }
@@ -134,12 +148,15 @@ function Play({ current, error, color, onMove }: RoundPlayProps<SwingData, Swing
         pop(`${FLIPS[Math.min(3, news.flips)]} +${news.points}`, 'giro')
       else if (news.what === 'scoppia') pop('Pum!', 'male', 5)
     }
-    let id = requestAnimationFrame(function tick() {
-      const now = Date.now()
+    scene.advance = (stamp) => {
+      const now = steady(stamp)
       // Se il telefono si inceppa un attimo il volo aspetta, invece di saltare avanti.
       if (from !== null && now - seen > HICCUP_MS && now - seen < 1_000) from += now - seen - HICCUP_MS
       seen = now
-      if (from === null && (finger.current || tapped.current)) from = now - TICK_MS
+      if (from === null && (finger.current || tapped.current)) {
+        from = now - TICK_MS
+        scene.eye.was = scene.eye.now = f.x + scene.ahead
+      }
       const due = from === null ? 0 : (now - from) / TICK_MS
       while (!over && from !== null && f.tick + 1 <= due) {
         const want = !!finger.current || tapped.current
@@ -154,8 +171,14 @@ function Play({ current, error, color, onMove }: RoundPlayProps<SwingData, Swing
         const { spin, far } = f
         const left = leftOf(f)
         scene.was = { x: f.x, y: f.y }
+        scene.leant = scene.lean
         step(data, f, held)
         scene.lean = leanOf(data, f, spin, scene.lean)
+        // Andando forte si guarda un po' più avanti. Ci si arriva piano: a ogni presa la velocità cambia di colpo.
+        const { eye } = scene
+        eye.was = eye.now
+        eye.lead += (Math.max(-2, Math.min(9, f.vx)) * 0.12 - eye.lead) * GLANCE
+        eye.now += (f.x + scene.ahead + eye.lead - eye.now) * FOLLOW
         for (const news of f.news) tell(news)
         const marks = Math.floor(f.far / LOOK_LONG)
         if (marks > Math.floor(far / LOOK_LONG)) {
@@ -165,7 +188,7 @@ function Play({ current, error, color, onMove }: RoundPlayProps<SwingData, Swing
         if (leftOf(f) < left && leftOf(f) > 0 && leftOf(f) <= BEATS) play('game.tick')
         if (f.over) {
           over = true
-          if (fell(f)) scene.lean = 0
+          if (fell(f)) scene.lean = scene.leant = 0
           setEnd(fell(f) ? 'terra' : 'tempo')
           play(fell(f) ? 'game.over' : 'game.win', { after: fell(f) ? 500 : 200 })
           sender.sendAfter({ turns: [...turns] }, END_PAUSE_MS)
@@ -174,9 +197,10 @@ function Play({ current, error, color, onMove }: RoundPlayProps<SwingData, Swing
       scene.part = over || from === null ? 1 : Math.max(0, Math.min(1, due - f.tick))
       const [points, metres, left] = [pointsOf(f), metresOf(f), leftOf(f)]
       setScore((known) => (known.points === points && known.metres === metres && known.left === left ? known : { points, metres, left }))
-      id = requestAnimationFrame(tick)
-    })
-    return () => cancelAnimationFrame(id)
+    }
+    return () => {
+      scene.advance = null
+    }
   }, [data, ready]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const press = (id: number | 'tasto') => {

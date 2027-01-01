@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto'
 import { canoeGame } from './canoe.ts'
 import { magnetsGame } from './magnets.ts'
-import { conquestGame } from './conquest.ts'
 import { roadGame } from './road.ts'
 import { balanceGame } from './balance.ts'
 import { gravityGame } from './gravity.ts'
@@ -57,7 +56,6 @@ export const READY_GAMES: readonly AnyGame[] = [
   thiefGame,
   magnetsGame,
   roadGame,
-  conquestGame,
   swingGame,
   gravityGame,
   balanceGame,

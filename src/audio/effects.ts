@@ -606,41 +606,6 @@ const RECIPES = {
     run(out, at + 0.18, 'marimba', [64, 59, 62, 55], 0.09, 0.16)
   },
 
-  // ---------------------------------------------------------------- Conquista la pista
-  /** Si esce di casa e comincia la scia: un soffio che sale. */
-  'conquest.out': (out, at) =>
-    breath(out, { filter: 'bandpass', freq: 600, slide: 1500, q: 1.2, at, level: 0.1, attack: 0.03, decay: 0.16 }),
-  /** Il giro si chiude: più è grande, più la scala sale. */
-  'conquest.claim': (out, at, n) => {
-    knock(out, at, 210, 0.2)
-    run(out, at, 'marimba', [rung(0, 67), rung(n / 2 + 1, 67), rung(n + 2, 67)], 0.06, 0.26)
-  },
-  'conquest.coin': (out, at, n) =>
-    run(
-      out,
-      at,
-      'carillon',
-      Array.from({ length: Math.min(4, n) }, (_, i) => 84 + i * 2),
-      0.07,
-      0.15,
-    ),
-  /** Un nemico resta chiuso dentro. */
-  'conquest.cage': (out, at) => {
-    tone(out, { freq: 720, slide: 180, glide: 0.22, at, level: 0.14, attack: 0.005, hold: 0.12, decay: 0.12 })
-    run(out, at + 0.16, 'carillon', [79, 86], 0.07, 0.16)
-  },
-  /** La scia si spezza: uno strappo e due note giù. */
-  'conquest.cut': (out, at) => {
-    breath(out, { filter: 'highpass', freq: 2600, slide: 700, q: 0.8, at, level: 0.24, attack: 0.002, decay: 0.2 })
-    knock(out, at, 130, 0.34)
-    run(out, at + 0.07, 'corda', [57, 50], 0.1, 0.26)
-  },
-  /** L'autoscontro prende la mira. */
-  'conquest.aim': (out, at) => {
-    for (const gap of [0, 0.13]) tone(out, { freq: 392, at: at + gap, level: 0.08, attack: 0.006, hold: 0.05, decay: 0.05 })
-  },
-  'conquest.arena': (out, at) => run(out, at, 'carillon', [72, 76, 79, 84, 88], 0.08, 0.2),
-
   // ---------------------------------------------------------------- Il grande volo
   /** La mano prende l'anello. */
   'swing.grab': (out, at) => {
