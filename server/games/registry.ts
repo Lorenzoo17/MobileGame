@@ -96,7 +96,8 @@ export function createGameRegistry(games: readonly AnyGame[] = READY_GAMES, sche
       if (!game) throw new Error(`Il gioco ${id} non è pronto.`)
       return game
     },
-    infoOf: (id) => byId.get(id)?.info ?? { id, name: RETIRED_GAMES[id] ?? 'Un gioco di prima', tagline: '', duration: '', rules: [] },
+    infoOf: (id) =>
+      byId.get(id)?.info ?? { id, name: RETIRED_GAMES[id] ?? 'Un gioco di prima', tagline: '', duration: '', rules: [], points: '' },
     restFor: Math.floor(games.length * 0.75),
     pick(groupId, day, recent) {
       // Un gioco scelto a mano ma non pronto lascia il posto al primo della lista: così si gioca ogni giorno.

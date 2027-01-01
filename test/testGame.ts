@@ -22,6 +22,7 @@ export const testGame: GameModule<CountData, CountMove> = {
     tagline: 'Scegli un numero.',
     duration: '1 secondo',
     rules: ['Scegli un numero da 0 a 10: più è alto, meglio è.'],
+    points: 'Il numero scelto.',
   },
   rulesVersion: 1,
   generate: () => ({ max: TEST_MAX }),

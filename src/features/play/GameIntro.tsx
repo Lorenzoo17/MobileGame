@@ -1,4 +1,4 @@
-import { Ticket } from 'lucide-react'
+import { Ticket, Trophy } from 'lucide-react'
 import type { ComponentType, ReactNode } from 'react'
 import { RETIRED_GAMES, type GameInfo } from '../../../shared/games.ts'
 import { Button, ButtonLink } from '../../components/Button.tsx'
@@ -20,6 +20,9 @@ function Stubs({ left, max }: { left: number; max: number }) {
     </span>
   )
 }
+
+/** Il testo con le parole chiave, fra **asterischi**, in risalto. */
+const marked = (text: string) => text.split('**').map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part))
 
 type Props = {
   game: GameInfo
@@ -83,13 +86,15 @@ export function GameIntro({
         }
       >
         <h2 className={styles.how}>Come si gioca</h2>
-        <ol className={styles.rules}>
+        <div className={styles.rules}>
           {game.rules.map((rule) => (
-            <li key={rule}>
-              <span>{rule.split('**').map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part))}</span>
-            </li>
+            <p key={rule}>{marked(rule)}</p>
           ))}
-        </ol>
+          <p className={styles.points}>
+            <Trophy size={22} strokeWidth={2.4} aria-hidden="true" />
+            <span>{marked(game.points)}</span>
+          </p>
+        </div>
       </DayTicket>
       {Guide && (
         <div className={styles.guide}>

@@ -64,8 +64,10 @@ export type GameInfo = {
   name: string
   tagline: string
   duration: string
-  /** Poche righe corte; fra **asterischi** le parole chiave, che la pagina delle regole mette in risalto. */
+  /** Due paragrafi: cosa fare, poi a cosa stare attenti e quando finisce. Fra **asterischi** le parole chiave, messe in risalto. */
   rules: string[]
+  /** Come si fanno i punti, o cosa fa vincere: una riga a parte, con la coppa. */
+  points: string
 }
 
 /*
@@ -96,25 +98,32 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Cinque viaggi: tanta gente, poco carburante.',
     duration: 'circa 2 minuti',
     rules: [
-      '**Tocca** le isole, dal Porto alla Boa.',
-      'Ogni **passeggero** vale 10 monete: caricane tanti.',
-      'Il **carburante** è contato, e se avanza vale 7 monete l’uno.',
-      'Hai 5 viaggi a **tempo**: se non arrivi alla Boa prendi zero.',
+      '**Tocca le isole** per tracciare la rotta dal **Porto** alla **Boa**, caricando più passeggeri che puoi.',
+      'Il carburante è contato e i viaggi sono **5**. Se a tempo scaduto la rotta non arriva alla Boa, prendi **zero**.',
     ],
+    points: 'Ogni **passeggero** vale 10 monete, ogni **carburante** avanzato 7.',
   },
   luci: {
     id: 'luci',
     name: 'Luci nella notte',
     tagline: 'Riaccendi le facce del tendone nel giusto ordine.',
     duration: 'finché non sbagli',
-    rules: ['**Guarda** le facce che si accendono.', '**Toccale** nello stesso ordine.', '**Primo errore**: è finita.'],
+    rules: [
+      '**Guarda** le facce che si accendono, poi toccale nello **stesso ordine**.',
+      'A ogni giro ci sono **2 luci in più**, sempre più svelte. Al primo errore, o a tempo scaduto, è finita.',
+    ],
+    points: 'Ogni **luce giusta** vale 1 punto.',
   },
   torre: {
     id: 'torre',
     name: 'Torre di peluche',
     tagline: 'Impila i premi senza farli cadere.',
     duration: 'finché non cade un premio',
-    rules: ['**Tocca** per lasciare il premio.', '**Punto giallo** sul ripiano: regge.', '**Se cade**, è finita.'],
+    rules: [
+      '**Tocca** per lasciare il peluche: il suo **punto giallo** deve atterrare sul premio che sta sotto.',
+      'Dalla seconda torre si muove anche la base. Se un peluche **cade**, è finita.',
+    ],
+    points: 'Ogni **peluche in piedi** vale 1 punto.',
   },
   cilindri: {
     id: 'cilindri',
@@ -122,11 +131,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Segui la stella mentre i cilindri si scambiano.',
     duration: 'finché non sbagli',
     rules: [
-      '**Guarda** dove sono i premi.',
-      '**Seguili** negli scambi.',
-      'Tocca la **stella**, poi il **cuore**.',
-      '**Primo errore**: è finita.',
+      'Segui la **stella** mentre i cilindri si scambiano, poi **tocca** quello che la nasconde.',
+      'Dal secondo giro trova la stella e **poi il cuore**. Al primo errore, o a tempo scaduto, è finita.',
     ],
+    points: 'Ogni **premio trovato** vale 1 punto.',
   },
   valigia: {
     id: 'valigia',
@@ -134,11 +142,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Porta a casa i premi più preziosi. Lo spazio è poco.',
     duration: '2–3 minuti',
     rules: [
-      '**Trascina** dentro, **tocca** per girare.',
-      'Scegli i pezzi più **preziosi**.',
-      '**Chiudi in fretta**: il tempo dà punti.',
-      '**3 valigie**, sempre più grandi.',
+      '**Trascina** i pezzi nella valigia e **toccali** per girarli. Non ci stanno tutti: scegli i più preziosi.',
+      'Le valigie sono **3**, sempre più grandi. Quando ti va bene, **chiudila**.',
     ],
+    points: 'Conta il **valore** dei pezzi per 10, più 1 punto per ogni **secondo** rimasto.',
   },
   rullo: {
     id: 'rullo',
@@ -146,11 +153,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Fai rotolare il tuo avatar e colora tutta la pedana.',
     duration: 'finché non scade il tempo',
     rules: [
-      '**Trascina** o **tocca** per rotolare.',
-      '**Colora** tutte le caselle.',
-      'Nel **vuoto** ricominci la pedana.',
-      '**Tempo finito**: è finita.',
+      '**Trascina** o **tocca** una freccia per far rotolare il blocco e **colorare tutte le caselle**.',
+      'Se cadi nel vuoto riparti dall’inizio, ma il colore resta. Se scade il **tempo**, è finita.',
     ],
+    points: 'Vince chi completa **più pedane**.',
   },
   trenino: {
     id: 'trenino',
@@ -158,11 +164,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Poche mosse per arrivare alla bandiera. Scegli bene la strada.',
     duration: 'finché non resti a secco',
     rules: [
-      '**Trascina** o **tocca** per muoverti.',
-      '**Bandiera** prima di finire le mosse.',
-      '**Gettone**: +3 mosse, +1 vagone.',
-      'Il **pulsante** apre i cancelli, le **assi** cadono.',
+      '**Trascina** o **tocca** per portare il treno alla **bandiera**. Ogni **gettone** dà 3 mosse in più, ma aggiunge un vagone.',
+      'I **pulsanti** aprono i cancelli, le **assi** crollano. Se finisci le mosse o il tempo, ti fermi.',
     ],
+    points: 'Ogni **mappa** vale 10 punti, più 1 per ogni **mossa avanzata**.',
   },
   tennis: {
     id: 'tennis',
@@ -170,11 +175,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Corri sulla pallina e rimandala di là.',
     duration: 'finché non perdi una pallina',
     rules: [
-      '**Trascina** per correre.',
-      '**Vicino** alla pallina: la rimandi.',
-      '**Un rimbalzo** solo: segui l’ombra.',
-      '**Pallina persa**: è finita.',
+      '**Trascina** il giocatore vicino alla pallina: la **rimanda da solo**. L’**ombra** ti dice dove cade.',
+      'Può rimbalzare **una volta sola**. Alla prima pallina persa è finita.',
     ],
+    points: 'Ogni **pallina rimandata** vale 1 punto.',
   },
   canoa: {
     id: 'canoa',
@@ -182,11 +186,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Pagaia fra sassi e tronchi, più lontano che puoi.',
     duration: 'finché non sbatti',
     rules: [
-      '**Tocca** a sinistra o a destra per girare.',
-      '**Evita** sponde, sassi, tronchi e papere.',
-      '**Ogni metro** è un punto.',
-      '**Primo urto**: è finita.',
+      '**Tocca a sinistra o a destra** per girare la canoa fra sassi, tronchi e papere.',
+      'Attento anche alle **sponde**: al **primo urto** è finita.',
     ],
+    points: 'Ogni **metro** vale 1 punto.',
   },
   corsa: {
     id: 'corsa',
@@ -194,11 +197,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Corri e salta fra spine e animali, più lontano che puoi.',
     duration: 'finché non sbatti',
     rules: [
-      '**Tocca** e salti, **tieni** e vai più su.',
-      '**Salta** spine e animali, sali sulle assi.',
-      '**Ogni metro** è un punto.',
-      '**Primo urto**: è finita.',
+      '**Tocca** per saltare, **tieni premuto** per salire più in alto. Puoi correre anche sulle **assi**.',
+      'Evita **spine** e **animali**: al primo urto è finita.',
     ],
+    points: 'Ogni **metro** vale 1 punto.',
   },
   biglie: {
     id: 'biglie',
@@ -206,11 +208,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Ferma le biglie in mezzo al bersaglio.',
     duration: 'circa un minuto',
     rules: [
-      '**Trascina indietro** e lascia la biglia.',
-      '**5 biglie**: usa sponde e urti.',
-      'Conta la **distanza** dal centro.',
-      'Vince chi ha **meno centimetri**.',
+      '**Trascina indietro** e lascia per lanciare la biglia verso il bersaglio. Puoi usare le **sponde**.',
+      'Hai **5 biglie** e puoi spostare quelle già ferme. Se una torna oltre la linea di lancio, è persa.',
     ],
+    points: 'Si sommano le **distanze dal centro**: vince la più bassa.',
   },
   gelati: {
     id: 'gelati',
@@ -218,11 +219,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Prepara i gelati per i tuoi amici, prima che si stufino.',
     duration: 'finché non perdi 3 clienti',
     rules: [
-      '**Tocca i gusti** dal basso in alto.',
-      '**Gusto sbagliato**: il cono cade.',
-      '**Servi in fretta** e fai più punti.',
-      '**3 clienti persi** ed è finita.',
+      '**Tocca gli ingredienti** dell’ordine, **dal basso verso l’alto**. Il cono pronto va da solo al cliente.',
+      'Se sbagli gusto lo rifai da capo. Quando **3 clienti** se ne vanno senza gelato, è finita.',
     ],
+    points: 'Un **cono** vale 20 punti, più 5 per ingrediente e fino a 20 se sei **veloce**.',
   },
   banda: {
     id: 'banda',
@@ -230,11 +230,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Tocca i musicisti a tempo e non far stonare la banda.',
     duration: 'circa un minuto',
     rules: [
-      '**Tocca** il musicista a tempo.',
-      '**Nota lunga**: tieni premuto.',
-      '**Note di fila**: punti fino al triplo.',
-      '**Nota stonata**: la fila riparte da zero.',
+      '**Tocca il musicista** quando arriva la sua nota. Se è **lunga**, tieni premuto fino alla fine.',
+      'Se salti una nota o tocchi a vuoto, la **serie** riparte da zero.',
     ],
+    points: 'Con **10 note di fila** i punti raddoppiano, con **30** triplicano.',
   },
   ingorgo: {
     id: 'ingorgo',
@@ -242,11 +241,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Dirigi il traffico ed evita gli scontri.',
     duration: 'finché non c’è uno scontro',
     rules: [
-      '**Tocca** un veicolo: si ferma o va.',
-      '**Ogni veicolo passato** è un punto.',
-      '**Primo scontro**: è finita.',
-      '**3 in coda** a una tenda: è finita.',
+      '**Tocca** un veicolo per fermarlo, **toccalo ancora** per farlo ripartire.',
+      'I **pedoni** non si fermano mai. È finita al **primo scontro** o con **3 veicoli in coda** dalla stessa parte.',
     ],
+    points: 'Ogni **veicolo passato** vale 1 punto.',
   },
   pesca: {
     id: 'pesca',
@@ -254,11 +252,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Cala il magnete al momento giusto e svuota la vasca.',
     duration: 'circa un minuto',
     rules: [
-      '**Trascina** il magnete e **rilascia**.',
-      '**Preso al centro**: vale doppio.',
-      '**Stivali e lattine**: −15 punti.',
-      '**Sott’acqua** non si prende.',
+      '**Trascina** il magnete sopra un premio e **lascia** per prenderlo. **Sott’acqua** non si prende niente.',
+      'Hai **10 lanci** e **60 secondi**. Stivali e lattine tolgono 15 punti.',
     ],
+    points: '**Papera** 10, **pesce** 20, **stella** 30, **corona** 50. Al centro vale **doppio**.',
   },
   filo: {
     id: 'filo',
@@ -266,11 +263,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Trova il filo giusto prima che la miccia finisca.',
     duration: 'finché non sbagli',
     rules: [
-      '**Segui il filo** del pezzo giallo.',
-      '**Taglialo** con le forbici.',
-      '**Interruttori**: scambiano i fili.',
-      '**Errore o tempo finito**: bum!',
+      'Segui il filo del pezzo **giallo che lampeggia** e taglialo in fondo con le **forbici**.',
+      'Gli **interruttori** scambiano i fili. Se sbagli, o la **miccia** finisce, la bomba scoppia.',
     ],
+    points: 'Ogni **bomba disinnescata** vale 1 punto.',
   },
   tubi: {
     id: 'tubi',
@@ -278,11 +274,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Collega i tubi e riempi il bicchiere.',
     duration: 'finché non sbagli',
     rules: [
-      '**Scopri** le caselle toccandole.',
-      '**Scambia** due tubi, anche trascinando.',
-      '**Porta lo sciroppo** al bicchiere.',
-      '**Perdita o peperoncino**: è finita.',
+      '**Tocca** le caselle per scoprire i tubi, poi **scambiali** per portare lo sciroppo al **bicchiere**.',
+      'Dove è già passato non si tocca più. Una **perdita** o un **peperoncino** ed è finita.',
     ],
+    points: 'Ogni **bicchiere riempito** vale 1 punto.',
   },
   popcorn: {
     id: 'popcorn',
@@ -290,11 +285,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Ferma l’ago e fai scoppiare i popcorn.',
     duration: 'finché non sbagli',
     rules: [
-      '**Tocca** per fermare l’ago.',
-      '**Verde** è buono, **azzurro** doppio.',
-      '**Fascia chiara**: perdi tempo.',
-      '**Rosso o tempo finito**: bruciati!',
+      '**Tocca** per fermare l’ago sul **verde** o sull’**azzurro**, più al centro che puoi.',
+      'La fascia chiara fa perdere tempo. Sul **rosso**, o a tempo scaduto, è finita.',
     ],
+    points: 'Il **verde** dà da 10 a 20 popcorn, l’**azzurro** il doppio.',
   },
   scrigno: {
     id: 'scrigno',
@@ -302,11 +296,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Trova il punto giusto e apri la serratura.',
     duration: 'finché non sbagli',
     rules: [
-      '**Trascina** intorno alla serratura.',
-      '**Tieni premuto** per aprire.',
-      '**Più gira**, più sei vicino.',
-      '**Se si blocca** lascia, o si rompe!',
+      '**Trascina** intorno alla serratura e **tieni premuto**. Più gira, più sei **vicino** al punto giusto.',
+      'Se si blocca **lascia subito** e cambia punto: se la forcina si **spezza**, è finita.',
     ],
+    points: 'Ogni **scrigno** vale 40 punti, più un premio per la **forcina** e la **velocità**.',
   },
   biglietto: {
     id: 'biglietto',
@@ -314,11 +307,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Scarta i biglietti sbagliati e trova il vincente.',
     duration: 'finché non sbagli',
     rules: [
-      '**Uno solo** vince: tocca e prova.',
-      '**Il numero**: figure allo stesso posto del vincente.',
-      '**Non dice quali**: lo devi capire tu.',
-      '**4 prove**, 1 indizio e poco tempo!',
+      'Trova il biglietto **vincente**. Il **numero** dice quante figure sono al posto giusto, ma non quali.',
+      'Parti da un **indizio** e hai **4 prove**. Se non lo trovi, o scade il tempo, è finita.',
     ],
+    points: 'Ogni **biglietto** vale 40 punti, più un premio per **prove** e **tempo** risparmiati.',
   },
   pannello: {
     id: 'pannello',
@@ -326,11 +318,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Una riga, una colonna: componi più premi che puoi.',
     duration: 'finché non sbagli',
     rules: [
-      'Comincia dalla **riga in alto**.',
-      'Continua nella sua **colonna**, poi nella nuova **riga**, e così via.',
-      'Se prendi di fila le figure di un **premio**, lo vinci.',
-      'Vinci **almeno un premio** prima che scada il tempo.',
+      'Scegli una figura in **alto**, poi una nella sua **colonna**, poi una nella nuova **riga**, e così via.',
+      'Se prendi **di fila** le figure di un premio, lo vinci. Vincine almeno uno prima di finire mosse o **tempo**.',
     ],
+    points: 'Ogni **premio** vale da 100 a 200 punti. Conta anche la **velocità**.',
   },
   ladro: {
     id: 'ladro',
@@ -338,11 +329,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Riempi il sacco senza farti vedere dai guardiani.',
     duration: 'finché non ti prendono',
     rules: [
-      'Tocca **dove vuoi andare**.',
-      'Resta fuori dalla **luce delle torce**: se ti prendono, è finita.',
-      '**Casse e banchi** ti nascondono.',
-      'Presa una caramella puoi **scappare**, o **rischiare** per altre.',
+      '**Tocca** dove vuoi andare. Evita la **luce delle torce** e nasconditi dietro casse e banchi.',
+      'Presa una caramella puoi **uscire** o cercarne altre. Se ti scoprono, o scade il tempo, è finita.',
     ],
+    points: 'Ogni **fuga** vale le caramelle prese più 20 punti, e di più se sei **veloce**.',
   },
   magneti: {
     id: 'magneti',
@@ -350,11 +340,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Guida la pallina di ferro nel centro degli anelli.',
     duration: 'finché hai cuori',
     rules: [
-      '**Tieni premuto** un lato per accendere il suo **magnete**.',
-      'Il magnete attira la pallina: più è vicina, più **tira forte**.',
-      'Passa negli **anelli**: più sei al **centro**, più punti prendi.',
-      'Un anello mancato o un **riccio** toccato ti costa uno dei 3 **cuori**.',
+      '**Tieni premuto** un lato per accendere il suo **magnete** e guidare la pallina negli **anelli**.',
+      'Hai **3 cuori**: ne perdi uno se manchi un anello o tocchi un **riccio**.',
     ],
+    points: 'Ogni **anello** vale da 50 a 100 punti: più sei al **centro**, meglio è.',
   },
   strada: {
     id: 'strada',
@@ -362,11 +351,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Schiva tutto e arriva più lontano che puoi.',
     duration: 'finché non sbatti',
     rules: [
-      '**Tocca una corsia**, o trascina il dito: la macchina ci va subito.',
-      '**Schiva** gli ostacoli: una corsia **libera** c’è sempre.',
-      'Se un taxi accende la **freccia**, sta per cambiare corsia.',
-      'Ogni metro è un **punto**, ma al primo **urto** è finita.',
+      '**Tocca una corsia**, o trascina, per spostare l’auto. Una corsia **libera** c’è sempre.',
+      'Un taxi con la **freccia** sta per cambiare corsia. Al **primo urto** è finita.',
     ],
+    points: 'Ogni **metro** vale 1 punto.',
   },
   conquista: {
     id: 'conquista',
@@ -374,11 +362,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Esci, gira attorno e torna a casa: quello che chiudi è tuo.',
     duration: 'finché hai cuori',
     rules: [
-      '**Trascina** il dito: il tuo amico va da quella parte.',
-      'Esci, fai un giro e **torna a casa**: quello che chiudi è tuo.',
-      'Se un nemico tocca la **scia** o te, perdi uno dei 3 **cuori**.',
-      'Chiudi **gettoni**, **stelle** e nemici per fare più punti.',
+      '**Trascina** per uscire, fai un giro e **torna a casa**: quello che chiudi diventa tuo.',
+      'Hai **3 cuori**: ne perdi uno se un nemico tocca te o la tua **scia** mentre sei fuori.',
     ],
+    points: 'Più **zona** chiudi, più punti fai. Una **moneta** vale 30, un **nemico** 100.',
   },
   volo: {
     id: 'volo',
@@ -387,10 +374,9 @@ export const GAMES: Record<GameId, GameInfo> = {
     duration: '60 secondi, se non cadi',
     rules: [
       '**Tieni premuto** per agganciarti e dondolare, **lascia** per volare.',
-      'Hai **60 secondi** per andare lontano, ma se cadi è finita.',
-      'I **trampolini** ti salvano, i **palloncini** scoppiano presto.',
-      'Metri, **cerchi di fuoco** e **capriole** in aria fanno punti.',
+      'Hai **60 secondi**. I **trampolini** ti rilanciano, ma se cadi a terra è finita.',
     ],
+    points: 'Ogni **metro** vale 1 punto, un **cerchio di fuoco** 25, una **capriola** almeno 10.',
   },
   gravita: {
     id: 'gravita',
@@ -398,11 +384,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Corri sul pavimento e sul soffitto, più lontano che puoi.',
     duration: 'finché non sbatti',
     rules: [
-      'Corri da solo: ogni **tocco** capovolge la gravità.',
-      'Puoi toccare anche **in volo**, quante volte vuoi.',
-      'Evita le **spine** e usa i **tappeti volanti** come appoggio.',
-      'Un punto al metro, cinque a **gettone**. Primo urto: è finita.',
+      '**Tocca** per passare dal **pavimento al soffitto** e viceversa, anche in volo.',
+      'I **tappeti volanti** fanno da appoggio. Se tocchi le **spine**, è finita.',
     ],
+    points: 'Ogni **metro** vale 1 punto, ogni **gettone** 5.',
   },
   equilibrio: {
     id: 'equilibrio',
@@ -410,11 +395,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Una corda, un’asta e tanto vento: non finire nella rete!',
     duration: 'finché non cadi',
     rules: [
-      'Cammini da solo: se pendi da un lato, **tocca dall’altro**.',
-      'Il **vento** ti spinge, e chi si posa sull’**asta** la fa pendere.',
-      'Ogni metro è un punto. Da **dritto** vale doppio, **di corsa** anche.',
-      'Le **torri** ti raddrizzano, ma poi la corda balla di più.',
+      'Cammini da solo: se pendi da un lato, **premi dall’altro**. Puoi anche **correre**.',
+      'Il vento e chi si posa sull’**asta** ti sbilanciano. Se cadi, è finita.',
     ],
+    points: 'Ogni **metro** vale 1 punto: il doppio se stai **dritto**, e ancora il doppio se **corri**.',
   },
   riflessi: {
     id: 'riflessi',
@@ -422,10 +406,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Quando il lampione si accende, tocca subito.',
     duration: '5 prove, meno di un minuto',
     rules: [
-      'Aspetta che il lampione si **accenda di verde**, poi tocca subito.',
-      'Se tocchi **troppo presto**, la prova vale un secondo intero.',
-      'Sono **5 prove**: vince la media più bassa.',
+      'Aspetta che il lampione diventi **verde**, poi **tocca subito**.',
+      'Le prove sono **5**. Se tocchi **troppo presto**, la prova vale un secondo intero.',
     ],
+    points: 'Vince il **tempo medio** più basso.',
   },
   conti: {
     id: 'conti',
@@ -433,22 +417,18 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Dieci conti a mente, contro il tempo.',
     duration: 'un minuto o meno',
     rules: [
-      'Fai **10 conti**, dal più facile al più difficile.',
-      'Tocca la **risposta giusta** fra le quattro.',
-      'Ogni errore ti costa **4 secondi**.',
-      'Vince chi finisce **prima**.',
+      'Risolvi **10 conti**, sempre più difficili: **tocca la risposta giusta** fra le quattro.',
+      'Ogni errore ti costa **4 secondi**. Hai al massimo 90 secondi.',
     ],
+    points: 'Vince il **tempo più basso**.',
   },
   centro: {
     id: 'centro',
     name: 'Dritto al centro',
     tagline: 'Trova a occhio il punto di mezzo di ogni figura.',
     duration: '5 figure, circa un minuto',
-    rules: [
-      '**Trascina** il mirino proprio al centro della figura.',
-      'Quando ti convince, premi **Fatto**.',
-      'Sono **5 figure**: vince la percentuale più alta.',
-    ],
+    rules: ['**Trascina** il mirino al **centro** della figura, poi premi **Fatto**.', 'Le figure sono **5**, tutte diverse.'],
+    points: 'Vince la **percentuale media** più alta.',
   },
   blocchi: {
     id: 'blocchi',
@@ -456,11 +436,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Ferma i blocchi al momento giusto e sali più in alto.',
     duration: 'finché resta un pezzo',
     rules: [
-      '**Tocca** quando il blocco è sopra la torre.',
-      'Quello che **sporge** si taglia, e il prossimo è più piccolo.',
-      'Con **4 centri di fila** il blocco torna a crescere.',
-      'Se lo **manchi** del tutto, è finita.',
+      '**Tocca** quando il blocco è sopra la torre. La parte che **sporge** viene tagliata.',
+      'Dopo **4 centri di fila** il blocco torna a crescere. Se manchi la torre, è finita.',
     ],
+    points: 'Ogni **blocco** vale 1 punto.',
   },
   coltelli: {
     id: 'coltelli',
@@ -468,11 +447,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Pianta i coltelli nel legno senza toccare gli altri.',
     duration: 'finché non ne colpisci uno',
     rules: [
-      '**Tocca** per lanciare un coltello nel bersaglio che gira.',
-      'Se colpisci un **altro coltello**, è finita.',
-      'Un coltello vale 1 punto, la **stella** ne vale 3.',
-      'Finiti i coltelli arriva un bersaglio **più difficile**.',
+      '**Tocca** per lanciare un coltello nel bersaglio che gira. Cerca uno **spazio libero**.',
+      'Finiti i coltelli, il bersaglio cambia. Se colpisci un **altro coltello**, è finita.',
     ],
+    points: 'Ogni **coltello** vale 1 punto, 4 se prende la **stella**.',
   },
   frecce: {
     id: 'frecce',
@@ -480,11 +458,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Striscia il dito dove dice la freccia, più svelto che puoi.',
     duration: '30 secondi',
     rules: [
-      '**Striscia** il dito nella direzione della freccia.',
-      'Hai **30 secondi**, che partono dalla prima strisciata.',
-      'Se **sbagli** resti fermo un attimo.',
-      'Vince chi ne segue **di più**.',
+      '**Scorri il dito** nella direzione della freccia, più svelto che puoi.',
+      'Hai **30 secondi** dal primo gesto. Se sbagli resti **fermo un attimo**.',
     ],
+    points: 'Ogni **freccia giusta** vale 1 punto.',
   },
   serpente: {
     id: 'serpente',
@@ -492,10 +469,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Mangia le caramelle e non morderti la coda.',
     duration: 'finché non sbatti',
     rules: [
-      '**Striscia** il dito per far girare il serpente.',
-      'Ogni **caramella** lo allunga e lo fa andare più svelto.',
-      'Se tocca il **bordo** o la sua **coda**, è finita.',
+      '**Scorri il dito** per girare e raggiungere le **caramelle**.',
+      'Ogni caramella ti **allunga** e ti fa andare più svelto. Se tocchi il **bordo** o la **coda**, è finita.',
     ],
+    points: 'Ogni **caramella** vale 1 punto.',
   },
   corda: {
     id: 'corda',
@@ -503,10 +480,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Un salto a ogni giro, sempre più svelti.',
     duration: 'finché non inciampi',
     rules: [
-      '**Tocca** per saltare quando la corda arriva ai piedi.',
-      'La corda **accelera**, e ogni tanto cambia ritmo.',
-      'Conta i salti: al primo **inciampo** è finita.',
+      '**Tocca** per saltare quando la corda ti passa sotto i piedi.',
+      'La corda **accelera** e cambia ritmo. Se **inciampi**, è finita.',
     ],
+    points: 'Ogni **salto riuscito** vale 1 punto.',
   },
   cronometro: {
     id: 'cronometro',
@@ -514,23 +491,18 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Ferma il cronometro al secondo giusto, senza guardarlo.',
     duration: '3 prove, mezzo minuto',
     rules: [
-      'Ferma il **cronometro** esattamente al tempo scritto in alto.',
-      'Dopo il primo secondo i numeri **spariscono**: conta tu.',
-      'Sono **3 prove**, ognuna con un tempo diverso.',
-      'Vince chi sbaglia di **meno**, sommando le tre prove.',
+      '**Ferma il cronometro** al tempo scritto in alto. Dopo un secondo i numeri **spariscono**: conta tu.',
+      'Le prove sono **3**, ognuna con un tempo diverso.',
     ],
+    points: 'Si sommano gli **errori**: vince il totale più basso.',
   },
   palloncini: {
     id: 'palloncini',
     name: 'Uno dopo l’altro',
     tagline: 'Venti palloncini da scoppiare in ordine, contro il tempo.',
     duration: 'mezzo minuto o meno',
-    rules: [
-      'Scoppia i **20 palloncini** in ordine, dall’1 al 20.',
-      'In alto leggi sempre il **numero** da cercare.',
-      'Ogni palloncino sbagliato ti costa **2 secondi**.',
-      'Vince chi finisce **prima**.',
-    ],
+    rules: ['Tocca i **20 palloncini in ordine**, dall’1 al 20.', 'Ogni errore ti costa **2 secondi**. Hai al massimo 90 secondi.'],
+    points: 'Vince il **tempo più basso**.',
   },
   colori: {
     id: 'colori',
@@ -538,11 +510,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'C’è scritto rosso, ma è verde: non farti ingannare.',
     duration: '30 secondi',
     rules: [
-      'Tocca il colore dell’**inchiostro**, non quello che leggi.',
-      'Se il cartello dice **LEGGI**, tocca invece il colore scritto.',
-      'Dopo **5 giuste di fila** ognuna vale 2, dopo 10 vale 3.',
-      'Hai **30 secondi**, che partono dalla prima risposta.',
+      'Tocca il colore dell’**inchiostro**, non la parola. Se invece c’è scritto **LEGGI**, tocca il colore scritto.',
+      'Hai **30 secondi** dalla prima risposta. Se sbagli, la serie riparte da zero.',
     ],
+    points: 'Ogni **risposta giusta** vale 1 punto, 2 dalla **quinta di fila**, 3 dalla **decima**.',
   },
   rana: {
     id: 'rana',
@@ -550,11 +521,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Carica il salto e atterra nel mezzo della ninfea.',
     duration: 'finché non cadi in acqua',
     rules: [
-      '**Tieni premuto** per caricare il salto, poi lascia.',
-      'Più carichi, più la ranocchia salta **lontano**.',
-      'Il **centro** della ninfea vale 3 punti, il bordo 1.',
-      'Se cade in **acqua**, è finita.',
+      '**Tieni premuto** per caricare il salto e **lascia** per saltare. Più carichi, più vai lontano.',
+      'Le ninfee rimpiccioliscono e si muovono. Se cadi in **acqua**, o dopo **100 secondi**, è finita.',
     ],
+    points: 'Il **centro** vale 3 punti, l’anello in mezzo 2, il **bordo** 1.',
   },
   intruso: {
     id: 'intruso',
@@ -562,11 +532,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Sembrano tutti uguali, ma uno ti sta ingannando.',
     duration: '45 secondi',
     rules: [
-      'Uno è un po’ **diverso** dagli altri: toccalo.',
-      'Può cambiare un **occhio**, il sorriso, un sopracciglio o la sagoma.',
-      'A ogni intruso trovato diventa **più difficile**.',
-      'Hai **45 secondi**: ogni errore te ne toglie 3.',
+      '**Tocca** l’unico personaggio **diverso**. Guarda sagoma, occhi, sopracciglia e sorriso.',
+      'Hai **45 secondi** dal primo tocco. Ogni errore te ne toglie **3**.',
     ],
+    points: 'Ogni **intruso trovato** vale 1 punto.',
   },
   misura: {
     id: 'misura',
@@ -574,11 +543,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Guarda bene la misura, poi rifalla a memoria.',
     duration: '5 prove, circa un minuto',
     rules: [
-      'Guarda la figura: dopo **2 secondi** sparisce.',
-      '**Trascina** il dito per rifarla grande uguale.',
-      'Quando ti convince, premi **Fatto**.',
-      'Sono **5 figure**: vince chi sbaglia di meno.',
+      'La figura sparisce dopo **2 secondi**. **Trascina** per rifarla **grande uguale**, poi premi **Fatto**.',
+      'Le figure sono **5**. Del rettangolo ricorda **larghezza** e **altezza**.',
     ],
+    points: 'Vince chi, in media, **sbaglia di meno**.',
   },
   ghiaccio: {
     id: 'ghiaccio',
@@ -586,11 +554,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Un cubetto di ghiaccio, un vassoio che balla e il tuo dito.',
     duration: 'finché non cade',
     rules: [
-      'Il vassoio dondola: **trascina** il dito per raddrizzarlo.',
-      'Il ghiaccio si scioglie, e scivola sempre **di più**.',
-      'Fai 10 punti al secondo, **il doppio** nella zona al centro.',
-      'Se il cubetto **cade**, è finita.',
+      '**Trascina il dito** per tenere dritto il vassoio e il cubetto **al centro**.',
+      'Il ghiaccio scivola sempre di più. È finita se **cade**, o dopo **90 secondi**.',
     ],
+    points: 'Ogni **secondo** vale 10 punti, 20 se sei **al centro**.',
   },
   mosca: {
     id: 'mosca',
@@ -598,11 +565,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'È svelta, dispettosa e circondata da farfalle.',
     duration: '30 secondi',
     rules: [
-      '**Tocca la mosca**: vale 10 punti, e la prossima è più svelta.',
-      'Lascia stare le **farfalle**: te ne tolgono 10.',
-      'Anche un tocco **a vuoto** costa: 5 punti in meno.',
-      'Hai **30 secondi**.',
+      '**Tocca la mosca** prima che si sposti. La prossima sarà **più svelta**.',
+      'Hai **30 secondi**. Lascia stare le **farfalle** e non toccare a caso.',
     ],
+    points: '**Mosca** +10 punti, **farfalla** −10, tocco **a vuoto** −5.',
   },
   quanti: {
     id: 'quanti',
@@ -610,11 +576,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Un’occhiata sola, poi dì quante cose c’erano.',
     duration: '6 prove, meno di un minuto',
     rules: [
-      'Un mucchio di cose appare per **meno di un secondo**.',
-      '**Trascina** per scegliere quante erano, poi premi Fatto.',
-      'Più ci vai **vicino**, più punti fai.',
-      'Se indovini il numero **esatto**, 50 punti in più.',
+      'Un mucchio di cose appare per **un attimo**. **Trascina** per scegliere quante erano e premi **Fatto**.',
+      'I mucchi sono **6**, sempre più grandi: vai **a occhio**.',
     ],
+    points: 'Più sei **vicino**, più punti fai. Il numero **esatto** ne vale 150.',
   },
   gonfia: {
     id: 'gonfia',
@@ -622,11 +587,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Destra, sinistra, destra, sinistra: finché non fa bum.',
     duration: '15 secondi o poco più',
     rules: [
-      'Premi le due pompe **una volta per una**, più svelto che puoi.',
-      'Se premi due volte **la stessa**, il palloncino perde aria.',
-      'Fai scoppiare **3 palloncini**, uno più grande dell’altro.',
-      'Vince chi finisce **prima**.',
+      'Premi le due pompe **una volta per una**, più svelto che puoi, e fai scoppiare **3 palloncini**.',
+      'Se premi due volte **la stessa**, il palloncino perde aria. Hai al massimo **60 secondi**.',
     ],
+    points: 'Vince il **tempo più basso**.',
   },
   polarita: {
     id: 'polarita',
@@ -634,11 +598,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Scintille rosse, scintille blu e un magnete che cambia idea.',
     duration: 'finché non sbagli',
     rules: [
-      'Ogni **tocco** cambia colore al magnete: rosso, blu, rosso, blu.',
-      'Il magnete **attira** il suo colore e **respinge** l’altro.',
-      'Attira le scintille **buone**, respingi quelle con le **spine**.',
-      'Vanno sempre più svelte: al primo **sbaglio** è finita.',
+      '**Tocca** per cambiare colore al magnete. Attira solo le scintille del **suo colore**, respinge le **altre**.',
+      'Attira le **buone**, respingi quelle con le **spine**. Al primo errore, o dopo 100 secondi, è finita.',
     ],
+    points: 'Ogni **scintilla** presa o respinta bene vale 1 punto.',
   },
   pollaio: {
     id: 'pollaio',
@@ -646,11 +609,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Chi entra, chi esce, chi ci ripensa: tu tieni il conto.',
     duration: 'finché non perdi il conto',
     rules: [
-      'Le galline entrano ed escono dalle **due porte** della casetta.',
-      'Attento: qualcuna arriva sulla porta e poi **ci ripensa**.',
-      'Alla fine tocca il numero di quelle rimaste **dentro**.',
-      'A ogni giro sono più svelte: al primo **sbaglio** è finita.',
+      'Conta le galline che **entrano** ed **escono** dalle due porte, poi tocca quante ne restano **dentro**.',
+      'Qualcuna arriva sulla porta e **ci ripensa**. Al primo errore, o dopo **14 giri**, è finita.',
     ],
+    points: 'Ogni **conto giusto** vale 1 punto.',
   },
   cerchio: {
     id: 'cerchio',
@@ -658,11 +620,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Un tratto solo, a mano libera: quanto ti viene tondo?',
     duration: '3 prove, meno di un minuto',
     rules: [
-      'Disegna un cerchio con **un tratto solo**, senza alzare il dito.',
-      'Conta quanto è **tondo**, regolare e ben **chiuso**.',
-      'Fallo **grande**: se è troppo piccolo non vale, e lo rifai.',
-      'Hai **3 prove**: vale la migliore.',
+      'Disegna un cerchio **grande** con **un tratto solo** e chiudilo dove hai cominciato.',
+      'Hai **3 disegni**, e vale il **migliore**. Se è troppo piccolo lo rifai.',
     ],
+    points: 'Conta quanto è **regolare**, **rotondo** e ben **chiuso**.',
   },
   lampadine: {
     id: 'lampadine',
@@ -670,11 +631,10 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Il luna park chiude, ma le lampadine non vogliono dormire.',
     duration: 'finché non si accendono tutte',
     rules: [
-      'Tocca le lampadine **accese** per spegnerle.',
-      'Le **rosa** vogliono due tocchi, le **azzurre** tienile premute.',
-      'Se ne tocchi una **spenta**, si riaccende.',
-      'Quando sono accese **tutte insieme**, è finita.',
+      '**Spegni** le lampadine: un tocco per le **gialle**, due per le **rosa**, tieni premute le **azzurre**.',
+      'Se ne tocchi una spenta si riaccende. È finita quando sono **tutte accese**, o dopo **100 secondi**.',
     ],
+    points: 'Ogni **lampadina spenta** vale 1 punto.',
   },
   uova: {
     id: 'uova',
@@ -682,10 +642,9 @@ export const GAMES: Record<GameId, GameInfo> = {
     tagline: 'Un cestino, cinque galline e uova che cadono dappertutto.',
     duration: 'finché hai vite',
     rules: [
-      '**Trascina** il cestino: l’uovo bianco vale 1, il **dorato** 3.',
-      'Quello **a molla** rimbalza a terra e cambia strada: vale 2.',
-      'Le uova verdi sono **marce**: lasciale cadere.',
-      'Hai **3 vite**: ne perdi una a ogni uovo rotto o marcio preso.',
+      '**Trascina il cestino** sotto le uova. Quelle **a molla** rimbalzano, quelle **verdi** lasciale cadere.',
+      'Hai **3 vite** e **100 secondi**. Perdi una vita se rompi un uovo buono o ne prendi uno verde.',
     ],
+    points: 'Uovo **bianco** 1 punto, **a molla** 2, **dorato** 3.',
   },
 }

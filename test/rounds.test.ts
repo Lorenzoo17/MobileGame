@@ -19,7 +19,14 @@ const LIMITS = [10_000, 8_000, 6_000]
  */
 const timedGame: GameModule<Data, Move> = {
   id: 'tempo',
-  info: { id: 'tempo', name: 'Gioco a tempo', tagline: 'Indovina in fretta.', duration: '20 secondi', rules: ['Indovina il numero.'] },
+  info: {
+    id: 'tempo',
+    name: 'Gioco a tempo',
+    tagline: 'Indovina in fretta.',
+    duration: '20 secondi',
+    rules: ['Indovina il numero.'],
+    points: 'Il numero.',
+  },
   rulesVersion: 1,
   generate: () => ({ targets: [3, 5, 7] }),
   moveSchema: z.strictObject({ values: z.array(z.number().int().min(0).max(9).nullable()).length(3) }),

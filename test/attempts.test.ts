@@ -20,7 +20,7 @@ const LIMIT = 10_000
 let born = 0
 const oneShot: GameModule<Data, { value: number | null }> = {
   id: 'colpo',
-  info: { id: 'colpo', name: 'Un colpo solo', tagline: 'Un numero.', duration: '10 secondi', rules: ['Un numero.'] },
+  info: { id: 'colpo', name: 'Un colpo solo', tagline: 'Un numero.', duration: '10 secondi', rules: ['Un numero.'], points: 'Il numero.' },
   rulesVersion: 1,
   // Ogni partita nasce diversa: si riconosce dal suo numero.
   generate: () => ({ match: ++born }),
